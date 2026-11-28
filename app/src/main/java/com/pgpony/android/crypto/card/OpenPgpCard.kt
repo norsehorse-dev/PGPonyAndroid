@@ -139,6 +139,8 @@ object OpenPgpCard {
     // must be S2K-hashed first (see CardKdf) — sending the plain PIN to
     // such a card is just a wrong PIN, and burns a retry.
     const val DO_KDF: Int = 0xF9
+    /** URL of public key (5F50): where the cardholder publishes the certificate. */
+    const val DO_URL: Int = 0x5F50
 
     // Field tags inside the KDF DO.
     const val KDF_TAG_ALGORITHM: Int = 0x81

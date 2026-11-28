@@ -221,6 +221,47 @@ class KeyServerRepository {
     }
 
     /**
+     * By-fingerprint lookup on the key servers the user turned Lookup on for
+     * in Settings, keys.openpgp.org included only when its own toggle is on
+     * (unlike [findByFingerprint], which always ends at keys.openpgp.org).
+     * For the card scan, which asks before it looks. [fingerprint] may be a
+     * subkey's: Hagrid answers with the whole certificate.
+     *
+     * Null when no server has the key. Throws [KeyServerError.NetworkError]
+     * when every server asked failed to answer, and [NoLookupServers] when
+     * none has Lookup on, so the caller can tell those apart from not found.
+     */
+    suspend fun findByFingerprintOnLookupServers(fingerprint: String): KeyLookupResult? {
+        val servers = runCatching { KeyServerDirectory.get(PGPonyApp.instance).readOnce() }
+            .getOrDefault(KeyServerDirectory.DEFAULTS)
+            .filter { it.lookupEnabled }
+            .sortedByDescending { it.isFirstParty }
+        if (servers.isEmpty()) throw NoLookupServers()
+        logDirectory("findByFingerprintOnLookupServers", servers.map { it.label })
+        var lastError: Throwable? = null
+        var answered = false
+        for (server in servers) {
+            val outcome = runCatching { MultiKeyServerService.shared.fetchByFingerprint(server, fingerprint) }
+            val hit = outcome.getOrNull()
+            if (!hit.isNullOrBlank()) {
+                return KeyLookupResult(
+                    armoredKey = hit,
+                    source = if (server.id == KeyServerDirectory.ID_OPENPGP) KeyLookupSource.HAGRID else KeyLookupSource.KEYSERVER
+                )
+            }
+            if (outcome.isSuccess) answered = true else lastError = outcome.exceptionOrNull()
+            logMiss("findByFingerprintOnLookupServers", server.label, outcome.exceptionOrNull())
+        }
+        if (!answered && lastError != null) {
+            throw KeyServerError.NetworkError(lastError.message ?: lastError.javaClass.simpleName)
+        }
+        return null
+    }
+
+    /** No key server has Lookup turned on in Settings. */
+    class NoLookupServers : Exception("No key server has Lookup turned on")
+
+    /**
      * 4.1.0 Phase 14e. Unified 64-bit key ID lookup, same source order
      * as [findByFingerprint]: configured directory servers with the
      * first-party one (keys.pgpony.app) first, then keys.openpgp.org.

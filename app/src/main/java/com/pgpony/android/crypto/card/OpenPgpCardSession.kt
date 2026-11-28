@@ -184,9 +184,34 @@ class OpenPgpCardSession(private val transport: CardTransport) {
             serialHex = ard.serialHex,
             slots = slots,
             pw1TriesRemaining = ard.pw1TriesRemaining,
-            pw3TriesRemaining = ard.pw3TriesRemaining
+            pw3TriesRemaining = ard.pw3TriesRemaining,
+            publicKeyUrl = readPublicKeyUrl()
         )
     }
+
+    /**
+     * GET DATA 5F50, the URL of public key DO, or null. Optional and never the
+     * reason a scan fails: a card that rejects the read, an empty DO, or
+     * contents that are not one http(s) URL in printable ASCII all read as
+     * unset. Whether the URL may be fetched is the caller's decision.
+     */
+    fun readPublicKeyUrl(): String? = runCatching {
+        val resp = transmit(
+            CommandApdu(
+                cla = 0x00,
+                ins = OpenPgpCard.INS_GET_DATA,
+                p1 = (OpenPgpCard.DO_URL ushr 8) and 0xFF,
+                p2 = OpenPgpCard.DO_URL and 0xFF,
+                le = 256
+            ),
+            throwOnError = false
+        )
+        if (!resp.isSuccess || resp.data.isEmpty()) return@runCatching null
+        if (resp.data.any { (it.toInt() and 0xFF) !in 0x21..0x7E }) return@runCatching null
+        String(resp.data, Charsets.US_ASCII).takeIf {
+            it.startsWith("https://", ignoreCase = true) || it.startsWith("http://", ignoreCase = true)
+        }
+    }.getOrNull()
 
     /**
      * Read the raw public-key material for [slot] via GENERATE ASYMMETRIC

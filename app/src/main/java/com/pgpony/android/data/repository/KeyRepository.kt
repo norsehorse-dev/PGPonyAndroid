@@ -1388,6 +1388,41 @@ class KeyRepository(
         return importCardKeyInternal(cardInfo)
     }
 
+    /** The card-scan certificate lookup; replaced in tests. */
+    internal var cardCertificateLookup = CardCertificateLookup()
+
+    private fun cardSlotFingerprints(cardInfo: CardInfo): List<String> = listOfNotNull(
+        cardInfo.fingerprintFor(com.pgpony.android.crypto.card.CardSlot.SIGNATURE),
+        cardInfo.fingerprintFor(com.pgpony.android.crypto.card.CardSlot.DECRYPTION),
+        cardInfo.fingerprintFor(com.pgpony.android.crypto.card.CardSlot.AUTHENTICATION)
+    )
+
+    /** The stored key whose certificate holds a key on [cardInfo], or null:
+     *  when null, the scan asks the user whether to look the certificate up. */
+    suspend fun cardCertificateOwner(cardInfo: CardInfo): PGPKeyEntity? =
+        findEntityBySubkeyFingerprint(cardSlotFingerprints(cardInfo))
+
+    /**
+     * [importCardKey] after the user answered the lookup prompt: [source] is
+     * where they chose to look (null: they skipped it). A certificate found
+     * there that holds every key on the card is imported, merging into a
+     * public-only row of the key or the card's placeholder, and the card is
+     * linked to it under its primary fingerprint. Anything else keeps the
+     * placeholder. The outcome says what the lookup did, for the UI.
+     */
+    suspend fun importCardKey(
+        cardInfo: CardInfo,
+        source: CardCertificateLookup.Source?
+    ): Pair<PGPKeyEntity, CardCertificateLookup.Outcome?> =
+        cardCertificateLookup.importScanned(
+            source = source,
+            cardUrl = cardInfo.publicKeyUrl,
+            slotFingerprints = cardSlotFingerprints(cardInfo),
+            hasOwner = { cardCertificateOwner(cardInfo) != null },
+            importCertificate = { importArmoredKey(it) },
+            link = { importCardKeyInternal(cardInfo) }
+        )
+
     /**
      * 4.7.0 RC4 (item 13, #71): after Move to Security Key wrote and checked
      * [movedFingerprints] of the key pair [fingerprint] on the card
