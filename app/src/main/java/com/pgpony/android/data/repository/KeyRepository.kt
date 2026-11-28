@@ -1110,9 +1110,20 @@ class KeyRepository(
         // subkey's when the primary stayed off the card. Pair onto it by any of
         // its slots, taking the key's real primary fingerprint.
         reviveBinned(importResult.fingerprint)
-        val existing = dedup.findExisting(importResult.fingerprint)
-            ?: importResult.publicKeyRing?.let { cardPlaceholderFor(it) }
-                ?.let { placeholder -> placeholder.copy(fingerprint = importResult.fingerprint) }
+        val placeholder = importResult.publicKeyRing?.let { cardPlaceholderFor(it) }
+        val found = dedup.findExisting(importResult.fingerprint)
+        val existing = when {
+            found == null -> placeholder?.copy(fingerprint = importResult.fingerprint)
+            // Offline primary: the key is already here as its own row next to
+            // the placeholder of a card that holds its subkeys. The key's row
+            // takes the card link and the placeholder goes, so the card pairs
+            // onto one row under the primary fingerprint.
+            placeholder != null && placeholder.id != found.id && !found.isCardBacked && !found.isKeyPair -> {
+                dao.delete(placeholder)
+                CardPlaceholders.carryCard(found, placeholder)
+            }
+            else -> found
+        }
         if (existing != null) {
             // HW Phase 1.5 — pair a real public key onto a card-backed
             // record. A card scanned in Phase 1 is stored as identity +
@@ -1525,11 +1536,7 @@ class KeyRepository(
     private suspend fun cardPlaceholderFor(ring: PGPPublicKeyRing): PGPKeyEntity? {
         val ringFps = ring.publicKeys.asSequence()
             .map { org.bouncycastle.util.encoders.Hex.toHexString(it.fingerprint).uppercase() }.toSet()
-        return getAllKeysPlain().firstOrNull { e -> // 4.8.0 RC8 (#115): plain read, card flow
-            e.isCardBacked && e.armoredPublicKey == null &&
-                listOfNotNull(e.cardSigFingerprint, e.cardDecFingerprint, e.cardAuthFingerprint)
-                    .any { it.uppercase() in ringFps }
-        }
+        return CardPlaceholders.placeholderFor(getAllKeysPlain(), ringFps) // 4.8.0 RC8 (#115): plain read, card flow
     }
 
     private suspend fun findEntityBySubkeyFingerprint(
@@ -1574,9 +1581,15 @@ class KeyRepository(
         // matches ANY card slot fingerprint against each stored ring's
         // full key set (primary + subkeys) and links onto the owning
         // entity, keeping ITS primary fingerprint.
-        reviveBinned(primaryFp)
-        val existing = dao.getByFingerprint(primaryFp)
-            ?: findEntityBySubkeyFingerprint(listOfNotNull(sigFp, decFp, authFp))
+        //
+        // The certificate owner is looked for FIRST. Keyed by the Signature
+        // slot, the lookup finds the placeholder an earlier scan left (live, or
+        // revived from Recently Deleted by reviveBinned), and the card linked
+        // to it again instead of to the key, leaving two rows.
+        val existing = findEntityBySubkeyFingerprint(listOfNotNull(sigFp, decFp, authFp)) ?: run {
+            reviveBinned(primaryFp)
+            dao.getByFingerprint(primaryFp)
+        }
         if (existing != null) {
             // 4.7.1 (#102): a row first stored with a wrong algorithm (a card on a
             // curve PGPony did not map fell back to Ed25519 + Cv25519) is put
