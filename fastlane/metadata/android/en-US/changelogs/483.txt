@@ -1,0 +1,1 @@
+Mail apps can decrypt messages to ML-DSA keys and to v4 keys with an ML-KEM-768 subkey through PGPony, as the Decrypt tab already could. A secret key exported from GnuPG 2.5 with a Kyber subkey imports with every subkey and decrypts; only its primary came in before. The Last checked row in Key Details keeps its label when a key is on none of your servers.

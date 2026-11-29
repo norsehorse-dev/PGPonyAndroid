@@ -328,8 +328,11 @@ android {
         // 4.8.2: X25519 key agreement through the provider for StegPony, the Ed25519 subkey fix on
         // protected ML-DSA keys, text selection in the Decrypt output (#130), a LibrePGP key without
         // the X25519 subkey, and certifying your own key pair (#126). versionCode 482.
-        versionCode = 482
-        versionName = "4.8.2"
+        // 4.8.3: decrypting with ML-DSA and v4 ML-KEM-768 keys through the OpenPGP API (#116), the
+        // Last checked row in Key Details (#90), and secret keys exported from GnuPG 2.5 with a Kyber
+        // subkey (GnuCompositeSecret). versionCode 483.
+        versionCode = 483
+        versionName = "4.8.3"
         // 4.8.0 RC8 (#114): see gitCommit above.
         buildConfigField("String", "GIT_COMMIT", "\"$gitCommit\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

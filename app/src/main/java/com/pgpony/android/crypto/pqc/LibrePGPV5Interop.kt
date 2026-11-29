@@ -18,6 +18,10 @@
 // deterministic (condLen is always 0; the checksum is sum-of-material mod
 // 65536) and idempotent — it detects the format by the secret-region length,
 // so re-running it or feeding it an already-correct key is a no-op.
+//
+// 4.8.3: both directions also move a composite subkey that gpg 2.5 exported
+// (a GNU S2K, mode 1003, holding gpg-agent's S-expression) between gpg's
+// layout and the one Bouncy Castle parses. See GnuCompositeSecret.
 
 package com.pgpony.android.crypto.pqc
 
@@ -42,10 +46,12 @@ object LibrePGPV5Interop {
     }
 
     /** BC internal -> LibrePGP wire (for export). No-op if already LibrePGP. */
-    fun toLibrePGPFormat(keyBytes: ByteArray): ByteArray = transform(keyBytes, toLibrePGP = true)
+    fun toLibrePGPFormat(keyBytes: ByteArray): ByteArray =
+        GnuCompositeSecret.toWireFormat(transform(keyBytes, toLibrePGP = true))
 
     /** LibrePGP wire -> BC internal (for import). No-op if already BC. */
-    fun toBcFormat(keyBytes: ByteArray): ByteArray = transform(keyBytes, toLibrePGP = false)
+    fun toBcFormat(keyBytes: ByteArray): ByteArray =
+        GnuCompositeSecret.toBcFormat(transform(keyBytes, toLibrePGP = false))
 
     // ── implementation ───────────────────────────────────────────────
 

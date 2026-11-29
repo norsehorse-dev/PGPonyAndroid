@@ -229,6 +229,33 @@ private fun DetailRow(
     }
 }
 
+/**
+ * 4.8.3 (#90): a detail row whose value can run long, with the value on its
+ * own lines under the label. In [DetailRow] the value takes its full width
+ * first, so "not on" followed by every lookup server pushed the label off
+ * the row.
+ */
+@Composable
+private fun StackedDetailRow(label: String, value: String) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 10.dp)
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 2.dp)
+        )
+    }
+}
+
 // ── Action row helper — tappable label + icon ─────────────────────────
 
 /**
@@ -552,7 +579,9 @@ fun DetailsSection(
         }
         DetailRow(
             label = stringResource(R.string.key_detail_detail_format),
+            // 4.8.3: a LibrePGP v5 key (64-digit fingerprint, not v6) is not a v4 key.
             value = if (key.isV6Key) stringResource(R.string.key_detail_detail_format_v6)
+                    else if (key.fingerprint.count { !it.isWhitespace() } == 64) stringResource(R.string.key_detail_detail_format_v5)
                     else stringResource(R.string.key_detail_detail_format_v4)
         )
         // §5.5.2 (board t/3): honest storage-level row. Software keystore for
@@ -615,7 +644,8 @@ fun DetailsSection(
                 ?: stringResource(R.string.key_detail_timestamp_never),
         )
         // 4.7.0 (item 60, #90): with the answer and the server, kept.
-        DetailRow(
+        // 4.8.3 (#90): stacked, so a long list of servers never hides the label.
+        StackedDetailRow(
             label = stringResource(R.string.key_detail_last_checked_label),
             value = keyServerCheck?.let { c ->
                 stringResource(

@@ -773,6 +773,7 @@
     <string name="key_detail_detail_format">Format</string>
     <string name="key_detail_detail_format_v6">OpenPGP v6 · RFC 9580</string>
     <string name="key_detail_detail_format_v4">OpenPGP v4 · RFC 4880</string>
+    <string name="key_detail_detail_format_v5" translatable="false">LibrePGP v5</string>
     <string name="key_detail_detail_created">Created</string>
     <string name="key_detail_detail_drive_backup">Drive Backup</string>
     <string name="key_detail_detail_drive_backup_enabled">Enabled</string>

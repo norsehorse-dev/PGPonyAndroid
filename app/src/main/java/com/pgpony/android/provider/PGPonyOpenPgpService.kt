@@ -607,13 +607,13 @@ class PGPonyOpenPgpService : Service() {
     }
 
     /**
-     * 4.8.0 RC5 (4q): true when [ring] is protected and [passphrase] does not
-     * unlock it. False when the check itself cannot run (an Argon2 S2K outside
+     * 4.8.0 RC5 (4q): true when [raw] (a secret key, a Bouncy Castle ring's
+     * encoding or a raw composite key since 4.8.3) is protected and
+     * [passphrase] does not unlock it. False when the check itself cannot run (an Argon2 S2K outside
      * the policy), so the original error is reported instead.
      */
-    private fun wrongPassphraseFor(ring: org.bouncycastle.openpgp.PGPSecretKeyRing, passphrase: String): Boolean =
+    private fun wrongPassphraseFor(raw: ByteArray, passphrase: String): Boolean =
         runCatching {
-            val raw = ring.encoded
             com.pgpony.android.crypto.SecretKeyCheck.exportNeedsPassphrase(raw) &&
                 !com.pgpony.android.crypto.SecretKeyCheck.passphraseUnlocks(raw, passphrase.toCharArray())
         }.getOrDefault(false)
@@ -1485,8 +1485,14 @@ class PGPonyOpenPgpService : Service() {
         val hiddenRecipient = allRecipientIds.contains(0L)
         val recipientIds = allRecipientIds.filter { it != 0L }
         val softwarePairs = allEntities.filter { it.isKeyPair && !it.isCardBacked }
+        // 4.8.3 (#116): the same rings the in-app decrypt uses. An ML-DSA key
+        // is not a Bouncy Castle ring, so its classical encryption subkeys come
+        // from their carrier ring, and its ML-KEM subkey (and a v4 key's
+        // ML-KEM-768 subkey) is opened from the raw key below.
         val ringsByEntity = softwarePairs.mapNotNull { entity ->
-            repo.loadSecretKeyRing(entity.fingerprint)?.let { entity to it }
+            (repo.loadSecretKeyRing(entity.fingerprint)
+                ?: if (entity.algorithm.isCompositeSign) repo.loadCompositeClassicalDecryptionRing(entity.fingerprint) else null)
+                ?.let { entity to it }
         }
         val addressed = if (recipientIds.isNotEmpty()) {
             ringsByEntity.filter { (_, ring) ->
@@ -1513,7 +1519,17 @@ class PGPonyOpenPgpService : Service() {
         } else {
             addressed
         }
-        if (targeted.isEmpty()) {
+        // 4.8.3 (#116): a message to an ML-DSA key's ML-KEM subkey, or to a v4
+        // key's ML-KEM-768 subkey, names a key no Bouncy Castle ring holds, so
+        // [targeted] is empty. The in-app decrypt opens it from the raw key;
+        // the API offered only the rings and told the mail app none of the keys
+        // could decrypt the message.
+        val compositeTarget: Pair<com.pgpony.android.data.PGPKeyEntity, ByteArray>? = if (targeted.isEmpty()) {
+            val raw = softwarePairs.mapNotNull { e -> repo.loadCompositePrivateRing(e.fingerprint)?.let { e to it } }
+            com.pgpony.android.crypto.pqc.CompositeDecryptor.addressedRawRings(inputBytes, raw.map { it.second })
+                .firstOrNull()?.let { raw[it] }
+        } else null
+        if (targeted.isEmpty() && compositeTarget == null) {
             // P2c: a card-backed match routes through the NFC card flow —
             // the whole decrypt runs during the tap, result served on the
             // client's retry.
@@ -1584,7 +1600,7 @@ class PGPonyOpenPgpService : Service() {
             )
         }
 
-        val matchedEntity = targeted.first().first
+        val matchedEntity = targeted.firstOrNull()?.first ?: compositeTarget!!.first
         val matchedKeyId = runCatching {
             java.lang.Long.parseUnsignedLong(matchedEntity.longKeyId, 16)
         }.getOrDefault(0L)
@@ -1616,6 +1632,7 @@ class PGPonyOpenPgpService : Service() {
                     secretKeyRings = targeted.map { it.second },
                     passphrase = passphrase,
                     verificationKeys = publicRings,
+                    compositePrimaryRings = listOfNotNull(compositeTarget?.second),
                     // 4.6.0 (item 17.2): the pipe belongs to another app, so a
                     // non-AEAD message's plaintext is released only after its
                     // integrity check has passed.
@@ -1633,7 +1650,13 @@ class PGPonyOpenPgpService : Service() {
             // fails inside the ML-KEM unlock, not as InvalidPassphrase, so the
             // mail app showed "Error decrypting" instead of asking again. When
             // the passphrase does not unlock the matched key, ask again.
-            if (!passphrase.isNullOrEmpty() && wrongPassphraseFor(targeted.first().second, passphrase)) {
+            // 4.8.3 (#116): a raw composite key unlocks inside the ML-KEM step
+            // too, so with no passphrase yet a protected one asks for it.
+            val raw = targeted.firstOrNull()?.second?.encoded ?: compositeTarget!!.second
+            if (passphrase.isNullOrEmpty() && runCatching { com.pgpony.android.crypto.SecretKeyCheck.exportNeedsPassphrase(raw) }.getOrDefault(false)) {
+                return passphraseRequiredResult(data, matchedKeyId, matchedEntity.userID, wasWrong = false)
+            }
+            if (!passphrase.isNullOrEmpty() && wrongPassphraseFor(raw, passphrase)) {
                 ProviderPassphraseCache.clear(matchedKeyId)
                 return passphraseRequiredResult(data, matchedKeyId, matchedEntity.userID, wasWrong = true)
             }

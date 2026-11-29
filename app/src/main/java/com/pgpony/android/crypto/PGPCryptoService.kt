@@ -1105,7 +1105,9 @@ class PGPCryptoService private constructor() {
             return importArmoredKey(String(data))
         }
         // 3.0.0 (5d-1): a public primary with secret subkeys is read as a key.
-        val bytes = CertificateBindings.stubStrippedPrimary(data)
+        // 4.8.3: a composite subkey as gpg 2.5 exports it is put in the layout
+        // Bouncy Castle parses (a no-op for stored keys, which already are).
+        val bytes = com.pgpony.android.crypto.pqc.GnuCompositeSecret.toBcFormat(CertificateBindings.stubStrippedPrimary(data))
 
         // Try binary secret key ring
         try {
@@ -1209,6 +1211,11 @@ class PGPCryptoService private constructor() {
                 protectedRing, org.bouncycastle.openpgp.PGPSecretKey.copyWithNewPassword(key, null, encryptor, digest)
             )
         }
+        // 4.8.3: an unprotected composite subkey from gpg gets the export
+        // passphrase too, in gpg's own protection.
+        val encoded = protectedRing.encoded
+        val gnu = com.pgpony.android.crypto.pqc.GnuCompositeSecret.reprotect(encoded, null, exportPassphrase.toCharArray())
+        if (gnu !== encoded) protectedRing = PGPSecretKeyRing(gnu, JcaKeyFingerprintCalculator())
         return exportArmoredPrivateKey(protectedRing)
     }
 
@@ -1269,6 +1276,9 @@ class PGPCryptoService private constructor() {
             // 4.7.0 (item 22): a stub has no secret to re-protect; it stays
             // byte for byte, so the key still goes back into gpg as sec#.
             if (OfflineStub.isStub(key)) continue
+            // 4.8.3: a composite subkey from gpg holds gpg-agent's S-expression,
+            // which Bouncy Castle cannot re-encrypt. It is done after the loop.
+            if (com.pgpony.android.crypto.pqc.GnuCompositeSecret.isGnuKey(key)) continue
             enforceArgon2Policy(key.s2K)
             val reprotected = when {
                 // Strip: null encryptor removes protection (BC handles v4, v6,
@@ -1298,6 +1308,19 @@ class PGPCryptoService private constructor() {
                 }
             }
             ring = PGPSecretKeyRing.insertSecretKey(ring, reprotected)
+        }
+        if (keys.any { com.pgpony.android.crypto.pqc.GnuCompositeSecret.isGnuKey(it) }) {
+            val moved = try {
+                com.pgpony.android.crypto.pqc.GnuCompositeSecret.reprotect(
+                    ring.encoded,
+                    if (oldPassphrase.isEmpty()) null else oldPassphrase.toCharArray(),
+                    if (strip) null else newChars,
+                    random
+                )
+            } catch (e: com.pgpony.android.crypto.pqc.CompositeLibrePGPKeyMaterial.ProtectedKeyException) {
+                throw org.bouncycastle.openpgp.PGPException(e.message ?: "wrong passphrase")
+            }
+            ring = PGPSecretKeyRing(moved, JcaKeyFingerprintCalculator())
         }
         return ring
     }
@@ -1354,8 +1377,11 @@ class PGPCryptoService private constructor() {
                 CertificateBindings.certificatesWithCriticalUnknownPackets(binary)
             }.getOrDefault(emptySet())
             val stubbed = runCatching { CertificateBindings.stubStrippedPrimary(binary) }.getOrDefault(binary)
+            // 4.8.3: Bouncy Castle drops a gpg 2.5 composite subkey and every
+            // packet after it unless the subkey is in the layout it parses.
+            val framed = runCatching { com.pgpony.android.crypto.pqc.GnuCompositeSecret.toBcFormat(stubbed) }.getOrDefault(stubbed)
             val input = when {
-                stubbed !== binary -> ByteArrayInputStream(stubbed)
+                framed !== binary -> ByteArrayInputStream(framed)
                 isArmored(data) -> ArmoredInputStream(ByteArrayInputStream(data))
                 else -> ByteArrayInputStream(data)
             }

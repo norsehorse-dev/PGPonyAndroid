@@ -78,6 +78,33 @@ object CompositeDecryptor {
         return Result(stream, sessionEnc)
     }
 
+    /**
+     * 4.8.3 (#116): which of [rawRings] (raw composite-primary keys and v4
+     * keys with an ML-KEM-768 subkey) the composite PKESKs of [encryptedData]
+     * name, by fingerprint or v3 key ID, as indices in message order. An
+     * anonymous composite PKESK names none, so every ring is a candidate for
+     * it. Empty when the message has no composite PKESK or names none of
+     * them. The OpenPGP API's decrypt uses it to pick the key, and with it
+     * the passphrase to ask for, before decrypting.
+     */
+    fun addressedRawRings(encryptedData: ByteArray, rawRings: List<ByteArray>): List<Int> {
+        if (rawRings.isEmpty()) return emptyList()
+        val split = runCatching { split(toBinary(encryptedData)) }.getOrNull() ?: return emptyList()
+        val out = LinkedHashSet<Int>()
+        for (p in split.parsed) {
+            val ring = when {
+                p.recipientKeyId.isNotEmpty() -> findRawCompositeByKeyId(p.recipientKeyId, rawRings)
+                p.recipientFingerprint.isNotEmpty() -> findRawComposite(p.recipientFingerprint, rawRings)
+                else -> {
+                    out.addAll(rawRings.indices)
+                    null
+                }
+            }
+            if (ring != null) out.add(rawRings.indexOfFirst { it === ring })
+        }
+        return out.toList()
+    }
+
     /** 4.1.2 (issue #33): head-sniff for the streaming decrypt path.
      *  True when the leading ESK packets include an algo-35 composite
      *  PKESK. [head] is typically truncated somewhere past the ESKs; a

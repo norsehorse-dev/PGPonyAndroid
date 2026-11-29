@@ -84,15 +84,26 @@ object KeyAlgorithmLabel {
      * the primary's own label ("DSA 1024") when KeyAlgorithm does not model it.
      */
     fun badge(algorithm: KeyAlgorithm, fingerprint: String, armoredPublicKey: String?): String =
-        if (algorithm != KeyAlgorithm.UNKNOWN) algorithm.shortName
+        if (!readFromKey(algorithm, fingerprint)) algorithm.shortName
         else stored(fingerprint, armoredPublicKey)?.first ?: algorithm.shortName
+
+    /**
+     * 4.8.3: KeyAlgorithm maps legacy EdDSA (algorithm 22) to Ed25519+Cv25519
+     * whatever the curve, so a LibrePGP v5 key with an Ed448 primary (GnuPG
+     * 2.5) read "Ed25519+Cv25519". A v5 fingerprint is 64 hex digits, a v4 one
+     * 40, so a stored Ed25519+Cv25519 key with a 64-digit fingerprint is
+     * labelled from the key itself, like a key KeyAlgorithm does not model.
+     */
+    private fun readFromKey(algorithm: KeyAlgorithm, fingerprint: String): Boolean =
+        algorithm == KeyAlgorithm.UNKNOWN ||
+            (algorithm == KeyAlgorithm.ED25519_CV25519 && fingerprint.count { !it.isWhitespace() } == 64)
 
     /**
      * The full label for a stored key (Key Details): [algorithm]'s displayName,
      * or "DSA 1024 + ElGamal 4096" when KeyAlgorithm does not model it.
      */
     fun full(algorithm: KeyAlgorithm, fingerprint: String, armoredPublicKey: String?): String =
-        if (algorithm != KeyAlgorithm.UNKNOWN) algorithm.displayName
+        if (!readFromKey(algorithm, fingerprint)) algorithm.displayName
         else stored(fingerprint, armoredPublicKey)?.second ?: algorithm.displayName
 
     /** One subkey or primary packet: KeyAlgorithm's name when it knows the id, else [of]. */

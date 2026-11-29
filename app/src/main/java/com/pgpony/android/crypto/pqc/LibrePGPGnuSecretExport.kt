@@ -105,6 +105,11 @@ object LibrePGPGnuSecretExport {
         val body = data.copyOfRange(h.bodyStart, h.bodyStart + h.bodyLen)
         if (body.size <= 10 || body[0].toInt() != 5 || (body[5].toInt() and 0xFF) != ALGO_KYBER) return null
 
+        // 4.8.3: a subkey that came from gpg already is gpg's S-expression.
+        // It goes back as gpg wrote it, its seed included, under the
+        // passphrase asked for.
+        GnuCompositeSecret.exportBody(body, sourcePassphrase, protectPassphrase, random)?.let { return it }
+
         val packet = newFormatHeader(h.tag, body.size) + body
         val suite = CompositeLibrePGPKeyMaterial.suiteOf(packet)
         val material = CompositeLibrePGPKeyMaterial.extractFromPacket(packet, sourcePassphrase)

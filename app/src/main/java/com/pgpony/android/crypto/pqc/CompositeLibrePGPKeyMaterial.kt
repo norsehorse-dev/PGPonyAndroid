@@ -37,6 +37,11 @@ object CompositeLibrePGPKeyMaterial {
     private const val USAGE_SHA1 = 254
     private const val USAGE_CHECKSUM = 255
 
+    /**
+     * [kyberSeed] is the 64-octet ML-KEM seed, or the expanded ML-KEM key when
+     * the secret came from a gpg export that carries no seed (4.8.3, see
+     * GnuCompositeSecret). Bouncy Castle's ML-KEM private key takes either.
+     */
     data class Material(val x25519Secret: ByteArray, val kyberSeed: ByteArray)
 
     class ProtectedKeyException(message: String) : Exception(message)
@@ -146,6 +151,12 @@ object CompositeLibrePGPKeyMaterial {
         require((body[i++].toInt() and 0xFF) == ALGORITHM_ID) { "expected algo $ALGORITHM_ID" }
         val pkMatLen = readUInt32(body, i); i += 4
         i += pkMatLen // skip public material
+
+        // 4.8.3: a secret gpg 2.5 exported is gpg-agent's S-expression, not
+        // OpenPGP secret key material.
+        if (GnuCompositeSecret.isGnuBody(body)) {
+            return GnuCompositeSecret.unlock(body, passphrase, suiteOf(packet), publicMaterial(packet).second)
+        }
 
         // algo 8 is shared 768/1024; the curve OID fixes the ECC secret length.
         val eccLen = suiteOf(packet).curve.keyLen
