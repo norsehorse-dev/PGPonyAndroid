@@ -27,3 +27,24 @@ of servers pushed the label off the row; it now sits on its own lines under the 
 
 A LibrePGP v5 key reads "LibrePGP v5" on the Format row, where it read "OpenPGP v4 · RFC 4880". A v5 key with an
 Ed448 primary and no ML-KEM subkey is named from the key itself ("Ed448"), where it read "Ed25519+Cv25519".
+
+## Verify this build
+
+Whole-file SHA-256 (is this download the published file):
+
+```
+eaa60ac2d2c89f6163e14a65fd025ae2c3a90ed92518b8599e3c88c780be13d5
+```
+
+Content hash (for rebuilders; excludes signature, see docs/REPRODUCIBLE_BUILDS_PLAYBOOK.md):
+
+```
+bfba244fa401e70e4c6dae13f45678b0d82286c6ef556cdaf153f9b01a7e96b4
+```
+
+The APK is signed with the NorseHorse release key
+(A0CBC8F65AACE56F1C5B767753F9798E4919DE62); the detached signature is attached to
+this release, along with the armored release key (NorseHorse-release-key.asc) and
+PGPony-4.8.3-signing-keys.txt with the OpenPGP fingerprint and the APK signing certificate's SHA-256. Check the
+fingerprint against pgpony.app, keys.openpgp.org or keys.pgpony.app rather than trusting the copy in the release
+alone.
