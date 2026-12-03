@@ -205,7 +205,11 @@ class SshAuthenticationService : Service() {
         }
         val cert = repo.sshAuthCertificate(entity.fingerprint)
             ?: return Lookup.Fail(error(SshAuthenticationApiError.NO_SUCH_KEY, "Key not found in PGPony"))
-        val sub = SshAuth.authSubkey(cert)
+        // 4.8.4 (item 5, #124): the Use for SSH choice. A card key's
+        // authentication slot holds one key, so the pin applies to key pairs.
+        val pinned = if (entity.isCardBacked) null else
+            runCatching { com.pgpony.android.crypto.ssh.AuthSubkeyPins.pinnedFor(entity.fingerprint) }.getOrNull()
+        val sub = SshAuth.authSubkey(cert, pinnedFingerprint = pinned)
             ?: return Lookup.Fail(
                 error(
                     SshAuthenticationApiError.NO_AUTH_KEY,

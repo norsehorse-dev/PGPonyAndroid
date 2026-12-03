@@ -581,6 +581,13 @@ internal const val CARD_BUFFER_LIMIT: Long = 32L * 1024 * 1024
  */
 internal const val SIGNATURE_FILE_BUFFER_LIMIT: Long = 1L * 1024 * 1024
 
+/** 4.8.4 (item 3): what [EncryptDecryptViewModel.readBounded] found. */
+sealed class BoundedRead {
+    class Ok(val bytes: ByteArray) : BoundedRead()
+    data object TooLarge : BoundedRead()
+    class Unreadable(val reason: String?) : BoundedRead()
+}
+
 /**
  * 4.1.0 Phase 16. What a large card decrypt left on disk: either the
  * plaintext as a single scratch file, or an extracted bundle with one
@@ -4723,31 +4730,40 @@ class EncryptDecryptViewModel(private val repo: KeyRepository) : ViewModel() {
 
     /**
      * Read [uri] fully, but only if it comes in at or under [limit];
-     * returns null the moment it goes over. Avoids trusting the
-     * picker's reported size, and avoids allocating a 13 MB array to
-     * discover the file is 13 MB.
+     * returns null the moment it goes over, and null when the read fails.
+     * Avoids trusting the picker's reported size, and avoids allocating a
+     * 13 MB array to discover the file is 13 MB. The decrypt paths fall
+     * back to streaming on null; Verify uses [readBounded] to tell the two
+     * apart.
      */
-    fun readAtMost(uri: android.net.Uri, limit: Long): ByteArray? {
+    fun readAtMost(uri: android.net.Uri, limit: Long): ByteArray? =
+        (readBounded(uri, limit) as? BoundedRead.Ok)?.bytes
+
+    /**
+     * 4.8.4 (item 3): [readAtMost] with the outcome spelled out. A file
+     * that could not be read is [BoundedRead.Unreadable], with the reason,
+     * never [BoundedRead.TooLarge]: 4.8.3's Verify said a 265-byte .asc
+     * was too large when its read failed.
+     */
+    fun readBounded(uri: android.net.Uri, limit: Long): BoundedRead {
         return try {
-            PGPonyApp.instance.contentResolver.openInputStream(uri)?.use { input ->
+            val input = PGPonyApp.instance.contentResolver.openInputStream(uri)
+                ?: return BoundedRead.Unreadable(null)
+            input.use {
                 val buffer = java.io.ByteArrayOutputStream()
                 val chunk = ByteArray(64 * 1024)
                 var total = 0L
-                var overLimit = false
                 while (true) {
-                    val n = input.read(chunk)
+                    val n = it.read(chunk)
                     if (n <= 0) break
                     total += n
-                    if (total > limit) {
-                        overLimit = true
-                        break
-                    }
+                    if (total > limit) return BoundedRead.TooLarge
                     buffer.write(chunk, 0, n)
                 }
-                if (overLimit) null else buffer.toByteArray()
+                BoundedRead.Ok(buffer.toByteArray())
             }
         } catch (e: Exception) {
-            null
+            BoundedRead.Unreadable(e.message?.takeIf { it.isNotBlank() } ?: e.javaClass.simpleName)
         }
     }
 
@@ -6019,6 +6035,18 @@ class EncryptDecryptViewModel(private val repo: KeyRepository) : ViewModel() {
         )
     }
 
+    /**
+     * 4.8.4 (item 3): a signature file (or, in a multi-file pick, the
+     * files) PGPony could not read, with the reason the read gave.
+     */
+    fun reportVerifyFileUnreadable(names: String, reason: String?) {
+        _decryptState.value = _decryptState.value.copy(
+            errorMessage = PGPonyApp.instance.getString(
+                R.string.verify_file_error_unreadable, names, reason ?: "?"
+            )
+        )
+    }
+
     /** The original (signed) file the user picked — held as a Uri and
      *  streamed at verify time; never buffered (RC3 §J #16). */
     fun setVerifyFileSigned(name: String, uri: android.net.Uri) {
@@ -6080,13 +6108,18 @@ class EncryptDecryptViewModel(private val repo: KeyRepository) : ViewModel() {
         viewModelScope.launch {
             val sigs = mutableListOf<Pair<String, ByteArray>>()
             val data = mutableListOf<Pair<String, android.net.Uri>>()
+            // 4.8.4 (item 3): files whose read failed, with the reason. They
+            // stay in the data list (a data file is read again at verify
+            // time), and are named if the pick ends with no signature.
+            val unreadable = mutableListOf<Pair<String, String?>>()
             withContext(Dispatchers.IO) {
                 for (p in picked) {
                     val small = p.size == null || p.size <= SIGNATURE_FILE_BUFFER_LIMIT
-                    val bytes = if (small) readAtMost(p.uri, SIGNATURE_FILE_BUFFER_LIMIT) else null
-                    if (bytes != null && DetachedPairing.isDetachedSignature(bytes)) {
-                        sigs.add(p.name to bytes)
+                    val read = if (small) readBounded(p.uri, SIGNATURE_FILE_BUFFER_LIMIT) else BoundedRead.TooLarge
+                    if (read is BoundedRead.Ok && DetachedPairing.isDetachedSignature(read.bytes)) {
+                        sigs.add(p.name to read.bytes)
                     } else {
+                        if (read is BoundedRead.Unreadable) unreadable.add(p.name to read.reason)
                         data.add(p.name to p.uri)
                     }
                 }
@@ -6101,7 +6134,15 @@ class EncryptDecryptViewModel(private val repo: KeyRepository) : ViewModel() {
             if (sigs.isEmpty()) {
                 _decryptState.value = _decryptState.value.copy(
                     verifyFileProcessing = false,
-                    errorMessage = PGPonyApp.instance.getString(R.string.verify_file_error_pick_both),
+                    errorMessage = if (unreadable.isEmpty()) {
+                        PGPonyApp.instance.getString(R.string.verify_file_error_pick_both)
+                    } else {
+                        PGPonyApp.instance.getString(
+                            R.string.verify_file_error_unreadable,
+                            unreadable.joinToString(", ") { it.first },
+                            unreadable.first().second ?: "?"
+                        )
+                    },
                 )
                 return@launch
             }

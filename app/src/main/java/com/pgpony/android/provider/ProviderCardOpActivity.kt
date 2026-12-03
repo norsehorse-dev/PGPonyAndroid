@@ -452,12 +452,16 @@ class ProviderCardOpActivity : ComponentActivity() {
                 // subkey, and a recipient that gives no key stops the send
                 // instead of being left out (the service already resolved
                 // every fingerprint here with the same loader).
-                val recipients = op.recipientFingerprints.map { fp ->
-                    repo.loadEncryptionRecipientRing(fp)
-                        ?: throw OpenPgpCardException.Malformed(
-                            getString(R.string.share_target_encrypt_recipient_unusable_format, fp)
-                        )
-                }
+                // 4.8.4 (#116): v4 ML-KEM-768 recipients on their own channel.
+                val channels = ProviderRecipients.channels(
+                    repo,
+                    op.recipientFingerprints.associateWith { fp ->
+                        repo.loadEncryptionRecipientRing(fp)
+                            ?: throw OpenPgpCardException.Malformed(
+                                getString(R.string.share_target_encrypt_recipient_unusable_format, fp)
+                            )
+                    }
+                )
                 // P2c Fix3: stream through a temp file with compression
                 // OFF. Streaming avoids buffering a 45 MB attachment's
                 // ciphertext in memory; skipping ZLIB keeps the card
@@ -470,7 +474,8 @@ class ProviderCardOpActivity : ComponentActivity() {
                         PGPCryptoService.shared.encryptStream(
                             input = ins,
                             output = outs,
-                            recipientPublicKeys = recipients,
+                            recipientPublicKeys = channels.rings,
+                            v4Algo35Recipients = channels.v4Algo35,
                             filename = op.filename,
                             armor = op.armor,
                             enableCompression = op.enableCompression,

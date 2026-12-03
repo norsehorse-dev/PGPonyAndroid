@@ -72,11 +72,19 @@ fun PassStoreListScreen(
             )
         }
     ) { padding ->
+        // 4.8.4 (item 8): PassPony card, hidden until the next PGPony update.
+        var noticeHidden by remember { mutableStateOf(PassPonyLinks.cardHidden(context)) }
+        val hideNotice = {
+            PassPonyLinks.hideCard(context)
+            noticeHidden = true
+        }
         if (stores.isEmpty()) {
-            EmptyState(
-                modifier = Modifier.padding(padding),
-                onImport = { picker.launch(null) }
-            )
+            Column(Modifier.padding(padding)) {
+                if (!noticeHidden) {
+                    PassPonyNoticeCard(modifier = Modifier.padding(16.dp), onHide = hideNotice)
+                }
+                EmptyState(onImport = { picker.launch(null) })
+            }
         } else {
             LazyColumn(
                 modifier = Modifier
@@ -85,6 +93,9 @@ fun PassStoreListScreen(
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                if (!noticeHidden) {
+                    item(key = "passpony_notice") { PassPonyNoticeCard(onHide = hideNotice) }
+                }
                 items(stores, key = { it.id }) { store ->
                     StoreRow(
                         store = store,

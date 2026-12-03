@@ -266,4 +266,23 @@ class GnuCompositeSecretTest {
         assertFalse("no ECC secret in the clear", text.contains("(1:d56:"))
         decrypts(key, imported(out), "export-pw")
     }
+
+    // 4.8.4: Key Details showed the imported subkey as "Secret offline (gpg
+    // stub)", because every GNU S2K was read as a stub. Its secret is here.
+    @Test
+    fun `the gpg subkey reads as a secret on the device, not as an offline stub`() {
+        for (pass in listOf("pw", null)) {
+            val ring = imported(gpgExport(KeyAlgorithm.MLKEM1024_X448_LIBREPGP, pass).armored)
+            val sub = packets(ring.encoded).first { it.tag == 7 && (it.body[5].toInt() and 0xFF) == 8 }
+            assertEquals(
+                com.pgpony.android.crypto.SubkeyAdmission.SecretLocation.ON_DEVICE,
+                com.pgpony.android.crypto.SubkeyAdmission.packetLocation(sub.tag, sub.body)
+            )
+            assertEquals(
+                if (pass != null) com.pgpony.android.crypto.SecretKeyCheck.Protection.PROTECTED
+                else com.pgpony.android.crypto.SecretKeyCheck.Protection.UNPROTECTED,
+                com.pgpony.android.crypto.SecretKeyCheck.protectionOf(sub.tag, sub.body)
+            )
+        }
+    }
 }

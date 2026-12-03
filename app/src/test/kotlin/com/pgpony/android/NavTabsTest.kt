@@ -72,4 +72,19 @@ class NavTabsTest {
         // "keyringx" is not under "keyring"; only "keyring/..." is.
         assertFalse(isSubScreenOfTab("keyringx", NavRoutes.KEYRING))
     }
+
+    // 4.8.4 (item 6, #127): hiding tabs.
+    @Test
+    fun `hidden tabs leave the bar but Keyring and Settings stay`() {
+        val hidden = setOf(NavRoutes.EXCHANGE, NavRoutes.ENCRYPT, NavRoutes.KEYRING, NavRoutes.SETTINGS)
+        assertEquals(listOf(NavRoutes.KEYRING, NavRoutes.DECRYPT, NavRoutes.SETTINGS), visibleTabRoutes(hidden))
+        assertEquals(bottomNavRoutes, visibleTabRoutes(emptySet()))
+    }
+
+    @Test
+    fun `the stored list drops names it doesn't know`() {
+        assertEquals(setOf(NavRoutes.DECRYPT, NavRoutes.EXCHANGE), parseHiddenTabs("exchange, decrypt,keyring,bogus,"))
+        assertEquals(emptySet<String>(), parseHiddenTabs(null))
+        assertEquals("encrypt,exchange", formatHiddenTabs(setOf(NavRoutes.EXCHANGE, NavRoutes.ENCRYPT)))
+    }
 }

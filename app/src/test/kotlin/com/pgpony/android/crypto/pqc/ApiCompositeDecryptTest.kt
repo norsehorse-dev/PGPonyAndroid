@@ -6,6 +6,12 @@
 // message names (CompositeDecryptor.addressedRawRings), asks for that key's
 // passphrase, and hands the raw key to decryptStream as the in-app decrypt
 // does. These run those steps.
+//
+// 4.8.4: 4.8.3 still failed on a phone with any other key pair. Bouncy Castle
+// reads no recipient key ID from these session-key packets, and with none the
+// API counted every ring as addressed, so it never got to the raw key. The
+// raw key the message names is now found first; the key-ID check below pins
+// why it has to be.
 
 package com.pgpony.android.crypto.pqc
 
@@ -54,6 +60,7 @@ class ApiCompositeDecryptTest {
         val message = svc.encrypt(pt, listOf(recipient))
 
         assertEquals(listOf(1), CompositeDecryptor.addressedRawRings(message, listOf(other, mine)))
+        assertTrue("no recipient key IDs from Bouncy Castle", svc.recipientKeyIDs(message).isEmpty())
         assertTrue(SecretKeyCheck.exportNeedsPassphrase(mine))
         assertTrue(SecretKeyCheck.passphraseUnlocks(mine, pass.toCharArray()))
         assertFalse(SecretKeyCheck.passphraseUnlocks(mine, "wrong".toCharArray()))
@@ -74,8 +81,23 @@ class ApiCompositeDecryptTest {
         val pt = "v4 interop through the API".toByteArray()
         val message = svc.encrypt(data = pt, recipientPublicKeys = emptyList(), armor = true, v4Algo35Recipients = listOf(recipient))
 
+        assertTrue(svc.recipientKeyIDs(message).isEmpty())
         assertEquals(listOf(1), CompositeDecryptor.addressedRawRings(message, listOf(mldsa("Other"), rings.secretRaw)))
         assertArrayEquals(pt, decryptLikeTheApi(message, rings.secretRaw, ""))
+    }
+
+    @Test
+    fun `a message to an ML-DSA-87 key's ML-KEM-1024 subkey finds that key and opens`() {
+        val mine = CompositeKeyFacade.reprotect(
+            CompositePrimaryKeyGen.assemble("Big <big@pgpony.app>", CompositeSignSuite.MLDSA87_ED448),
+            null, pass.toCharArray()
+        )
+        val recipient = CompositeKeyFacade.encryptionSubkeyRing(CompositeKeyFacade.publicRingOf(mine))!!
+        val pt = "ML-KEM-1024 from a mail app".toByteArray()
+        val message = svc.encrypt(pt, listOf(recipient))
+        assertTrue(svc.recipientKeyIDs(message).isEmpty())
+        assertEquals(listOf(1), CompositeDecryptor.addressedRawRings(message, listOf(mldsa("Other"), mine)))
+        assertArrayEquals(pt, decryptLikeTheApi(message, mine, pass))
     }
 
     @Test

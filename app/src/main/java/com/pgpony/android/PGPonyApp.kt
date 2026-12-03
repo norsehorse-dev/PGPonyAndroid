@@ -265,6 +265,8 @@ class PGPonyApp : Application() {
         // the right hook since Application.onCreate fires before any
         // Activity.onCreate. Idempotent; safe to call again.
         ThemeState.initFromPrefs(applicationContext)
+        // 4.8.4 (item 6, #127): the hidden bottom bar tabs, seeded the same way.
+        com.pgpony.android.ui.settings.TabVisibility.initFromPrefs(applicationContext)
         // RC1 offline switch: seed the observable so the network UI hides
         // correctly on the first composition.
         com.pgpony.android.network.OfflineMode.initFromPrefs()

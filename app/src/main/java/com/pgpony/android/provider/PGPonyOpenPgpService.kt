@@ -963,6 +963,12 @@ class PGPonyOpenPgpService : Service() {
             }
         }
 
+        // 4.8.4 (#116): a v4 key with an ML-KEM-768 subkey goes on the v4
+        // channel, as the Encrypt tab sends it. Bouncy Castle loads such a key
+        // without that subkey, so the API encrypted to its classical subkey,
+        // or failed when it had none.
+        val channels = ProviderRecipients.channels(repo, rings)
+
         // P2d: software path streams end to end. encryptStream unlocks
         // the signing key BEFORE writing any output byte, so the
         // passphrase-interaction catches below always fire with a clean
@@ -987,7 +993,8 @@ class PGPonyOpenPgpService : Service() {
                 val plaintext = ParcelFileDescriptor.AutoCloseInputStream(input).use { readBounded(it) }
                 val encrypted = crypto.encrypt(
                     data = plaintext,
-                    recipientPublicKeys = rings.values.toList(),
+                    recipientPublicKeys = channels.rings,
+                    v4Algo35Recipients = channels.v4Algo35,
                     filename = filename,
                     armor = armor,
                     compositeSignSuite = info.signingSuite,
@@ -1007,7 +1014,8 @@ class PGPonyOpenPgpService : Service() {
                     crypto.encryptStream(
                         input = ins,
                         output = outs,
-                        recipientPublicKeys = rings.values.toList(),
+                        recipientPublicKeys = channels.rings,
+                        v4Algo35Recipients = channels.v4Algo35,
                         signingSecretKey = signingRing,
                         passphrase = signPassphrase,
                         filename = filename,
@@ -1494,7 +1502,24 @@ class PGPonyOpenPgpService : Service() {
                 ?: if (entity.algorithm.isCompositeSign) repo.loadCompositeClassicalDecryptionRing(entity.fingerprint) else null)
                 ?.let { entity to it }
         }
-        val addressed = if (recipientIds.isNotEmpty()) {
+        // 4.8.3 (#116): a message to an ML-DSA key's ML-KEM subkey, or to a v4
+        // key's ML-KEM-768 subkey, names a key no Bouncy Castle ring holds. The
+        // in-app decrypt opens it from the raw key; the API offered only the
+        // rings. 4.8.4: Bouncy Castle can't read these session-key packets, so
+        // the message gives no recipient key IDs, and with none every ring
+        // counted as addressed: 4.8.3 only looked for the raw key when no ring
+        // was, which on a phone with any other key pair was never. The raw key
+        // the message names is now found first, from the packets themselves.
+        val compositeTarget: Pair<com.pgpony.android.data.PGPKeyEntity, ByteArray>? = run {
+            val raw = softwarePairs.mapNotNull { e -> repo.loadCompositePrivateRing(e.fingerprint)?.let { e to it } }
+            com.pgpony.android.crypto.pqc.CompositeDecryptor.addressedRawRings(inputBytes, raw.map { it.second })
+                .firstOrNull()?.let { raw[it] }
+        }
+        val addressed = if (compositeTarget != null) {
+            // Only the named key's own classical rings ride along; another key's
+            // ring would be tried with this key's passphrase.
+            ringsByEntity.filter { it.first.fingerprint == compositeTarget.first.fingerprint }
+        } else if (recipientIds.isNotEmpty()) {
             ringsByEntity.filter { (_, ring) ->
                 recipientIds.any { ring.getSecretKey(it) != null }
             }
@@ -1507,7 +1532,7 @@ class PGPonyOpenPgpService : Service() {
         // pipe is single-use, so a failure there could not fall through to the
         // card - and the card is exactly what a `gpg -R` message addressed to
         // a hardware key needs. See PGPCryptoService.canOpenWithSecretKeys.
-        val targeted = if (addressed.isEmpty() && hiddenRecipient) {
+        val targeted = if (addressed.isEmpty() && hiddenRecipient && compositeTarget == null) {
             ringsByEntity.filter { (entity, ring) ->
                 val kid = runCatching {
                     java.lang.Long.parseUnsignedLong(entity.longKeyId, 16)
@@ -1519,16 +1544,6 @@ class PGPonyOpenPgpService : Service() {
         } else {
             addressed
         }
-        // 4.8.3 (#116): a message to an ML-DSA key's ML-KEM subkey, or to a v4
-        // key's ML-KEM-768 subkey, names a key no Bouncy Castle ring holds, so
-        // [targeted] is empty. The in-app decrypt opens it from the raw key;
-        // the API offered only the rings and told the mail app none of the keys
-        // could decrypt the message.
-        val compositeTarget: Pair<com.pgpony.android.data.PGPKeyEntity, ByteArray>? = if (targeted.isEmpty()) {
-            val raw = softwarePairs.mapNotNull { e -> repo.loadCompositePrivateRing(e.fingerprint)?.let { e to it } }
-            com.pgpony.android.crypto.pqc.CompositeDecryptor.addressedRawRings(inputBytes, raw.map { it.second })
-                .firstOrNull()?.let { raw[it] }
-        } else null
         if (targeted.isEmpty() && compositeTarget == null) {
             // P2c: a card-backed match routes through the NFC card flow —
             // the whole decrypt runs during the tap, result served on the
@@ -1600,7 +1615,7 @@ class PGPonyOpenPgpService : Service() {
             )
         }
 
-        val matchedEntity = targeted.firstOrNull()?.first ?: compositeTarget!!.first
+        val matchedEntity = compositeTarget?.first ?: targeted.first().first
         val matchedKeyId = runCatching {
             java.lang.Long.parseUnsignedLong(matchedEntity.longKeyId, 16)
         }.getOrDefault(0L)
@@ -1652,7 +1667,7 @@ class PGPonyOpenPgpService : Service() {
             // the passphrase does not unlock the matched key, ask again.
             // 4.8.3 (#116): a raw composite key unlocks inside the ML-KEM step
             // too, so with no passphrase yet a protected one asks for it.
-            val raw = targeted.firstOrNull()?.second?.encoded ?: compositeTarget!!.second
+            val raw = compositeTarget?.second ?: targeted.first().second.encoded
             if (passphrase.isNullOrEmpty() && runCatching { com.pgpony.android.crypto.SecretKeyCheck.exportNeedsPassphrase(raw) }.getOrDefault(false)) {
                 return passphraseRequiredResult(data, matchedKeyId, matchedEntity.userID, wasWrong = false)
             }
@@ -2359,11 +2374,19 @@ class PGPonyOpenPgpService : Service() {
             return errorResult(OpenPgpError.GENERIC_ERROR, "Missing argument key_id or user_id")
         }
         if (entity == null) {
+            // 4.8.4: say what is missing. FairEmail asks for the signing key it
+            // saved for the identity before every signed send; when that key is
+            // no longer in PGPony (deleted or replaced), it clears the saved key
+            // on this error and asks PGPony to pick one on the next try.
             return errorResult(
                 OpenPgpError.GENERIC_ERROR,
-                "Key not found in the PGPony keyring. Keyserver download " +
-                    "through the provider arrives in a later release phase — " +
-                    "import the key in PGPony for now."
+                if (data.hasExtra(OpenPgpApi.EXTRA_KEY_ID)) {
+                    "Key " + RecipientReview.formatKeyId(data.getLongExtra(OpenPgpApi.EXTRA_KEY_ID, 0L)) +
+                        " is not in PGPony. If your mail app saved it as the signing key, " +
+                        "send again and pick the key to sign with."
+                } else {
+                    "No key for this address in PGPony. Import the key in PGPony, then try again."
+                }
             )
         }
 

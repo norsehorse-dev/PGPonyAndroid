@@ -57,6 +57,8 @@
     -->
     <queries>
         <package android:name="org.torproject.android" />
+        <!-- 4.8.4 (item 8): the Password Store notice opens PassPony when it is installed. -->
+        <package android:name="com.passpony.android" />
     </queries>
     <application
         android:name=".PGPonyApp"

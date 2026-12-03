@@ -3262,8 +3262,9 @@ class PGPCryptoService private constructor() {
             val sigGen = PonySigGen(
                 org.bouncycastle.openpgp.operator.bc.BcPGPContentSignerBuilder(
                     // 4.8.0 (4l, #109): an ECDSA key signs with a hash as long as its curve.
+                    // 4.8.4 (item 7): the hash chosen in Settings > Signature hash.
                     signingKey.publicKey.algorithm,
-                    EcCurveOid.signatureHash(signingKey.publicKey, HashAlgorithmTags.SHA256)
+                    EcCurveOid.signatureHash(signingKey.publicKey, SignatureHashPref.current())
                 ),
                 signingKey.publicKey
             )

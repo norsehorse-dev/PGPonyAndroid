@@ -60,22 +60,14 @@ separate pass for missing keys.
 
 ## 2. Choosing the SSH authentication subkey (#124)
 
-Request (Nov 17 2026, a tester who uses SSH through OkcAgent): choose which authentication subkey SSH uses.
-SshAuth.authSubkey takes the newest authentication-only subkey that is bound, not revoked and not expired, so
-today the only way to steer it is to let the others expire, which is what the tester does.
+Moved to 4.8.4 (item 5).
 
-What it does: a per-key choice in Key Details, shown when the key has more than one usable authentication
-subkey ("Use for SSH"), stored on the key's row and read by SshAuthenticationService. When the chosen subkey
-stops being usable (revoked, expired, removed) it falls back to today's rule. Full backup and pairing carry the
-choice. New strings in every shipped language.
+## 3. Themes (#127)
 
-## 3. Themes and the bottom bar (#127)
-
-Request (Nov 18 2026): import or customize app themes, and hide bottom bar tabs a user doesn't use (Contacts, for
-example). Hiding tabs: a Settings list of the tabs with a switch each, Keyring always on, and the order kept.
-Themes: start from the existing light, dark and system choice; decide between a few built-in accent palettes and
-an importable theme file (a small JSON of color tokens, validated, no code) before building. New strings in every
-shipped language.
+Request (Nov 18 2026): import or customize app themes. Hiding bottom bar tabs, the other half of the request, moved
+to 4.8.4 (item 6). Start from the existing light, dark and system choice; decide between a few built-in accent
+palettes and an importable theme file (a small JSON of color tokens, validated, no code) before building. New
+strings in every shipped language.
 
 ## 4. A gpg-agent bridge for Termux (#118)
 
@@ -89,31 +81,7 @@ how keygrips map to PGPony keys, and whether it lives in the OkcAgent fork or a 
 
 ## 5. Choosing the signature hash
 
-Request (Nov 19 2026, by email): an Ed25519 key's clear-signed text shows "Hash: SHA256", and the user would rather
-sign with SHA-512.
-
-Today SigningService signs with SHA-256 (DEFAULT_HASH_ALGORITHM) for clear-signed, detached and inline signatures,
-and EcCurveOid.signatureHash raises it only where needed: SHA-384 or SHA-512 for ECDSA on the longer curves, SHA-512
-for Ed448. Signatures inside encrypted messages take RecipientPreferences.hashFor, which already picks SHA-512 when
-every recipient lists it. Keys made in PGPony list SHA-256 first in their hash preferences, so following the signer's
-own preferences would not change anything for them. SHA-256 with Ed25519 is sound (RFC 9580 asks for at least 256
-bits); this is a preference, not a fix.
-
-What it does:
-
-- Settings: "Signature hash", SHA-256 (default) or SHA-512, worded like the Refresh self-signatures picker.
-- The choice goes in as the requested hash to EcCurveOid.signatureHash, so ECDSA and Ed448 are still raised when
-  their curve needs more.
-- Covers clear-signed, detached and inline signatures in the app, Quick Action, and signing through the OpenPGP API
-  for mail apps (including the PGP/MIME micalg value, provider/Micalg.kt).
-- Sign and encrypt: SHA-512 when every recipient's preferences accept it, otherwise RecipientPreferences.hashFor as
-  now.
-- Security keys: CardSigningService passes SHA-256 today. Check that Ed25519, ECDSA and RSA cards accept a SHA-512
-  digest before applying the setting there; keep SHA-256 for a card that refuses it.
-
-Testing: signatures with each key type and both settings verify in gpg and in PGPony; the Hash header and micalg
-match the signature; card signing with the Token2 key. New strings in every shipped language. PGPony iOS and
-PGPony Desktop get the same setting for parity.
+Moved to 4.8.4 (item 7).
 
 ## 6. Certifying with and certifying ML-DSA keys
 
@@ -141,3 +109,33 @@ Request (Nov 22 2026, by email): gpg's addkey with "Existing key". Pick a key pa
 keyring and bind it under the current primary: a new 0x18 binding by the target primary, with a 0x19 back-signature
 from the borrowed key when it signs. Its Key Flags come from the use chosen (sign, encrypt, authenticate). The
 source key stays as it is. v4 borrows into v4 and v6 into v6; a v4 key can't become a v6 subkey.
+
+## 9. Large files with a security key (#132)
+
+Single-file operations with a card stop at fixed sizes: encrypt and sign needs the file buffered at pick time (4
+MiB, fileTooLargeForCard), and decrypt refuses a ciphertext over 32 MiB (CARD_BUFFER_LIMIT), reads the rest inside
+the NFC operation, and buffers the decrypted packets under 128 MiB (CardDecryptService.readCapped). The card only
+supplies a session key for decrypt and one signature for sign, so neither needs the file in memory:
+
+- Decrypt: get the session key from the card for the PKESK, close the card operation, then stream the rest from
+  the URI as a software key does.
+- Encrypt and sign: stream and hash, and ask the card for the signature over the final hash, in a one-pass
+  signature layout that puts the signature after the data.
+
+Reported with the code references on GitHub (Nov 28 2026).
+
+## 10. Pairing a card with an offline primary, and certificate lookup (PR #131)
+
+An outside contributor's PR: pair a security key whose primary key stays offline (only subkeys on the card), and an
+opt-in lookup of the certificate for a card that PGPony has no public key for. It merges cleanly onto 4.8.x. Its 13
+new strings exist only in English and Polish, so the other 9 locales are translated before the merge lands in a
+build. Taken after 4.8.4 ships.
+
+## 11. Looking up a sender's key from a mail app
+
+Request (Oct 31 2026, by email): K-9 shows "Encrypted with an unknown key" (or an unknown signer) and tapping the
+sender should let the provider look up that key, as OpenKeychain does. PGPony's provider answers that the key is
+missing (the "Missing keys for" error in PGPonyOpenPgpService) and never offers the download step. Add the
+OpenKeychain flow: return RESULT_CODE_USER_INTERACTION_REQUIRED with a PendingIntent to a lookup screen that
+searches the configured key servers and WKD for the missing key ID or the sender address, shows what it found for
+the user to import, and returns so the mail app retries.

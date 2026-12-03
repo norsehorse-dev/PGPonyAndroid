@@ -583,6 +583,7 @@ fun KeyDetailScreen(
                 onPickSigningDefault = { slot, fp -> viewModel.setSigningDefault(slot, fp) },
                 onStrictFallbacksChange = { enabled -> viewModel.setStrictFallbacks(enabled) },
                 onPickSigningSubkey = { fp -> viewModel.setSigningSubkey(fp) },
+                onPickSshSubkey = { fp -> viewModel.setSshSubkey(fp) },
                 onRevokeCertification = { row -> viewModel.requestRevokeCertification(row) },
                 onLookUpCertifier = { row -> viewModel.lookUpCertifier(row) }
             )
@@ -2258,6 +2259,7 @@ private fun LoadedBody(
     onPickSigningDefault: (Int, String?) -> Unit,
     onStrictFallbacksChange: (Boolean) -> Unit,
     onPickSigningSubkey: (String?) -> Unit,
+    onPickSshSubkey: (String?) -> Unit = {},
     // 4.7.0 (item 31)
     onRevokeCertification: (com.pgpony.android.data.repository.KeyRepository.CertificationRow) -> Unit,
     onLookUpCertifier: (com.pgpony.android.data.repository.KeyRepository.CertificationRow) -> Unit
@@ -2406,6 +2408,19 @@ private fun LoadedBody(
                     choices = state.signingSubkeyChoices,
                     pinnedFingerprint = state.signingSubkeyPin,
                     onPick = onPickSigningSubkey
+                )
+            }
+        }
+        // 4.8.4 (item 5, #124): Use for SSH, when there are two or more usable
+        // authentication subkeys, or a pin that no longer applies.
+        if (key.isKeyPair && !key.isCardBacked &&
+            (state.sshSubkeyChoices.size >= 2 || state.sshSubkeyPin != null)
+        ) {
+            item {
+                SshSubkeySection(
+                    choices = state.sshSubkeyChoices,
+                    pinnedFingerprint = state.sshSubkeyPin,
+                    onPick = onPickSshSubkey
                 )
             }
         }

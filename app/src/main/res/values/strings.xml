@@ -230,6 +230,10 @@
 
     <!-- ── Appearance section (Phase A12) ───────────────────────────── -->
     <string name="settings_appearance_theme_label">Theme</string>
+    <string name="settings_tabs_label">Bottom bar tabs</string>
+    <string name="settings_tabs_help">Turn off a tab you don\'t use. Keyring and Settings always show.</string>
+    <string name="settings_tabs_shown">Shown</string>
+    <string name="settings_tabs_hidden">Hidden</string>
     <string name="settings_appearance_theme_system">System</string>
     <string name="settings_appearance_theme_light">Light</string>
     <string name="settings_appearance_theme_dark">Dark</string>
@@ -480,6 +484,7 @@
     <string name="verify_file_pick_signature_label">Choose signature (.sig/.asc)</string>
     <string name="verify_file_verify_button">Verify</string>
     <string name="verify_file_error_pick_both">Pick both the original file and its signature.</string>
+    <string name="verify_file_error_unreadable">PGPony couldn\'t read %1$s (%2$s). Pick it again, or save it to the phone first and pick it from there.</string>
 
     <!-- ── File picker (decrypt) ────────────────────────────────────── -->
     <string name="decrypt_file_choose">Choose Encrypted File</string>
@@ -773,6 +778,7 @@
     <string name="key_detail_detail_format">Format</string>
     <string name="key_detail_detail_format_v6">OpenPGP v6 · RFC 9580</string>
     <string name="key_detail_detail_format_v4">OpenPGP v4 · RFC 4880</string>
+    <string name="key_detail_detail_format_v4_v5_subkey">OpenPGP v4 · LibrePGP v5 subkey</string>
     <string name="key_detail_detail_format_v5" translatable="false">LibrePGP v5</string>
     <string name="key_detail_detail_created">Created</string>
     <string name="key_detail_detail_drive_backup">Drive Backup</string>
@@ -1681,16 +1687,16 @@
     <string name="card_mgmt_action_change_admin">Change admin PIN</string>
     <string name="card_mgmt_action_unblock">Unblock user PIN</string>
     <string name="card_mgmt_action_factory_reset">Factory reset card</string>
-    <string name="card_mgmt_admin_hint">The admin PIN (PW3) authorizes management operations. Default is 12345678. Minimum 8 digits.</string>
-    <string name="card_mgmt_unblock_hint">If the user PIN is blocked, set a new one using the admin PIN. Minimum 6 digits.</string>
+    <string name="card_mgmt_admin_hint">The admin PIN (PW3) authorizes management operations. Default is 12345678. Minimum 8 characters.</string>
+    <string name="card_mgmt_unblock_hint">If the user PIN is blocked, set a new one using the admin PIN. Minimum 6 characters.</string>
     <string name="card_mgmt_field_current_admin">Current admin PIN</string>
     <string name="card_mgmt_field_new_admin">New admin PIN</string>
     <string name="card_mgmt_field_admin">Admin PIN</string>
     <string name="card_mgmt_field_new_user">New user PIN</string>
     <string name="card_mgmt_field_confirm">Confirm new PIN</string>
     <string name="card_mgmt_error_mismatch">PINs do not match.</string>
-    <string name="card_mgmt_error_admin_short">Admin PIN must be at least 8 digits.</string>
-    <string name="card_mgmt_error_user_short">User PIN must be at least 6 digits.</string>
+    <string name="card_mgmt_error_admin_short">Admin PIN must be at least 8 characters.</string>
+    <string name="card_mgmt_error_user_short">User PIN must be at least 6 characters.</string>
     <string name="card_mgmt_submit_then_tap">Continue, then tap card</string>
     <string name="card_mgmt_reset_warning">This permanently erases ALL keys and data on the card and restores the default PINs. It cannot be undone. Only do this on a card you intend to wipe.</string>
     <string name="card_mgmt_reset_confirm1">Factory reset this card</string>
@@ -1730,6 +1736,13 @@
     <string name="settings_pass_store_biometric_subtitle">Ask for biometric unlock before opening the Password Store.</string>
     <string name="settings_pass_store_open_title">Open Password Store</string>
     <string name="settings_pass_store_open_subtitle">Browse your imported stores.</string>
+    <string name="passpony_notice_title">For autofill and editing, use PassPony</string>
+    <string name="passpony_notice_body">PGPony only reads pass stores and won\'t get new Password Store features. PassPony, also by NorseHorse, autofills in apps, edits entries, syncs over git and shows one-time codes. It can use the keys you already have in PGPony.</string>
+    <string name="passpony_notice_short">PGPony only reads pass stores. PassPony adds autofill, editing and sync, and can use your PGPony keys.</string>
+    <string name="passpony_notice_open">Open PassPony</string>
+    <string name="passpony_notice_get">Get PassPony</string>
+    <string name="passpony_notice_hide">Hide</string>
+    <string name="passpony_notice_keep">Keep using PGPony\'s reader</string>
     <string name="pass_store_title">Password Store</string>
     <string name="pass_back">Back</string>
     <string name="pass_cancel">Cancel</string>
@@ -2996,6 +3009,9 @@
     <string name="key_detail_signing_subkey_option_format">Subkey %1$s, %2$s, created %3$s</string>
     <string name="key_detail_signing_subkey_primary_format">Primary key %1$s, %2$s</string>
     <string name="key_detail_signing_subkey_pin_unusable">The subkey you chose can no longer sign, so PGPony signs with the automatic choice.</string>
+    <string name="key_detail_ssh_subkey_title">Use for SSH</string>
+    <string name="key_detail_ssh_subkey_help">SSH uses the newest valid authentication subkey unless you choose one here. A chosen subkey is used while it is valid; once it expires or is revoked, SSH goes back to the automatic choice.</string>
+    <string name="key_detail_ssh_subkey_pin_unusable">The subkey you chose can no longer be used for SSH, so PGPony uses the automatic choice.</string>
 
     <!-- 4.7.0 RC4 (item 47, #78): re-importing your own key pair with secret keys under a new passphrase. -->
     <string name="import_replace_secrets_title">Use the secret keys from this file</string>
@@ -3148,6 +3164,8 @@
     <string name="self_sig_hash_sha256" translatable="false">SHA-256</string>
     <string name="self_sig_hash_sha512" translatable="false">SHA-512</string>
     <string name="self_sig_hash_hint">Both are safe. SHA-512 suits RSA keys of 3072 bits or more, and keys whose signatures already use it.</string>
+    <string name="settings_signature_hash_label">Signature hash</string>
+    <string name="settings_signature_hash_help">The hash used when a key on this phone signs text or files. Both are safe. ECDSA and Ed448 keys still use a longer hash when they need one, and keys on a security key sign with SHA-256.</string>
     <!-- 4.8.0 RC4 (4l) -->
     <string name="keyring_generate_algorithm_caption_ecdsa">ECDSA signing with ECDH encryption on the same curve (OpenPGP v4). Security keys differ in which curves they hold, so check that yours takes this one before moving a key to it.</string>
     <!-- 4.8.0 RC4 (#71) -->

@@ -442,13 +442,30 @@ fun SettingsScreen(
             )
             Spacer(modifier = Modifier.height(16.dp))
             SectionHeader(stringResource(R.string.settings_section_pass_store))
+            // 4.8.4 (item 8): the first time the Password Store is turned on,
+            // PGPony says once that PassPony is the pass app.
+            val passContext = androidx.compose.ui.platform.LocalContext.current
+            var showPassPonyDialog by remember { mutableStateOf(false) }
             SettingsToggle(
                 title = stringResource(R.string.settings_pass_store_enable_title),
                 subtitle = stringResource(R.string.settings_pass_store_enable_subtitle),
                 icon = Icons.Filled.Lock,
                 iconTint = Color(0xFF8B5CF6),
                 checked = state.passStoreEnabled,
-                onCheckedChange = { viewModel.setPassStoreEnabled(it) }
+                onCheckedChange = {
+                    viewModel.setPassStoreEnabled(it)
+                    if (it && com.pgpony.android.ui.pass.PassPonyLinks.takeFirstEnableDialog(passContext)) {
+                        showPassPonyDialog = true
+                    }
+                }
+            )
+            if (showPassPonyDialog) {
+                com.pgpony.android.ui.pass.PassPonyEnableDialog(onDismiss = { showPassPonyDialog = false })
+            }
+            // 4.8.4 (item 8): always shown, on or off.
+            com.pgpony.android.ui.pass.PassPonyNoticeCard(
+                compact = true,
+                modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)
             )
             if (state.passStoreEnabled) {
                 SettingsToggle(
@@ -599,6 +616,43 @@ fun SettingsScreen(
                 iconTint = Color(0xFF10B981),
                 checked = state.armorCommentPubkeyInclude,
                 onCheckedChange = { viewModel.setArmorCommentPubkeyInclude(it) }
+            )
+            // 4.8.4 (item 7): the hash a key on the phone signs with
+            // (SignatureHashPref). Worded like Refresh self-signatures' picker.
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                stringResource(R.string.settings_signature_hash_label),
+                style = MaterialTheme.typography.labelMedium,
+                modifier = Modifier.padding(start = 16.dp, top = 4.dp)
+            )
+            var signatureHash by remember { mutableStateOf(com.pgpony.android.crypto.SignatureHashPref.current()) }
+            Row(
+                modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                com.pgpony.android.crypto.SignatureHashPref.CHOICES.forEach { hash ->
+                    FilterChip(
+                        selected = signatureHash == hash,
+                        onClick = {
+                            com.pgpony.android.crypto.SignatureHashPref.set(hash)
+                            signatureHash = com.pgpony.android.crypto.SignatureHashPref.current()
+                        },
+                        label = {
+                            Text(
+                                stringResource(
+                                    if (hash == org.bouncycastle.bcpg.HashAlgorithmTags.SHA512) R.string.self_sig_hash_sha512
+                                    else R.string.self_sig_hash_sha256
+                                )
+                            )
+                        }
+                    )
+                }
+            }
+            Text(
+                stringResource(R.string.settings_signature_hash_help),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp)
             )
             Spacer(modifier = Modifier.height(16.dp))
             // ── Default recipient (Phase A4) ───────────────────────────
@@ -969,6 +1023,35 @@ fun SettingsScreen(
                 iconTint = Color(0xFF3B82F6),
                 onClick = { showLanguagePicker = true },
             )
+            // 4.8.4 (item 6, #127): hide bottom bar tabs. Keyring and Settings
+            // always show, so only Encrypt, Decrypt and Exchange are listed.
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                stringResource(R.string.settings_tabs_label),
+                style = MaterialTheme.typography.labelMedium,
+                modifier = Modifier.padding(start = 16.dp, top = 4.dp)
+            )
+            Text(
+                stringResource(R.string.settings_tabs_help),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 16.dp, top = 2.dp, end = 16.dp, bottom = 4.dp)
+            )
+            val tabContext = androidx.compose.ui.platform.LocalContext.current
+            val hiddenTabs by TabVisibility.hidden
+            com.pgpony.android.bottomNavScreens
+                .filter { it.route in com.pgpony.android.hideableTabRoutes }
+                .forEach { screen ->
+                    val shown = screen.route !in hiddenTabs
+                    SettingsToggle(
+                        title = stringResource(screen.titleResId),
+                        subtitle = stringResource(if (shown) R.string.settings_tabs_shown else R.string.settings_tabs_hidden),
+                        icon = screen.unselectedIcon,
+                        iconTint = Color(0xFF3B82F6),
+                        checked = shown,
+                        onCheckedChange = { show -> TabVisibility.setHidden(tabContext, screen.route, !show) }
+                    )
+                }
 
             Spacer(modifier = Modifier.height(16.dp))
 

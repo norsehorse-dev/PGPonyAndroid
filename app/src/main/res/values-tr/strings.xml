@@ -220,6 +220,10 @@
 
     <!-- ── Appearance section (Phase A12) ───────────────────────────── -->
     <string name="settings_appearance_theme_label">Tema</string>
+    <string name="settings_tabs_label">Alt çubuk sekmeleri</string>
+    <string name="settings_tabs_help">Kullanmadığınız bir sekmeyi kapatın. Anahtarlık ve Ayarlar her zaman gösterilir.</string>
+    <string name="settings_tabs_shown">Görünür</string>
+    <string name="settings_tabs_hidden">Gizli</string>
     <string name="settings_appearance_theme_system">Sistem</string>
     <string name="settings_appearance_theme_light">Açık</string>
     <string name="settings_appearance_theme_dark">Koyu</string>
@@ -470,6 +474,7 @@
     <string name="verify_file_pick_signature_label">İmzayı seç (.sig/.asc)</string>
     <string name="verify_file_verify_button">Doğrula</string>
     <string name="verify_file_error_pick_both">Hem özgün dosyayı hem de imzasını seçin.</string>
+    <string name="verify_file_error_unreadable">PGPony %1$s dosyasını okuyamadı (%2$s). Yeniden seçin ya da önce telefona kaydedip oradan seçin.</string>
 
     <!-- ── File picker (decrypt) ────────────────────────────────────── -->
     <string name="decrypt_file_choose">Şifreli Dosya Seç</string>
@@ -762,6 +767,7 @@
     <string name="key_detail_detail_format">Biçim</string>
     <string name="key_detail_detail_format_v6">OpenPGP v6 · RFC 9580</string>
     <string name="key_detail_detail_format_v4">OpenPGP v4 · RFC 4880</string>
+    <string name="key_detail_detail_format_v4_v5_subkey">OpenPGP v4 · LibrePGP v5 alt anahtarı</string>
     <string name="key_detail_detail_created">Oluşturulma</string>
     <string name="key_detail_detail_drive_backup">Drive Yedeği</string>
     <string name="key_detail_detail_drive_backup_enabled">Etkin</string>
@@ -1662,16 +1668,16 @@
     <string name="card_mgmt_action_change_admin">Yönetici PIN\'ini değiştir</string>
     <string name="card_mgmt_action_unblock">Kullanıcı PIN\'inin blokesini kaldır</string>
     <string name="card_mgmt_action_factory_reset">Kartı fabrika ayarlarına sıfırla</string>
-    <string name="card_mgmt_admin_hint">Yönetici PIN\'i (PW3) yönetim işlemlerini yetkilendirir. Varsayılan değer 12345678\'dir. En az 8 hane.</string>
-    <string name="card_mgmt_unblock_hint">Kullanıcı PIN\'i bloke olduysa yönetici PIN\'ini kullanarak yeni bir PIN belirleyin. En az 6 hane.</string>
+    <string name="card_mgmt_admin_hint">Yönetici PIN\'i (PW3) yönetim işlemlerini yetkilendirir. Varsayılan değer 12345678\'dir. En az 8 karakter.</string>
+    <string name="card_mgmt_unblock_hint">Kullanıcı PIN\'i bloke olduysa yönetici PIN\'ini kullanarak yeni bir PIN belirleyin. En az 6 karakter.</string>
     <string name="card_mgmt_field_current_admin">Mevcut yönetici PIN\'i</string>
     <string name="card_mgmt_field_new_admin">Yeni yönetici PIN\'i</string>
     <string name="card_mgmt_field_admin">Yönetici PIN\'i</string>
     <string name="card_mgmt_field_new_user">Yeni kullanıcı PIN\'i</string>
     <string name="card_mgmt_field_confirm">Yeni PIN\'i onaylayın</string>
     <string name="card_mgmt_error_mismatch">PIN\'ler eşleşmiyor.</string>
-    <string name="card_mgmt_error_admin_short">Yönetici PIN\'i en az 8 haneli olmalıdır.</string>
-    <string name="card_mgmt_error_user_short">Kullanıcı PIN\'i en az 6 haneli olmalıdır.</string>
+    <string name="card_mgmt_error_admin_short">Yönetici PIN\'i en az 8 karakter olmalıdır.</string>
+    <string name="card_mgmt_error_user_short">Kullanıcı PIN\'i en az 6 karakter olmalıdır.</string>
     <string name="card_mgmt_submit_then_tap">Devam et, ardından kartı yaklaştır</string>
     <string name="card_mgmt_reset_warning">Bu işlem karttaki TÜM anahtarları ve verileri kalıcı olarak siler ve varsayılan PIN\'leri geri yükler. Geri alınamaz. Bunu yalnızca silmeyi amaçladığınız bir kartta yapın.</string>
     <string name="card_mgmt_reset_confirm1">Bu kartı fabrika ayarlarına sıfırla</string>
@@ -1711,6 +1717,13 @@
     <string name="settings_pass_store_biometric_subtitle">Parola Deposu açılmadan önce biyometrik kilit açma istenir.</string>
     <string name="settings_pass_store_open_title">Parola Deposu\'nu aç</string>
     <string name="settings_pass_store_open_subtitle">İçe aktardığınız depolara göz atın.</string>
+    <string name="passpony_notice_title">Otomatik doldurma ve düzenleme için PassPony\'yi kullanın</string>
+    <string name="passpony_notice_body">PGPony yalnızca pass depolarını okur ve yeni Parola Deposu özellikleri almayacak. Yine NorseHorse\'un geliştirdiği PassPony, uygulamalarda otomatik doldurma yapar, girdileri düzenler, git üzerinden eşitler ve tek kullanımlık kodları gösterir. PGPony\'de zaten bulunan anahtarlarınızı kullanabilir.</string>
+    <string name="passpony_notice_short">PGPony yalnızca pass depolarını okur. PassPony otomatik doldurma, düzenleme ve eşitleme ekler; PGPony anahtarlarınızı da kullanabilir.</string>
+    <string name="passpony_notice_open">PassPony\'yi aç</string>
+    <string name="passpony_notice_get">PassPony\'yi edin</string>
+    <string name="passpony_notice_hide">Gizle</string>
+    <string name="passpony_notice_keep">PGPony okuyucusuyla devam et</string>
     <string name="pass_store_title">Parola Deposu</string>
     <string name="pass_back">Geri</string>
     <string name="pass_cancel">İptal</string>
@@ -2968,6 +2981,9 @@
     <string name="key_detail_signing_subkey_option_format">Alt anahtar %1$s, %2$s, oluşturulma: %3$s</string>
     <string name="key_detail_signing_subkey_primary_format">Birincil anahtar %1$s, %2$s</string>
     <string name="key_detail_signing_subkey_pin_unusable">Seçtiğiniz alt anahtar artık imzalayamıyor, bu yüzden PGPony otomatik seçimle imzalıyor.</string>
+    <string name="key_detail_ssh_subkey_title">SSH için kullanılacak anahtar</string>
+    <string name="key_detail_ssh_subkey_help">Burada bir alt anahtar seçmediğiniz sürece SSH en yeni geçerli kimlik doğrulama alt anahtarını kullanır. Seçilen alt anahtar geçerli olduğu sürece kullanılır; süresi dolduğunda veya geçersiz kılındığında SSH otomatik seçime geri döner.</string>
+    <string name="key_detail_ssh_subkey_pin_unusable">Seçtiğiniz alt anahtar artık SSH için kullanılamıyor, bu yüzden PGPony otomatik seçimi kullanıyor.</string>
 
     <!-- 4.7.0 RC4 (item 47, #78): re-importing your own key pair with secret keys under a new passphrase. -->
     <string name="import_replace_secrets_title">Bu dosyadaki gizli anahtarları kullan</string>
@@ -3117,6 +3133,8 @@
     <string name="key_detail_refresh_sigs_body_hash_choice">Bu anahtarın Kullanıcı Kimliklerini ve alt anahtar bağlamalarını aşağıda seçilen hash ile yeniden imzalar. Tüm son kullanma tarihleri olduğu gibi kalır. Bağlaması SHA-1 kullandığı için dışarıda kalmış bir alt anahtar, gizli anahtarı bu telefondaysa geri gelir. Başkalarının yeni imzaları alması için ardından anahtarı yayımlayın.</string>
     <string name="self_sig_hash_label">Yeni imzalar için hash</string>
     <string name="self_sig_hash_hint">İkisi de güvenlidir. SHA-512, 3072 bit veya daha büyük RSA anahtarlarına ve imzaları zaten onu kullanan anahtarlara uygundur.</string>
+    <string name="settings_signature_hash_label">İmza hash algoritması</string>
+    <string name="settings_signature_hash_help">Bu telefondaki bir anahtar metin veya dosya imzalarken kullanılan hash. İkisi de güvenlidir. ECDSA ve Ed448 anahtarları gerektiğinde yine daha uzun bir hash kullanır; güvenlik anahtarındaki anahtarlar ise SHA-256 ile imzalar.</string>
     <!-- 4.8.0 RC4 (4l) -->
     <string name="keyring_generate_algorithm_caption_ecdsa">Aynı eğri üzerinde ECDSA imzalama ve ECDH şifreleme (OpenPGP v4). Güvenlik anahtarlarının desteklediği eğriler farklıdır, bu yüzden bir anahtarı taşımadan önce sizinkinin bu eğriyi desteklediğini kontrol edin.</string>
     <!-- 4.8.0 RC4 (#71) -->

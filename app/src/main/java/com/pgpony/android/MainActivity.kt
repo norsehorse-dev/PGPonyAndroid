@@ -1247,8 +1247,11 @@ fun PGPonyMainScreen(
             // navigation bar. Content now fills the display; no black strips.
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             bottomBar = {
+                // 4.8.4 (item 6, #127): tabs hidden in Settings leave the bar.
+                val hiddenTabs by com.pgpony.android.ui.settings.TabVisibility.hidden
+                val visibleRoutes = visibleTabRoutes(hiddenTabs)
                 NavigationBar {
-                    bottomNavScreens.forEach { screen ->
+                    bottomNavScreens.filter { it.route in visibleRoutes }.forEach { screen ->
                         // #45 (RC4, CertainBot): the Keyring tab stays UN-highlighted on
                         // Key Detail on purpose. An unlit tab reads as "tap me to go back",
                         // the cue for returning to the list.

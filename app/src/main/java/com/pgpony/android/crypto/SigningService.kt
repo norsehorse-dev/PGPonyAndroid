@@ -96,7 +96,8 @@ class SigningService private constructor() {
         text: String,
         secretKeyRing: PGPSecretKeyRing,
         passphrase: String? = null,
-        hashAlgorithm: Int = DEFAULT_HASH_ALGORITHM,
+        // 4.8.4 (item 7): Settings > Signature hash, read at call time.
+        hashAlgorithm: Int = SignatureHashPref.current(),
         // §4.5 (#22): user-chosen signing subkey; null = automatic pick.
         signingKeyId: Long? = null
     ): String {
@@ -174,7 +175,8 @@ class SigningService private constructor() {
         data: ByteArray,
         secretKeyRing: PGPSecretKeyRing,
         passphrase: String? = null,
-        hashAlgorithm: Int = DEFAULT_HASH_ALGORITHM,
+        // 4.8.4 (item 7): Settings > Signature hash, read at call time.
+        hashAlgorithm: Int = SignatureHashPref.current(),
         armor: Boolean = true,
         signingKeyId: Long? = null,
         // 4.7.0 (#64, SOP): a canonical text signature (type 0x01). BouncyCastle
@@ -221,7 +223,8 @@ class SigningService private constructor() {
         input: java.io.InputStream,
         secretKeyRing: PGPSecretKeyRing,
         passphrase: String? = null,
-        hashAlgorithm: Int = DEFAULT_HASH_ALGORITHM,
+        // 4.8.4 (item 7): Settings > Signature hash, read at call time.
+        hashAlgorithm: Int = SignatureHashPref.current(),
         armor: Boolean = true,
         signingKeyId: Long? = null
     ): ByteArray {

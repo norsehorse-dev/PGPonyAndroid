@@ -220,6 +220,10 @@
 
     <!-- ── Appearance section (Phase A12) ───────────────────────────── -->
     <string name="settings_appearance_theme_label">主题</string>
+    <string name="settings_tabs_label">底部栏标签页</string>
+    <string name="settings_tabs_help">关闭你不使用的标签页。密钥环和设置始终显示。</string>
+    <string name="settings_tabs_shown">显示</string>
+    <string name="settings_tabs_hidden">隐藏</string>
     <string name="settings_appearance_theme_system">跟随系统</string>
     <string name="settings_appearance_theme_light">浅色</string>
     <string name="settings_appearance_theme_dark">深色</string>
@@ -470,6 +474,7 @@
     <string name="verify_file_pick_signature_label">选择签名（.sig/.asc）</string>
     <string name="verify_file_verify_button">验证</string>
     <string name="verify_file_error_pick_both">请同时选择原始文件及其签名。</string>
+    <string name="verify_file_error_unreadable">PGPony 无法读取 %1$s（%2$s）。请重新选择，或先将其保存到手机，再从手机中选择。</string>
 
     <!-- ── File picker (decrypt) ────────────────────────────────────── -->
     <string name="decrypt_file_choose">选择加密文件</string>
@@ -760,6 +765,7 @@
     <string name="key_detail_detail_format">格式</string>
     <string name="key_detail_detail_format_v6">OpenPGP v6 · RFC 9580</string>
     <string name="key_detail_detail_format_v4">OpenPGP v4 · RFC 4880</string>
+    <string name="key_detail_detail_format_v4_v5_subkey">OpenPGP v4 · LibrePGP v5 子钥</string>
     <string name="key_detail_detail_created">创建时间</string>
     <string name="key_detail_detail_drive_backup">云端硬盘备份</string>
     <string name="key_detail_detail_drive_backup_enabled">已启用</string>
@@ -1659,16 +1665,16 @@
     <string name="card_mgmt_action_change_admin">修改管理员 PIN</string>
     <string name="card_mgmt_action_unblock">解锁用户 PIN</string>
     <string name="card_mgmt_action_factory_reset">将卡恢复出厂设置</string>
-    <string name="card_mgmt_admin_hint">管理员 PIN（PW3）用于授权管理操作。默认值为 12345678。最少 8 位数字。</string>
-    <string name="card_mgmt_unblock_hint">如果用户 PIN 已被锁定，可使用管理员 PIN 设置新的用户 PIN。最少 6 位数字。</string>
+    <string name="card_mgmt_admin_hint">管理员 PIN（PW3）用于授权管理操作。默认值为 12345678。最少 8 个字符。</string>
+    <string name="card_mgmt_unblock_hint">如果用户 PIN 已被锁定，可使用管理员 PIN 设置新的用户 PIN。最少 6 个字符。</string>
     <string name="card_mgmt_field_current_admin">当前管理员 PIN</string>
     <string name="card_mgmt_field_new_admin">新管理员 PIN</string>
     <string name="card_mgmt_field_admin">管理员 PIN</string>
     <string name="card_mgmt_field_new_user">新用户 PIN</string>
     <string name="card_mgmt_field_confirm">确认新 PIN</string>
     <string name="card_mgmt_error_mismatch">两次输入的 PIN 不一致。</string>
-    <string name="card_mgmt_error_admin_short">管理员 PIN 至少需要 8 位数字。</string>
-    <string name="card_mgmt_error_user_short">用户 PIN 至少需要 6 位数字。</string>
+    <string name="card_mgmt_error_admin_short">管理员 PIN 至少需要 8 个字符。</string>
+    <string name="card_mgmt_error_user_short">用户 PIN 至少需要 6 个字符。</string>
     <string name="card_mgmt_submit_then_tap">继续，然后将卡贴近手机</string>
     <string name="card_mgmt_reset_warning">此操作将永久清除卡上的所有密钥和数据，并恢复默认 PIN。此操作无法撤销。仅在你打算清空的卡上执行此操作。</string>
     <string name="card_mgmt_reset_confirm1">将此卡恢复出厂设置</string>
@@ -1708,6 +1714,13 @@
     <string name="settings_pass_store_biometric_subtitle">打开密码库前要求生物识别解锁。</string>
     <string name="settings_pass_store_open_title">打开密码库</string>
     <string name="settings_pass_store_open_subtitle">浏览你已导入的密码库。</string>
+    <string name="passpony_notice_title">如需自动填充和编辑，请使用 PassPony</string>
+    <string name="passpony_notice_body">PGPony 只能读取 pass 密码库，其自带的密码库功能今后也不会再增加新特性。PassPony 同样由 NorseHorse 开发，可在应用中自动填充、编辑条目、通过 git 同步并显示一次性验证码。它可以使用你在 PGPony 中已有的密钥。</string>
+    <string name="passpony_notice_short">PGPony 只能读取 pass 密码库。PassPony 提供自动填充、编辑和同步功能，并可使用你的 PGPony 密钥。</string>
+    <string name="passpony_notice_open">打开 PassPony</string>
+    <string name="passpony_notice_get">获取 PassPony</string>
+    <string name="passpony_notice_hide">隐藏</string>
+    <string name="passpony_notice_keep">继续使用 PGPony 的读取器</string>
     <string name="pass_store_title">密码库</string>
     <string name="pass_back">返回</string>
     <string name="pass_cancel">取消</string>
@@ -2951,6 +2964,9 @@
     <string name="key_detail_signing_subkey_option_format">子钥 %1$s，%2$s，创建于 %3$s</string>
     <string name="key_detail_signing_subkey_primary_format">主钥 %1$s，%2$s</string>
     <string name="key_detail_signing_subkey_pin_unusable">你选择的子钥已无法再签名，因此 PGPony 会按自动选择进行签名。</string>
+    <string name="key_detail_ssh_subkey_title">用于 SSH</string>
+    <string name="key_detail_ssh_subkey_help">除非你在此选择一个子钥，否则 SSH 会使用最新的有效认证子钥。只要所选子钥仍然有效，就会使用它；一旦它过期或被吊销，SSH 将恢复为自动选择。</string>
+    <string name="key_detail_ssh_subkey_pin_unusable">你选择的子钥已无法再用于 SSH，因此 PGPony 会使用自动选择。</string>
 
     <!-- 4.7.0 RC4 (item 47, #78): re-importing your own key pair with secret keys under a new passphrase. -->
     <string name="import_replace_secrets_title">使用此文件中的私钥</string>
@@ -3091,6 +3107,8 @@
     <string name="key_detail_refresh_sigs_body_hash_choice">使用下方所选的哈希重新签名此密钥的用户 ID 和子钥绑定。所有有效期保持不变。因绑定使用 SHA-1 而被排除的子钥，如果其私钥在此手机上，将会恢复。完成后请发布此密钥，以便其他人获得新的签名。</string>
     <string name="self_sig_hash_label">新签名使用的哈希</string>
     <string name="self_sig_hash_hint">两者都安全。SHA-512 适合 3072 位及以上的 RSA 密钥，以及签名已在使用它的密钥。</string>
+    <string name="settings_signature_hash_label">签名哈希</string>
+    <string name="settings_signature_hash_help">此手机上的密钥签署文本或文件时使用的哈希。两者都安全。ECDSA 和 Ed448 密钥在需要时仍会使用更长的哈希，而安全密钥中的密钥使用 SHA-256 签名。</string>
     <!-- 4.8.0 RC4 (4l) -->
     <string name="keyring_generate_algorithm_caption_ecdsa">在同一条曲线上使用 ECDSA 签名和 ECDH 加密（OpenPGP v4）。不同硬件密钥支持的曲线各不相同，因此在将密钥移至硬件密钥之前，请确认你的硬件密钥支持此曲线。</string>
     <!-- 4.8.0 RC4 (#71) -->

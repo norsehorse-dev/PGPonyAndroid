@@ -227,6 +227,10 @@
 
     <!-- ── Appearance section (Phase A12) ───────────────────────────── -->
     <string name="settings_appearance_theme_label">테마</string>
+    <string name="settings_tabs_label">하단 바 탭</string>
+    <string name="settings_tabs_help">사용하지 않는 탭은 끌 수 있습니다. 키링과 설정은 항상 표시됩니다.</string>
+    <string name="settings_tabs_shown">표시</string>
+    <string name="settings_tabs_hidden">숨김</string>
     <string name="settings_appearance_theme_system">시스템</string>
     <string name="settings_appearance_theme_light">라이트</string>
     <string name="settings_appearance_theme_dark">다크</string>
@@ -449,6 +453,7 @@
     <string name="verify_file_pick_signature_label">서명을 선택하세요 (.sig/.asc)</string>
     <string name="verify_file_verify_button">검증</string>
     <string name="verify_file_error_pick_both">원본 파일과 그의 서명을 둘 다 선택하세요.</string>
+    <string name="verify_file_error_unreadable">PGPony가 %1$s 파일을 읽지 못했습니다(%2$s). 다시 선택하거나, 먼저 휴대폰에 저장한 뒤 거기서 선택하세요.</string>
 
     <!-- ── File picker (decrypt) ────────────────────────────────────── -->
     <string name="decrypt_file_choose">암호화된 파일을 선택하세요</string>
@@ -712,6 +717,7 @@
     <string name="key_detail_detail_format">형식</string>
     <string name="key_detail_detail_format_v6">OpenPGP v6 · RFC 9580</string>
     <string name="key_detail_detail_format_v4">OpenPGP v4 · RFC 4880</string>
+    <string name="key_detail_detail_format_v4_v5_subkey">OpenPGP v4 · LibrePGP v5 보조 키</string>
     <string name="key_detail_detail_created">생성됨</string>
     <string name="key_detail_detail_drive_backup">드라이브 백업</string>
     <string name="key_detail_detail_drive_backup_enabled">활성화됨</string>
@@ -1580,16 +1586,16 @@
     <string name="card_mgmt_action_change_admin">관리자 PIN 변경</string>
     <string name="card_mgmt_action_unblock">사용자 PIN 잠금 해제</string>
     <string name="card_mgmt_action_factory_reset">카드 공장 초기화</string>
-    <string name="card_mgmt_admin_hint">관리자 PIN(PW3)은 관리 작업에 필요합니다. 기본값은 12345678이고 최소 8자리입니다.</string>
-    <string name="card_mgmt_unblock_hint">사용자 PIN이 잠겼다면 관리자 PIN으로 새 PIN을 설정하세요. 최소 6자리입니다.</string>
+    <string name="card_mgmt_admin_hint">관리자 PIN(PW3)은 관리 작업에 필요합니다. 기본값은 12345678이고 최소 8자입니다.</string>
+    <string name="card_mgmt_unblock_hint">사용자 PIN이 잠겼다면 관리자 PIN으로 새 PIN을 설정하세요. 최소 6자입니다.</string>
     <string name="card_mgmt_field_current_admin">현재 관리자 PIN</string>
     <string name="card_mgmt_field_new_admin">새 관리자 PIN</string>
     <string name="card_mgmt_field_admin">관리자 PIN</string>
     <string name="card_mgmt_field_new_user">새 사용자 PIN</string>
     <string name="card_mgmt_field_confirm">새 PIN 확인</string>
     <string name="card_mgmt_error_mismatch">PIN이 일치하지 않습니다.</string>
-    <string name="card_mgmt_error_admin_short">관리자 PIN은 8자리 이상이어야 합니다.</string>
-    <string name="card_mgmt_error_user_short">사용자 PIN은 6자리 이상이어야 합니다.</string>
+    <string name="card_mgmt_error_admin_short">관리자 PIN은 8자 이상이어야 합니다.</string>
+    <string name="card_mgmt_error_user_short">사용자 PIN은 6자 이상이어야 합니다.</string>
     <string name="card_mgmt_submit_then_tap">계속한 뒤 카드를 탭하세요</string>
     <string name="card_mgmt_reset_warning">카드의 모든 키와 데이터를 영구히 지우고 기본 PIN을 복원합니다. 되돌릴 수 없습니다. 지우고 싶은 카드에서만 실행하세요.</string>
     <string name="card_mgmt_reset_confirm1">이 카드 공장 초기화</string>
@@ -1629,6 +1635,13 @@
     <string name="settings_pass_store_biometric_subtitle">Password Store를 열기 전에 생체 인증 잠금 해제를 요구합니다.</string>
     <string name="settings_pass_store_open_title">비밀번호 저장소 열기</string>
     <string name="settings_pass_store_open_subtitle">가져온 저장소를 찾아봅니다.</string>
+    <string name="passpony_notice_title">자동 완성과 편집은 PassPony를 사용하세요</string>
+    <string name="passpony_notice_body">PGPony는 pass 저장소를 읽기만 하며, 비밀번호 저장소 기능에는 앞으로 새 기능이 추가되지 않습니다. 역시 NorseHorse가 만든 PassPony는 앱에서 자동 완성하고, 항목을 편집하고, git으로 동기화하며, 일회용 코드를 표시합니다. PGPony에 이미 있는 키를 그대로 사용할 수 있습니다.</string>
+    <string name="passpony_notice_short">PGPony는 pass 저장소를 읽기만 합니다. PassPony는 자동 완성, 편집, 동기화를 제공하며 PGPony 키를 사용할 수 있습니다.</string>
+    <string name="passpony_notice_open">PassPony 열기</string>
+    <string name="passpony_notice_get">PassPony 받기</string>
+    <string name="passpony_notice_hide">숨기기</string>
+    <string name="passpony_notice_keep">PGPony 리더 계속 사용</string>
     <string name="pass_store_title">비밀번호 저장소</string>
     <string name="pass_back">뒤로</string>
     <string name="pass_cancel">취소</string>
@@ -2946,6 +2959,9 @@
     <string name="key_detail_signing_subkey_option_format">보조 키 %1$s, %2$s, %3$s에 생성됨</string>
     <string name="key_detail_signing_subkey_primary_format">기본 키 %1$s, %2$s</string>
     <string name="key_detail_signing_subkey_pin_unusable">선택한 보조 키로 더 이상 서명할 수 없으므로 PGPony는 자동 선택으로 서명합니다.</string>
+    <string name="key_detail_ssh_subkey_title">SSH에 사용할 키</string>
+    <string name="key_detail_ssh_subkey_help">여기서 보조 키를 선택하지 않으면 SSH는 유효한 인증 보조 키 중 가장 새로운 것을 사용합니다. 선택한 보조 키는 유효한 동안 사용되며, 만료되거나 철회되면 SSH는 자동 선택으로 돌아갑니다.</string>
+    <string name="key_detail_ssh_subkey_pin_unusable">선택한 보조 키를 더 이상 SSH에 사용할 수 없으므로 PGPony는 자동 선택을 사용합니다.</string>
 
     <!-- 4.7.0 RC4 (item 47, #78): re-importing your own key pair with secret keys under a new passphrase. -->
     <string name="import_replace_secrets_title">이 파일의 개인 키 사용</string>
@@ -3089,6 +3105,8 @@
     <string name="key_detail_refresh_sigs_body_hash_choice">이 키의 사용자 ID와 보조 키 바인딩에 아래에서 고른 해시로 다시 서명합니다. 만료일은 모두 그대로 유지됩니다. 바인딩에 SHA-1을 써서 빠졌던 보조 키는 그 개인 키가 이 폰에 있으면 복원됩니다. 다른 사람들도 새 서명을 받을 수 있도록 그다음에 키를 공개하세요.</string>
     <string name="self_sig_hash_label">새 서명에 쓸 해시</string>
     <string name="self_sig_hash_hint">둘 다 안전합니다. SHA-512는 3072비트 이상의 RSA 키와, 서명에 이미 SHA-512를 쓰는 키에 알맞습니다.</string>
+    <string name="settings_signature_hash_label">서명 해시</string>
+    <string name="settings_signature_hash_help">이 휴대폰에 있는 키로 텍스트나 파일에 서명할 때 쓰는 해시입니다. 둘 다 안전합니다. ECDSA 및 Ed448 키는 필요한 경우 여전히 더 긴 해시를 쓰며, 보안 키에 있는 키는 SHA-256으로 서명합니다.</string>
     <!-- 4.8.0 RC4 (4l) -->
     <string name="keyring_generate_algorithm_caption_ecdsa">같은 곡선에서 ECDSA 서명과 ECDH 암호화를 쓰는 키 (OpenPGP v4). 보안 키마다 지원하는 곡선이 다르므로, 키를 옮기기 전에 사용하는 보안 키가 이 곡선을 지원하는지 확인하세요.</string>
     <!-- 4.8.0 RC4 (#71) -->

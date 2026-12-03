@@ -105,10 +105,39 @@ object SshAuth {
      * be made to produce a signature OpenPGP would accept as a data or
      * certification signature. Only a dedicated Authenticate subkey signs.
      */
-    fun authSubkey(rawCertificate: ByteArray, nowMs: Long = System.currentTimeMillis()): CertificateBindings.SubkeyState? =
-        authCandidates(rawCertificate, nowMs)
-            ?.filter { (it.keyFlags ?: 0) and FLAGS_SIGN_OR_CERTIFY == 0 }
-            ?.maxByOrNull { it.createdAtMs }
+    fun authSubkey(
+        rawCertificate: ByteArray,
+        nowMs: Long = System.currentTimeMillis(),
+        pinnedFingerprint: String? = null
+    ): CertificateBindings.SubkeyState? {
+        val choices = authSubkeyChoices(rawCertificate, nowMs)
+        // 4.8.4 (item 5, #124): a pinned subkey goes first while it is one of
+        // the usable ones; otherwise the newest, as before.
+        val pin = pinnedFingerprint?.filterNot { it.isWhitespace() }
+        return pin?.let { p -> choices.firstOrNull { it.fingerprintHex.equals(p, ignoreCase = true) } }
+            ?: choices.firstOrNull()
+    }
+
+    /**
+     * 4.8.4 (item 5, #124): every usable dedicated authentication subkey in
+     * [rawCertificate], newest first: the automatic pick, then the others. Key
+     * Details offers these for Use for SSH.
+     */
+    fun authSubkeyChoices(rawCertificate: ByteArray, nowMs: Long = System.currentTimeMillis()): List<CertificateBindings.SubkeyState> =
+        authCandidates(rawCertificate, nowMs).orEmpty()
+            .filter { (it.keyFlags ?: 0) and FLAGS_SIGN_OR_CERTIFY == 0 }
+            .sortedByDescending { it.createdAtMs }
+
+    /** 4.8.4 (item 5): "Ed25519", "RSA 4096" or "ECDSA P-256", for the chooser. */
+    fun algorithmLabel(material: Material): String = when (material) {
+        is Material.Ed25519 -> "Ed25519"
+        is Material.Rsa -> "RSA ${material.n.bitLength()}"
+        is Material.Ecdsa -> "ECDSA " + when (material.curve) {
+            Curve.P256 -> "P-256"
+            Curve.P384 -> "P-384"
+            Curve.P521 -> "P-521"
+        }
+    }
 
     /**
      * True when [rawCertificate] has no usable authentication subkey only

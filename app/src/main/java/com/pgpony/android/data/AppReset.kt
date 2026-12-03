@@ -90,6 +90,8 @@ object AppReset {
         }
         failures.attempt { com.pgpony.android.lock.AppLock.clear(app) }
         failures.attempt { com.pgpony.android.crypto.SigningSubkeyPins.clearAll() } // 4.7.0 (item 46)
+        failures.attempt { com.pgpony.android.crypto.ssh.AuthSubkeyPins.clearAll() } // 4.8.4 (item 5)
+        failures.attempt { com.pgpony.android.crypto.SignatureHashPref.clearAll() } // 4.8.4 (item 7)
 
         // Held secrets in this process, then the provider process's.
         failures.attempt { com.pgpony.android.provider.ProviderPassphraseCache.clearAll() }

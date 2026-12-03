@@ -343,6 +343,10 @@ data class KeyDetailUiState(
     /** 4.7.0 (item 46): the subkey fingerprint chosen in Use for signing, or
      *  null for automatic. */
     val signingSubkeyPin: String? = null,
+    /** 4.8.4 (item 5, #124): usable authentication subkeys, newest (automatic) first. */
+    val sshSubkeyChoices: List<com.pgpony.android.crypto.SigningKeyOption> = emptyList(),
+    /** 4.8.4 (item 5, #124): the Use for SSH pin, subkey fingerprint. */
+    val sshSubkeyPin: String? = null,
     /** 4.7.0 RC4 (item 13, #71): Move to Security Key. */
     val showMoveToCardSheet: Boolean = false,
     val moveToCardCandidates: List<MoveToCardCandidate> = emptyList(),
@@ -484,7 +488,11 @@ class KeyDetailViewModel(
     private suspend fun deriveSshPublicKey(key: PGPKeyEntity): String? = withContext(Dispatchers.Default) {
         runCatching {
             val cert = repo.sshAuthCertificate(key.fingerprint) ?: return@runCatching null
-            val sub = com.pgpony.android.crypto.ssh.SshAuth.authSubkey(cert) ?: return@runCatching null
+            // 4.8.4 (item 5, #124): the line follows the Use for SSH choice.
+            val pinned = if (key.isCardBacked) null else
+                com.pgpony.android.crypto.ssh.AuthSubkeyPins.pinnedFor(key.fingerprint)
+            val sub = com.pgpony.android.crypto.ssh.SshAuth.authSubkey(cert, pinnedFingerprint = pinned)
+                ?: return@runCatching null
             val m = com.pgpony.android.crypto.ssh.SshAuth.material(sub.publicBody) ?: return@runCatching null
             com.pgpony.android.crypto.ssh.SshAuth.authorizedKeysLine(m, key.userEmail.ifBlank { key.userName })
         }.getOrNull()
@@ -647,6 +655,7 @@ class KeyDetailViewModel(
      */
     private fun refreshSigningSubkeys() {
         val key = _state.value.key ?: return
+        refreshSshSubkeys(key)
         if (!key.isKeyPair || key.isCardBacked) {
             _state.value = _state.value.copy(signingSubkeyChoices = emptyList(), signingSubkeyPin = null)
             return
@@ -658,6 +667,54 @@ class KeyDetailViewModel(
             }
             if (_state.value.key?.fingerprint != key.fingerprint) return@launch
             _state.value = _state.value.copy(signingSubkeyChoices = choices, signingSubkeyPin = pin)
+        }
+    }
+
+    /**
+     * 4.8.4 (item 5, #124): the usable authentication subkeys and the Use for
+     * SSH pin, read again with the signing choices (every subkey change calls
+     * refreshSigningSubkeys). Key pairs only: a card's authentication slot
+     * holds one key.
+     */
+    private fun refreshSshSubkeys(key: PGPKeyEntity) {
+        if (!key.isKeyPair || key.isCardBacked) {
+            _state.value = _state.value.copy(sshSubkeyChoices = emptyList(), sshSubkeyPin = null)
+            return
+        }
+        viewModelScope.launch {
+            val (choices, pin) = withContext(Dispatchers.IO) {
+                val cert = runCatching { repo.sshAuthCertificate(key.fingerprint) }.getOrNull()
+                val list = cert?.let { c ->
+                    runCatching {
+                        com.pgpony.android.crypto.ssh.SshAuth.authSubkeyChoices(c).mapNotNull { sub ->
+                            val m = com.pgpony.android.crypto.ssh.SshAuth.material(sub.publicBody) ?: return@mapNotNull null
+                            com.pgpony.android.crypto.SigningKeyOption(
+                                keyId = sub.keyId,
+                                keyIdHex = String.format("%016X", sub.keyId),
+                                isPrimary = false,
+                                algorithmLabel = com.pgpony.android.crypto.ssh.SshAuth.algorithmLabel(m),
+                                fingerprint = sub.fingerprintHex.uppercase(),
+                                createdAt = sub.createdAtMs
+                            )
+                        }
+                    }.getOrNull()
+                }.orEmpty()
+                list to runCatching { com.pgpony.android.crypto.ssh.AuthSubkeyPins.pinnedFor(key.fingerprint) }.getOrNull()
+            }
+            val ssh = deriveSshPublicKey(key)
+            if (_state.value.key?.fingerprint != key.fingerprint) return@launch
+            _state.value = _state.value.copy(sshSubkeyChoices = choices, sshSubkeyPin = pin, sshPublicKey = ssh)
+        }
+    }
+
+    /** 4.8.4 (item 5, #124): pin [subkeyFingerprint] for SSH, or null for automatic. */
+    fun setSshSubkey(subkeyFingerprint: String?) {
+        val key = _state.value.key ?: return
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) {
+                runCatching { com.pgpony.android.crypto.ssh.AuthSubkeyPins.set(key.fingerprint, subkeyFingerprint) }
+            }
+            refreshSshSubkeys(key)
         }
     }
 

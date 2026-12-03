@@ -220,6 +220,10 @@
 
     <!-- ── Appearance section (Phase A12) ───────────────────────────── -->
     <string name="settings_appearance_theme_label">Тема</string>
+    <string name="settings_tabs_label">Вкладки нижньої панелі</string>
+    <string name="settings_tabs_help">Вимкніть вкладку, якою ви не користуєтеся. «Зв’язка ключів» і «Налаштування» показуються завжди.</string>
+    <string name="settings_tabs_shown">Показана</string>
+    <string name="settings_tabs_hidden">Прихована</string>
     <string name="settings_appearance_theme_system">Системна</string>
     <string name="settings_appearance_theme_light">Світла</string>
     <string name="settings_appearance_theme_dark">Темна</string>
@@ -470,6 +474,7 @@
     <string name="verify_file_pick_signature_label">Вибрати підпис (.sig/.asc)</string>
     <string name="verify_file_verify_button">Перевірити</string>
     <string name="verify_file_error_pick_both">Виберіть і оригінальний файл, і його підпис.</string>
+    <string name="verify_file_error_unreadable">PGPony не вдалося прочитати %1$s (%2$s). Виберіть файл ще раз або спочатку збережіть його на телефоні й виберіть звідти.</string>
 
     <!-- ── File picker (decrypt) ────────────────────────────────────── -->
     <string name="decrypt_file_choose">Вибрати зашифрований файл</string>
@@ -766,6 +771,7 @@
     <string name="key_detail_detail_format">Формат</string>
     <string name="key_detail_detail_format_v6">OpenPGP v6 · RFC 9580</string>
     <string name="key_detail_detail_format_v4">OpenPGP v4 · RFC 4880</string>
+    <string name="key_detail_detail_format_v4_v5_subkey">OpenPGP v4 · підключ LibrePGP v5</string>
     <string name="key_detail_detail_created">Створено</string>
     <string name="key_detail_detail_drive_backup">Резервна копія на Диску</string>
     <string name="key_detail_detail_drive_backup_enabled">Увімкнено</string>
@@ -1668,16 +1674,16 @@
     <string name="card_mgmt_action_change_admin">Змінити PIN адміністратора</string>
     <string name="card_mgmt_action_unblock">Розблокувати PIN користувача</string>
     <string name="card_mgmt_action_factory_reset">Скинути картку до заводських налаштувань</string>
-    <string name="card_mgmt_admin_hint">PIN адміністратора (PW3) дозволяє виконувати операції керування. Значення за замовчуванням: 12345678. Щонайменше 8 цифр.</string>
-    <string name="card_mgmt_unblock_hint">Якщо PIN користувача заблоковано, задайте новий за допомогою PIN адміністратора. Щонайменше 6 цифр.</string>
+    <string name="card_mgmt_admin_hint">PIN адміністратора (PW3) дозволяє виконувати операції керування. Значення за замовчуванням: 12345678. Щонайменше 8 символів.</string>
+    <string name="card_mgmt_unblock_hint">Якщо PIN користувача заблоковано, задайте новий за допомогою PIN адміністратора. Щонайменше 6 символів.</string>
     <string name="card_mgmt_field_current_admin">Поточний PIN адміністратора</string>
     <string name="card_mgmt_field_new_admin">Новий PIN адміністратора</string>
     <string name="card_mgmt_field_admin">PIN адміністратора</string>
     <string name="card_mgmt_field_new_user">Новий PIN користувача</string>
     <string name="card_mgmt_field_confirm">Підтвердьте новий PIN</string>
     <string name="card_mgmt_error_mismatch">PIN-коди не збігаються.</string>
-    <string name="card_mgmt_error_admin_short">PIN адміністратора має містити щонайменше 8 цифр.</string>
-    <string name="card_mgmt_error_user_short">PIN користувача має містити щонайменше 6 цифр.</string>
+    <string name="card_mgmt_error_admin_short">PIN адміністратора має містити щонайменше 8 символів.</string>
+    <string name="card_mgmt_error_user_short">PIN користувача має містити щонайменше 6 символів.</string>
     <string name="card_mgmt_submit_then_tap">Продовжити, потім прикласти картку</string>
     <string name="card_mgmt_reset_warning">Це назавжди стирає ВСІ ключі та дані на картці й відновлює заводські PIN-коди. Цю дію неможливо скасувати. Робіть це лише з карткою, яку ви справді збираєтеся очистити.</string>
     <string name="card_mgmt_reset_confirm1">Скинути цю картку до заводських налаштувань</string>
@@ -1717,6 +1723,13 @@
     <string name="settings_pass_store_biometric_subtitle">Запитувати біометричне розблокування перед відкриттям сховища паролів.</string>
     <string name="settings_pass_store_open_title">Відкрити сховище паролів</string>
     <string name="settings_pass_store_open_subtitle">Переглядайте імпортовані сховища.</string>
+    <string name="passpony_notice_title">Для автозаповнення та редагування використовуйте PassPony</string>
+    <string name="passpony_notice_body">PGPony лише читає сховища pass і не отримає нових функцій Сховища паролів. PassPony, також від NorseHorse, автоматично заповнює дані в застосунках, редагує записи, синхронізує через git і показує одноразові коди. Він може використовувати ключі, які у вас уже є в PGPony.</string>
+    <string name="passpony_notice_short">PGPony лише читає сховища pass. PassPony додає автозаповнення, редагування та синхронізацію і може використовувати ваші ключі PGPony.</string>
+    <string name="passpony_notice_open">Відкрити PassPony</string>
+    <string name="passpony_notice_get">Отримати PassPony</string>
+    <string name="passpony_notice_hide">Сховати</string>
+    <string name="passpony_notice_keep">Продовжити в PGPony (лише читання)</string>
     <string name="pass_store_title">Сховище паролів</string>
     <string name="pass_back">Назад</string>
     <string name="pass_cancel">Скасувати</string>
@@ -3002,6 +3015,9 @@
     <string name="key_detail_signing_subkey_option_format">Підключ %1$s, %2$s, створено %3$s</string>
     <string name="key_detail_signing_subkey_primary_format">Основний ключ %1$s, %2$s</string>
     <string name="key_detail_signing_subkey_pin_unusable">Вибраний вами підключ більше не може підписувати, тому PGPony підписує за автоматичним вибором.</string>
+    <string name="key_detail_ssh_subkey_title">Ключ для SSH</string>
+    <string name="key_detail_ssh_subkey_help">SSH використовує найновіший дійсний підключ автентифікації, якщо ви не виберете підключ тут. Вибраний підключ використовується, доки він дійсний; щойно термін його дії закінчиться або його буде відкликано, SSH повернеться до автоматичного вибору.</string>
+    <string name="key_detail_ssh_subkey_pin_unusable">Вибраний вами підключ більше не можна використовувати для SSH, тому PGPony використовує автоматичний вибір.</string>
 
     <!-- 4.7.0 RC4 (item 47, #78): re-importing your own key pair with secret keys under a new passphrase. -->
     <string name="import_replace_secrets_title">Використати закриті ключі з цього файлу</string>
@@ -3169,6 +3185,8 @@
     <string name="key_detail_refresh_sigs_body_hash_choice">Повторно підписує ідентифікатори користувача та прив’язки підключів цього ключа за допомогою хешу, вибраного нижче. Усі терміни дії залишаються без змін. Підключ, пропущений через те, що його прив’язка використовувала SHA-1, повернеться, якщо його закритий ключ є на цьому телефоні. Після цього опублікуйте ключ, щоб інші отримали нові підписи.</string>
     <string name="self_sig_hash_label">Хеш для нових підписів</string>
     <string name="self_sig_hash_hint">Обидва варіанти безпечні. SHA-512 підходить для ключів RSA завдовжки 3072 біти й більше, а також для ключів, підписи яких уже його використовують.</string>
+    <string name="settings_signature_hash_label">Хеш підпису</string>
+    <string name="settings_signature_hash_help">Хеш, який використовується, коли ключ на цьому телефоні підписує текст або файли. Обидва варіанти безпечні. Ключі ECDSA та Ed448 і далі використовують довший хеш, коли він їм потрібен, а ключі на апаратному ключі безпеки підписують за допомогою SHA-256.</string>
     <!-- 4.8.0 RC4 (4l) -->
     <string name="keyring_generate_algorithm_caption_ecdsa">Підпис ECDSA і шифрування ECDH на тій самій кривій (OpenPGP v4). Ключі безпеки підтримують різні криві, тому перед перенесенням ключа перевірте, чи підтримує ваш ключ безпеки цю криву.</string>
     <!-- 4.8.0 RC4 (#71) -->

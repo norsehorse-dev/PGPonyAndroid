@@ -580,8 +580,11 @@ fun DetailsSection(
         DetailRow(
             label = stringResource(R.string.key_detail_detail_format),
             // 4.8.3: a LibrePGP v5 key (64-digit fingerprint, not v6) is not a v4 key.
+            // 4.8.4: a v4 primary with a LibrePGP v5 ML-KEM subkey, as GnuPG 2.5 and
+            // PGPony's own LibrePGP keys are made, says so; it read as plain v4.
             value = if (key.isV6Key) stringResource(R.string.key_detail_detail_format_v6)
                     else if (key.fingerprint.count { !it.isWhitespace() } == 64) stringResource(R.string.key_detail_detail_format_v5)
+                    else if (key.algorithm.name.endsWith("_LIBREPGP")) stringResource(R.string.key_detail_detail_format_v4_v5_subkey)
                     else stringResource(R.string.key_detail_detail_format_v4)
         )
         // §5.5.2 (board t/3): honest storage-level row. Software keystore for
@@ -1738,10 +1741,47 @@ fun SigningSubkeySection(
     choices: List<com.pgpony.android.crypto.SigningKeyOption>,
     pinnedFingerprint: String?,
     onPick: (String?) -> Unit
+) = SubkeyChoiceSection(
+    title = stringResource(R.string.key_detail_signing_subkey_title),
+    help = stringResource(R.string.key_detail_signing_subkey_help),
+    pinUnusable = stringResource(R.string.key_detail_signing_subkey_pin_unusable),
+    choices = choices,
+    pinnedFingerprint = pinnedFingerprint,
+    onPick = onPick
+)
+
+/**
+ * 4.8.4 (item 5, #124): Use for SSH. SSH uses the newest usable
+ * authentication subkey unless one is chosen here; the choice holds while
+ * that subkey is usable, then SSH goes back to the automatic pick.
+ */
+@Composable
+fun SshSubkeySection(
+    choices: List<com.pgpony.android.crypto.SigningKeyOption>,
+    pinnedFingerprint: String?,
+    onPick: (String?) -> Unit
+) = SubkeyChoiceSection(
+    title = stringResource(R.string.key_detail_ssh_subkey_title),
+    help = stringResource(R.string.key_detail_ssh_subkey_help),
+    pinUnusable = stringResource(R.string.key_detail_ssh_subkey_pin_unusable),
+    choices = choices,
+    pinnedFingerprint = pinnedFingerprint,
+    onPick = onPick
+)
+
+/** The chooser Use for signing and Use for SSH share (4.8.4 split it out). */
+@Composable
+private fun SubkeyChoiceSection(
+    title: String,
+    help: String,
+    pinUnusable: String,
+    choices: List<com.pgpony.android.crypto.SigningKeyOption>,
+    pinnedFingerprint: String?,
+    onPick: (String?) -> Unit
 ) {
-    SectionGroup(title = stringResource(R.string.key_detail_signing_subkey_title)) {
+    SectionGroup(title = title) {
         Text(
-            text = stringResource(R.string.key_detail_signing_subkey_help),
+            text = help,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(bottom = 8.dp)
@@ -1749,7 +1789,7 @@ fun SigningSubkeySection(
         val pinned = pinnedFingerprint?.let { fp -> choices.firstOrNull { it.fingerprint.equals(fp, ignoreCase = true) } }
         if (pinnedFingerprint != null && pinned == null) {
             Text(
-                text = stringResource(R.string.key_detail_signing_subkey_pin_unusable),
+                text = pinUnusable,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
                 modifier = Modifier.padding(bottom = 8.dp)

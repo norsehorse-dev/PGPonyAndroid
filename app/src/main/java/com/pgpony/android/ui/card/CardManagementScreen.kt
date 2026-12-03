@@ -159,9 +159,9 @@ private fun ChangeAdminForm(onSubmit: (String, String) -> Unit) {
     var current by remember { mutableStateOf("") }
     var newPin by remember { mutableStateOf("") }
     var confirm by remember { mutableStateOf("") }
-    val tooShort = newPin.isNotEmpty() && newPin.length < PW3_MIN
+    val tooShort = newPin.isNotEmpty() && cardPinLength(newPin) < PW3_MIN
     val mismatch = confirm.isNotEmpty() && confirm != newPin
-    val valid = current.length >= PW3_MIN && newPin.length >= PW3_MIN && newPin == confirm
+    val valid = cardPinLength(current) >= PW3_MIN && cardPinLength(newPin) >= PW3_MIN && newPin == confirm
 
     SectionTitle(stringResource(R.string.card_mgmt_action_change_admin))
     Text(
@@ -188,9 +188,9 @@ private fun UnblockForm(onSubmit: (String, String) -> Unit) {
     var admin by remember { mutableStateOf("") }
     var newUser by remember { mutableStateOf("") }
     var confirm by remember { mutableStateOf("") }
-    val tooShort = newUser.isNotEmpty() && newUser.length < PW1_MIN
+    val tooShort = newUser.isNotEmpty() && cardPinLength(newUser) < PW1_MIN
     val mismatch = confirm.isNotEmpty() && confirm != newUser
-    val valid = admin.length >= PW3_MIN && newUser.length >= PW1_MIN && newUser == confirm
+    val valid = cardPinLength(admin) >= PW3_MIN && cardPinLength(newUser) >= PW1_MIN && newUser == confirm
 
     SectionTitle(stringResource(R.string.card_mgmt_action_unblock))
     Text(
@@ -325,7 +325,8 @@ private fun ErrorLine(text: String) {
 private fun PinField(value: String, onChange: (String) -> Unit, label: String, isError: Boolean = false) {
     OutlinedTextField(
         value = value,
-        onValueChange = { if (it.all { c -> c.isDigit() }) onChange(it) },
+        // 4.8.4 (item 4): any characters; 4.8.2 took digits only.
+        onValueChange = onChange,
         label = { Text(label) },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
         visualTransformation = PasswordVisualTransformation(),

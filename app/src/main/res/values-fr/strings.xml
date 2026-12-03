@@ -170,6 +170,10 @@
 
     <!-- ── Appearance section (Phase A12) ───────────────────────────── -->
     <string name="settings_appearance_theme_label">Thème</string>
+    <string name="settings_tabs_label">Onglets de la barre inférieure</string>
+    <string name="settings_tabs_help">Désactivez un onglet que vous n\'utilisez pas. Trousseau et Réglages sont toujours affichés.</string>
+    <string name="settings_tabs_shown">Affiché</string>
+    <string name="settings_tabs_hidden">Masqué</string>
     <string name="settings_appearance_theme_system">Système</string>
     <string name="settings_appearance_theme_light">Clair</string>
     <string name="settings_appearance_theme_dark">Sombre</string>
@@ -370,6 +374,7 @@ pgpony.app</string>
     <string name="verify_file_pick_signature_label">Choisir la signature (.sig/.asc)</string>
     <string name="verify_file_verify_button">Vérifier</string>
     <string name="verify_file_error_pick_both">Choisissez le fichier original et sa signature.</string>
+    <string name="verify_file_error_unreadable">PGPony n\'a pas pu lire %1$s (%2$s). Choisissez-le à nouveau, ou enregistrez-le d\'abord sur le téléphone et choisissez-le à partir de là.</string>
 
     <!-- ── File picker (decrypt) ────────────────────────────────────── -->
     <string name="decrypt_file_choose">Choisir un fichier chiffré</string>
@@ -1364,15 +1369,15 @@ Vous pouvez aussi verrouiller l\'application derrière votre empreinte digitale 
     <string name="card_mgmt_action_change_admin">Changer le PIN admin</string>
     <string name="card_mgmt_action_factory_reset">Réinitialiser la carte</string>
     <string name="card_mgmt_action_unblock">Débloquer le PIN utilisateur</string>
-    <string name="card_mgmt_admin_hint">Le PIN admin (PW3) autorise les opérations de gestion. Par défaut : 12345678. Minimum 8 chiffres.</string>
+    <string name="card_mgmt_admin_hint">Le PIN admin (PW3) autorise les opérations de gestion. Par défaut : 12345678. Minimum 8 caractères.</string>
     <string name="card_mgmt_back">Retour</string>
     <string name="card_mgmt_done_admin">PIN admin modifié.</string>
     <string name="card_mgmt_done_button">Terminé</string>
     <string name="card_mgmt_done_reset">Carte réinitialisée. PIN par défaut restaurés (utilisateur 123456, admin 12345678).</string>
     <string name="card_mgmt_done_unblock">PIN utilisateur débloqué.</string>
-    <string name="card_mgmt_error_admin_short">Le PIN admin doit comporter au moins 8 chiffres.</string>
+    <string name="card_mgmt_error_admin_short">Le PIN admin doit comporter au moins 8 caractères.</string>
     <string name="card_mgmt_error_mismatch">Les PIN ne correspondent pas.</string>
-    <string name="card_mgmt_error_user_short">Le PIN utilisateur doit comporter au moins 6 chiffres.</string>
+    <string name="card_mgmt_error_user_short">Le PIN utilisateur doit comporter au moins 6 caractères.</string>
     <string name="card_mgmt_failed_generic">Échec de l\'opération sur la carte.</string>
     <string name="card_mgmt_field_admin">PIN admin</string>
     <string name="card_mgmt_field_confirm">Confirmer le nouveau PIN</string>
@@ -1389,7 +1394,7 @@ Vous pouvez aussi verrouiller l\'application derrière votre empreinte digitale 
     <string name="card_mgmt_subtitle">Gérez le PIN admin, débloquez le PIN utilisateur ou réinitialisez cette carte.</string>
     <string name="card_mgmt_tap_prompt">Tenez votre carte contre le dos du téléphone.</string>
     <string name="card_mgmt_title">Gestion de la carte</string>
-    <string name="card_mgmt_unblock_hint">Si le PIN utilisateur est bloqué, définissez-en un nouveau avec le PIN admin. Minimum 6 chiffres.</string>
+    <string name="card_mgmt_unblock_hint">Si le PIN utilisateur est bloqué, définissez-en un nouveau avec le PIN admin. Minimum 6 caractères.</string>
     <string name="card_pin_change_button">Changer le PIN</string>
     <string name="card_pin_change_confirm_label">Confirmer le nouveau PIN</string>
     <string name="card_pin_change_current_label">PIN actuel</string>
@@ -1484,6 +1489,7 @@ Vous pouvez aussi verrouiller l\'application derrière votre empreinte digitale 
     <string name="key_detail_action_refresh_key_server">Actualiser depuis le serveur de clés</string>
     <string name="key_detail_detail_format">Format</string>
     <string name="key_detail_detail_format_v4">OpenPGP v4 · RFC 4880</string>
+    <string name="key_detail_detail_format_v4_v5_subkey">OpenPGP v4 · sous-clé LibrePGP v5</string>
     <string name="key_detail_detail_format_v6">OpenPGP v6 · RFC 9580</string>
     <string name="key_detail_expiry_apply">Mettre à jour l\'expiration</string>
     <string name="key_detail_expiry_card_hint">Saisissez votre PIN, puis tenez la clé de sécurité contre votre téléphone lorsque cela vous est demandé.</string>
@@ -1711,6 +1717,13 @@ Vous pouvez aussi verrouiller l\'application derrière votre empreinte digitale 
     <string name="settings_pass_store_enable_subtitle">Ouvrez et déchiffrez un coffre pass existant. PGPony le lit sur place et ne le modifie jamais.</string>
     <string name="settings_pass_store_enable_title">Password Store</string>
     <string name="settings_pass_store_open_subtitle">Parcourez vos coffres importés.</string>
+    <string name="passpony_notice_title">Pour la saisie automatique et la modification, utilisez PassPony</string>
+    <string name="passpony_notice_body">PGPony lit uniquement les coffres pass et ne recevra pas de nouvelles fonctionnalités Password Store. PassPony, également développé par NorseHorse, remplit automatiquement les champs dans les apps, modifie les entrées, synchronise via git et affiche les codes à usage unique. Il peut utiliser les clés que vous avez déjà dans PGPony.</string>
+    <string name="passpony_notice_short">PGPony lit uniquement les coffres pass. PassPony ajoute la saisie automatique, la modification et la synchronisation, et peut utiliser vos clés PGPony.</string>
+    <string name="passpony_notice_open">Ouvrir PassPony</string>
+    <string name="passpony_notice_get">Obtenir PassPony</string>
+    <string name="passpony_notice_hide">Masquer</string>
+    <string name="passpony_notice_keep">Continuer avec le lecteur de PGPony</string>
     <string name="settings_pass_store_open_title">Ouvrir Password Store</string>
     <string name="settings_provider_clients_subtitle">Applications autorisées à utiliser PGPony pour le chiffrement OpenPGP, comme Thunderbird ou K-9 Mail</string>
     <string name="settings_provider_clients_title">Applications connectées</string>
@@ -2894,6 +2907,9 @@ Vous pouvez aussi verrouiller l\'application derrière votre empreinte digitale 
     <string name="key_detail_signing_subkey_option_format">Sous-clé %1$s, %2$s, créée le %3$s</string>
     <string name="key_detail_signing_subkey_primary_format">Clé principale %1$s, %2$s</string>
     <string name="key_detail_signing_subkey_pin_unusable">La sous-clé que vous avez choisie ne peut plus signer : PGPony signe donc avec le choix automatique.</string>
+    <string name="key_detail_ssh_subkey_title">Utilisation pour SSH</string>
+    <string name="key_detail_ssh_subkey_help">SSH utilise la sous-clé d\'authentification valide la plus récente, sauf si vous en choisissez une ici. Une sous-clé choisie est utilisée tant qu\'elle est valide ; une fois qu\'elle a expiré ou a été révoquée, SSH revient au choix automatique.</string>
+    <string name="key_detail_ssh_subkey_pin_unusable">La sous-clé que vous avez choisie ne peut plus être utilisée pour SSH : PGPony utilise donc le choix automatique.</string>
 
     <!-- 4.7.0 RC4 (item 47, #78): re-importing your own key pair with secret keys under a new passphrase. -->
     <string name="import_replace_secrets_title">Utiliser les clés privées de ce fichier</string>
@@ -3052,6 +3068,8 @@ Vous pouvez aussi verrouiller l\'application derrière votre empreinte digitale 
     <string name="key_detail_refresh_sigs_body_hash_choice">Signe de nouveau les ID utilisateur et les liaisons de sous-clés de cette clé avec le hachage choisi ci-dessous. Toutes les dates d\'expiration restent inchangées. Une sous-clé écartée parce que sa liaison utilisait SHA-1 est rétablie si son secret se trouve sur ce téléphone. Publiez ensuite la clé pour que les autres reçoivent les nouvelles signatures.</string>
     <string name="self_sig_hash_label">Hachage des nouvelles signatures</string>
     <string name="self_sig_hash_hint">Les deux sont sûrs. SHA-512 convient aux clés RSA de 3072 bits ou plus, et aux clés dont les signatures l\'utilisent déjà.</string>
+    <string name="settings_signature_hash_label">Hachage de signature</string>
+    <string name="settings_signature_hash_help">Le hachage utilisé quand une clé de ce téléphone signe du texte ou des fichiers. Les deux sont sûrs. Les clés ECDSA et Ed448 utilisent toujours un hachage plus long quand elles en ont besoin, et les clés sur une clé de sécurité signent avec SHA-256.</string>
     <!-- 4.8.0 RC4 (4l) -->
     <string name="keyring_generate_algorithm_caption_ecdsa">Signature ECDSA avec chiffrement ECDH sur la même courbe (OpenPGP v4). Les clés de sécurité ne prennent pas toutes en charge les mêmes courbes : vérifiez que la vôtre accepte celle-ci avant d\'y déplacer une clé.</string>
     <!-- 4.8.0 RC4 (#71) -->

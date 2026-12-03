@@ -2570,6 +2570,7 @@ class KeyRepository(
         fallbackDao?.deleteAllReferencing(entity.fingerprint)
         signingDefaultsDao?.deleteFor(entity.fingerprint)
         runCatching { com.pgpony.android.crypto.SigningSubkeyPins.clear(entity.fingerprint) } // 4.7.0 (item 46)
+        runCatching { com.pgpony.android.crypto.ssh.AuthSubkeyPins.clear(entity.fingerprint) } // 4.8.4 (item 5)
         leaveAllGroups(entity.fingerprint) // 4.8.0 RC8 (item 4n)
         dao.purgeById(entity.id)
     }

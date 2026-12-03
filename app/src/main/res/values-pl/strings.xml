@@ -134,6 +134,10 @@
     <string name="settings_armor_comment_preview_none">Nagłówek komentarza nie zostanie dodany</string>
     <!-- ── Appearance section (Phase A12) ───────────────────────────── -->
     <string name="settings_appearance_theme_label">Motyw</string>
+    <string name="settings_tabs_label">Karty na dolnym pasku</string>
+    <string name="settings_tabs_help">Wyłącz kartę, której nie używasz. Pęk kluczy i Ustawienia są zawsze widoczne.</string>
+    <string name="settings_tabs_shown">Widoczna</string>
+    <string name="settings_tabs_hidden">Ukryta</string>
     <string name="settings_appearance_theme_system">Systemowy</string>
     <string name="settings_appearance_theme_light">Jasny</string>
     <string name="settings_appearance_theme_dark">Ciemny</string>
@@ -359,6 +363,7 @@
     <string name="verify_file_pick_signature_label">Wybierz podpis (.sig/.asc)</string>
     <string name="verify_file_verify_button">Zweryfikuj</string>
     <string name="verify_file_error_pick_both">Wybierz zarówno oryginalny plik, jak i jego podpis.</string>
+    <string name="verify_file_error_unreadable">Aplikacja PGPony nie mogła odczytać pliku %1$s (%2$s). Wybierz go ponownie albo najpierw zapisz go w pamięci telefonu i wybierz stamtąd.</string>
     <!-- ── File picker (decrypt) ────────────────────────────────────── -->
     <string name="decrypt_file_choose">Wybierz zaszyfrowany plik</string>
     <string name="decrypt_file_types">Pliki .pgp, .gpg, .asc</string>
@@ -624,6 +629,7 @@
     <string name="key_detail_detail_format">Format</string>
     <string name="key_detail_detail_format_v6">OpenPGP v6 · RFC 9580</string>
     <string name="key_detail_detail_format_v4">OpenPGP v4 · RFC 4880</string>
+    <string name="key_detail_detail_format_v4_v5_subkey">OpenPGP v4 · podklucz LibrePGP v5</string>
     <string name="key_detail_detail_created">Utworzono</string>
     <string name="key_detail_detail_drive_backup">Kopia zapasowa na Dysku Google</string>
     <string name="key_detail_detail_drive_backup_enabled">Włączona</string>
@@ -1435,16 +1441,16 @@
     <string name="card_mgmt_action_change_admin">Zmień PIN administratora</string>
     <string name="card_mgmt_action_unblock">Odblokuj PIN użytkownika</string>
     <string name="card_mgmt_action_factory_reset">Przywróć ustawienia fabryczne karty</string>
-    <string name="card_mgmt_admin_hint">PIN administratora (PW3) uprawnia do operacji zarządzania kartą. Domyślnie 12345678. Co najmniej 8 cyfr.</string>
-    <string name="card_mgmt_unblock_hint">Jeśli PIN użytkownika jest zablokowany, ustaw nowy za pomocą PIN-u administratora. Co najmniej 6 cyfr.</string>
+    <string name="card_mgmt_admin_hint">PIN administratora (PW3) uprawnia do operacji zarządzania kartą. Domyślnie 12345678. Co najmniej 8 znaków.</string>
+    <string name="card_mgmt_unblock_hint">Jeśli PIN użytkownika jest zablokowany, ustaw nowy za pomocą PIN-u administratora. Co najmniej 6 znaków.</string>
     <string name="card_mgmt_field_current_admin">Obecny PIN administratora</string>
     <string name="card_mgmt_field_new_admin">Nowy PIN administratora</string>
     <string name="card_mgmt_field_admin">PIN administratora</string>
     <string name="card_mgmt_field_new_user">Nowy PIN użytkownika</string>
     <string name="card_mgmt_field_confirm">Potwierdź nowy PIN</string>
     <string name="card_mgmt_error_mismatch">PIN-y nie są zgodne.</string>
-    <string name="card_mgmt_error_admin_short">PIN administratora musi mieć co najmniej 8 cyfr.</string>
-    <string name="card_mgmt_error_user_short">PIN użytkownika musi mieć co najmniej 6 cyfr.</string>
+    <string name="card_mgmt_error_admin_short">PIN administratora musi mieć co najmniej 8 znaków.</string>
+    <string name="card_mgmt_error_user_short">PIN użytkownika musi mieć co najmniej 6 znaków.</string>
     <string name="card_mgmt_submit_then_tap">Kontynuuj, a potem przyłóż kartę</string>
     <string name="card_mgmt_reset_warning">Spowoduje to trwałe usunięcie WSZYSTKICH kluczy i danych z karty oraz przywrócenie domyślnych PIN-ów. Tej operacji nie można cofnąć. Rób to tylko z kartą, którą chcesz wyczyścić.</string>
     <string name="card_mgmt_reset_confirm1">Przywróć ustawienia fabryczne tej karty</string>
@@ -1484,6 +1490,13 @@
     <string name="settings_pass_store_biometric_subtitle">Pytaj o odblokowanie biometryczne przed otwarciem magazynu haseł.</string>
     <string name="settings_pass_store_open_title">Otwórz magazyn haseł</string>
     <string name="settings_pass_store_open_subtitle">Przeglądaj zaimportowane magazyny.</string>
+    <string name="passpony_notice_title">Do autouzupełniania i edycji użyj PassPony</string>
+    <string name="passpony_notice_body">PGPony tylko odczytuje magazyny pass i nie dostanie nowych funkcji Magazynu haseł. PassPony, również od NorseHorse, autouzupełnia dane w aplikacjach, edytuje wpisy, synchronizuje przez git i pokazuje kody jednorazowe. Może używać kluczy, które masz już w PGPony.</string>
+    <string name="passpony_notice_short">PGPony tylko odczytuje magazyny pass. PassPony dodaje autouzupełnianie, edycję i synchronizację, a do tego może używać twoich kluczy PGPony.</string>
+    <string name="passpony_notice_open">Otwórz PassPony</string>
+    <string name="passpony_notice_get">Pobierz PassPony</string>
+    <string name="passpony_notice_hide">Ukryj</string>
+    <string name="passpony_notice_keep">Zostań przy czytniku PGPony</string>
     <string name="pass_store_title">Magazyn haseł</string>
     <string name="pass_back">Wstecz</string>
     <string name="pass_cancel">Anuluj</string>
@@ -2760,6 +2773,9 @@
     <string name="key_detail_signing_subkey_option_format">Podklucz %1$s, %2$s, utworzony %3$s</string>
     <string name="key_detail_signing_subkey_primary_format">Klucz główny %1$s, %2$s</string>
     <string name="key_detail_signing_subkey_pin_unusable">Wybrany podklucz nie może już podpisywać, więc PGPony podpisuje według wyboru automatycznego.</string>
+    <string name="key_detail_ssh_subkey_title">Używaj do SSH</string>
+    <string name="key_detail_ssh_subkey_help">SSH używa najnowszego ważnego podklucza uwierzytelniania, chyba że wybierzesz tu inny. Wybrany podklucz jest używany, dopóki jest ważny. Gdy wygaśnie lub zostanie unieważniony, SSH wraca do wyboru automatycznego.</string>
+    <string name="key_detail_ssh_subkey_pin_unusable">Wybranego podklucza nie można już używać do SSH, więc PGPony używa wyboru automatycznego.</string>
     <!-- 4.7.0 RC4 (item 47, #78): re-importing your own key pair with secret keys under a new passphrase. -->
     <string name="import_replace_secrets_title">Użyj kluczy prywatnych z tego pliku</string>
     <plurals name="import_replace_secrets_body">
@@ -2923,6 +2939,8 @@
     <string name="key_detail_refresh_sigs_body_hash_choice">Ponownie podpisuje identyfikatory użytkownika i dowiązania podkluczy tego klucza z użyciem algorytmu skrótu wybranego poniżej. Wszystkie daty wygaśnięcia pozostają bez zmian. Podklucz pominięty, ponieważ jego dowiązanie używało SHA-1, wraca, jeśli jego klucz prywatny jest na tym telefonie. Potem opublikuj klucz, aby inni otrzymali nowe podpisy.</string>
     <string name="self_sig_hash_label">Algorytm skrótu dla nowych podpisów</string>
     <string name="self_sig_hash_hint">Oba są bezpieczne. SHA-512 pasuje do kluczy RSA o długości 3072 bitów lub więcej oraz do kluczy, których podpisy już go używają.</string>
+    <string name="settings_signature_hash_label">Algorytm skrótu podpisu</string>
+    <string name="settings_signature_hash_help">Algorytm skrótu używany, gdy klucz na tym telefonie podpisuje tekst lub pliki. Oba są bezpieczne. Klucze ECDSA i Ed448 nadal używają dłuższego skrótu, gdy go potrzebują, a klucze na kluczu bezpieczeństwa podpisują przy użyciu SHA-256.</string>
     <!-- 4.8.0 RC4 (4l) -->
     <string name="keyring_generate_algorithm_caption_ecdsa">Podpisywanie ECDSA z szyfrowaniem ECDH na tej samej krzywej (OpenPGP v4). Klucze bezpieczeństwa różnią się obsługiwanymi krzywymi, więc zanim przeniesiesz klucz na swój, sprawdź, czy obsługuje tę krzywą.</string>
     <!-- 4.8.0 RC4 (#71) -->

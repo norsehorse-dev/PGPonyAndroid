@@ -44,7 +44,16 @@ internal object PairKeyProtection {
                     if (version == 6) i += 1 // S2K specifier length (v6 only)
                     body[i].toInt() and 0xFF
                 }
-                if (s2kType == S2K_GNU) Protection.STUB else Protection.PROTECTED
+                // 4.8.4: a GNU S2K is a stub only in modes 1001 and 1002. Mode 3
+                // (gpg's 1003) holds a composite subkey's secret as gpg-agent's
+                // S-expression, so the secret is here, under a passphrase or not.
+                when {
+                    s2kType != S2K_GNU -> Protection.PROTECTED
+                    com.pgpony.android.crypto.pqc.GnuCompositeSecret.isGnuBody(body) ->
+                        if (com.pgpony.android.crypto.pqc.GnuCompositeSecret.isProtectedBody(body)) Protection.PROTECTED
+                        else Protection.UNPROTECTED
+                    else -> Protection.STUB
+                }
             }
             else -> Protection.PROTECTED // a legacy cipher id (implicit S2K)
         }

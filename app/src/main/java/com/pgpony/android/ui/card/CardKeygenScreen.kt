@@ -133,8 +133,8 @@ fun CardKeygenScreen(onBack: () -> Unit, onDone: () -> Unit = {}) {
                 is KeygenState.Form -> FormBody(
                     name = name, onName = { name = it },
                     email = email, onEmail = { email = it },
-                    adminPin = adminPin, onAdminPin = { if (it.all(Char::isDigit)) adminPin = it },
-                    userPin = userPin, onUserPin = { if (it.all(Char::isDigit)) userPin = it },
+                    adminPin = adminPin, onAdminPin = { adminPin = it },
+                    userPin = userPin, onUserPin = { userPin = it },
                     acknowledged = acknowledged, onAck = { acknowledged = it },
                     onGenerate = ::generate,
                 )
@@ -155,7 +155,7 @@ private fun FormBody(
     onGenerate: () -> Unit,
 ) {
     val valid = name.isNotBlank() && email.isNotBlank() &&
-        adminPin.length >= PW3_MIN && userPin.length >= PW1_MIN && acknowledged
+        cardPinLength(adminPin) >= PW3_MIN && cardPinLength(userPin) >= PW1_MIN && acknowledged
 
     Text(
         stringResource(R.string.card_keygen_subtitle),

@@ -33,6 +33,23 @@ val bottomNavRoutes: List<String> = listOf(
 )
 
 /**
+ * 4.8.4 (item 6, #127): the tabs Settings can hide. Keyring is home and
+ * Settings is where a hidden tab comes back, so both always show.
+ */
+val hideableTabRoutes: List<String> = listOf(NavRoutes.ENCRYPT, NavRoutes.DECRYPT, NavRoutes.EXCHANGE)
+
+/** 4.8.4 (item 6): the bar's routes with [hidden] left out, order kept. */
+fun visibleTabRoutes(hidden: Set<String>): List<String> =
+    bottomNavRoutes.filter { it !in hidden || it !in hideableTabRoutes }
+
+/** 4.8.4 (item 6): the stored list of hidden tabs, comma separated; unknown names dropped. */
+fun parseHiddenTabs(stored: String?): Set<String> =
+    stored.orEmpty().split(',').map { it.trim() }.filter { it in hideableTabRoutes }.toSet()
+
+fun formatHiddenTabs(hidden: Set<String>): String =
+    hideableTabRoutes.filter { it in hidden }.joinToString(",")
+
+/**
  * Top-level routes that belong to the Keyring tab: the NFC/card flow, the
  * recycle bin, (4.8.0 RC6) Contacts and (4.8.0 RC8) Groups, reached from the Keyring but
  * registered as their own destinations. Tapping the Keyring tab from any of

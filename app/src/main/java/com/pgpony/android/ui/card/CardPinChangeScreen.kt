@@ -67,10 +67,10 @@ fun CardPinChangeScreen(onBack: () -> Unit, onDone: () -> Unit = {}) {
     var confirm by remember { mutableStateOf("") }
     val state = remember { mutableStateOf<PinState>(PinState.Form) }
 
-    val newTooShort = newPin.isNotEmpty() && newPin.length < PW1_MIN_LEN
+    val newTooShort = newPin.isNotEmpty() && cardPinLength(newPin) < PW1_MIN_LEN
     val mismatch = confirm.isNotEmpty() && confirm != newPin
     val formValid = current.isNotEmpty() &&
-        newPin.length in PW1_MIN_LEN..PW1_MAX_LEN &&
+        cardPinLength(newPin) in PW1_MIN_LEN..PW1_MAX_LEN &&
         confirm == newPin
 
     fun startChange() {

@@ -207,7 +207,8 @@ fun PassEntryScreen(
                 )
                 is EntryState.CardNeeded -> CardBody(
                     pin = cardPin,
-                    onPin = { if (it.all(Char::isDigit)) cardPin = it },
+                    // 4.8.4 (item 4): any characters; 4.8.2 took digits only.
+                    onPin = { cardPin = it },
                     onDecrypt = { runCardDecrypt(cardPin) }
                 )
                 is EntryState.Failed -> FailedBody(s.message, onRetry = { state = EntryState.Locked })
@@ -281,7 +282,7 @@ private fun CardBody(pin: String, onPin: (String) -> Unit, onDecrypt: () -> Unit
             modifier = Modifier.fillMaxWidth()
         )
         Spacer(Modifier.height(16.dp))
-        Button(onClick = onDecrypt, enabled = pin.length >= 6, modifier = Modifier.fillMaxWidth()) {
+        Button(onClick = onDecrypt, enabled = com.pgpony.android.ui.card.cardPinLength(pin) >= 6, modifier = Modifier.fillMaxWidth()) {
             Icon(Icons.Filled.Nfc, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.pass_entry_card_decrypt))

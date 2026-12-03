@@ -3698,13 +3698,17 @@ private fun DecryptVerifyBody(state: DecryptUiState, viewModel: EncryptDecryptVi
                     // cloud-backed provider can block on this read, and the
                     // picker callback runs on the main thread.
                     pickScope.launch {
-                        val bytes = withContext(Dispatchers.IO) {
-                            viewModel.readAtMost(uri, SIGNATURE_FILE_BUFFER_LIMIT)
+                        // 4.8.4 (item 3): a read that fails is said as such,
+                        // with its reason, not as a file too large.
+                        val read = withContext(Dispatchers.IO) {
+                            viewModel.readBounded(uri, SIGNATURE_FILE_BUFFER_LIMIT)
                         }
-                        if (bytes == null) {
-                            viewModel.reportVerifyFileTooLarge()
-                        } else {
-                            viewModel.setVerifyFileSignature(name ?: fallback ?: "signature", bytes)
+                        when (read) {
+                            is BoundedRead.Ok ->
+                                viewModel.setVerifyFileSignature(name ?: fallback ?: "signature", read.bytes)
+                            BoundedRead.TooLarge -> viewModel.reportVerifyFileTooLarge()
+                            is BoundedRead.Unreadable ->
+                                viewModel.reportVerifyFileUnreadable(name ?: fallback ?: "signature", read.reason)
                         }
                     }
                 } else {
