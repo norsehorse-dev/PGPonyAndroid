@@ -63,3 +63,24 @@ PGPony's Password Store reads pass stores and stays as it is. For autofill, edit
 PassPony is the pass app, and it can use the keys you already have in PGPony. The Password Store now says so: a
 line in Settings, a note the first time it is turned on, and a card on the store list that can be hidden. The
 button opens PassPony when it is installed, and passpony.app otherwise.
+
+## Verify this build
+
+Whole-file SHA-256 (is this download the published file):
+
+```
+ba08c4d866680ceec51176fd2c91be0e763baf3f8a0dbc47a04278daa9cd1697
+```
+
+Content hash (for rebuilders; excludes signature, see docs/REPRODUCIBLE_BUILDS_PLAYBOOK.md):
+
+```
+550ee5bf00c01ae65e8670cb4fb8578c21b7e0548d4f8534277d086e05fd2006
+```
+
+The APK is signed with the NorseHorse release key
+(A0CBC8F65AACE56F1C5B767753F9798E4919DE62); the detached signature is attached to
+this release, along with the armored release key (NorseHorse-release-key.asc) and
+PGPony-4.8.4-signing-keys.txt with the OpenPGP fingerprint and the APK signing certificate's SHA-256. Check the
+fingerprint against pgpony.app, keys.openpgp.org or keys.pgpony.app rather than trusting the copy in the release
+alone.
