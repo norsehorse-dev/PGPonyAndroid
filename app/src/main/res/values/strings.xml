@@ -1675,6 +1675,19 @@
     <string name="card_scan_import_button">Import to keyring</string>
     <string name="card_scan_importing">Importing…</string>
     <string name="card_scan_imported">Hardware key imported</string>
+    <string name="card_lookup_title">Find this card\'s public key?</string>
+    <string name="card_lookup_url_body">No key in your keyring holds the keys on this card. The card names a preferred source for its public key:</string>
+    <string name="card_lookup_url_or_servers">PGPony can fetch it from there, or look it up on the key servers set in Settings.</string>
+    <string name="card_lookup_servers_body">No key in your keyring holds the keys on this card. Look its public key up on the key servers set in Settings? They are sent the fingerprints of the card\'s keys.</string>
+    <string name="card_lookup_use_url">Use this URL</string>
+    <string name="card_lookup_use_servers">Use key servers</string>
+    <string name="card_lookup_look_up">Look up</string>
+    <string name="card_lookup_skip">Not now</string>
+    <string name="card_lookup_found">Public key found and linked to the card</string>
+    <string name="card_lookup_not_found">No public key found. The card was added without one.</string>
+    <string name="card_lookup_mismatch">The key found does not hold this card\'s keys. The card was added without a public key.</string>
+    <string name="card_lookup_failed">Could not reach the source. The card was added without a public key.</string>
+    <string name="card_lookup_no_servers">No key server has Lookup on in Settings. The card was added without a public key.</string>
     <string name="card_scan_scan_again">Scan again</string>
     <string name="card_scan_back">Back</string>
 

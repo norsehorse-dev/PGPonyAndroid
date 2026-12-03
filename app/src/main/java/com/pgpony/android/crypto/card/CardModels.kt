@@ -35,7 +35,9 @@ data class CardInfo(
     val serialHex: String,
     val slots: List<CardSlotInfo>,
     val pw1TriesRemaining: Int,
-    val pw3TriesRemaining: Int
+    val pw3TriesRemaining: Int,
+    /** The card's URL of public key DO (5F50), when set; not checked here. */
+    val publicKeyUrl: String? = null
 ) {
     fun slotFor(slot: CardSlot): CardSlotInfo? = slots.firstOrNull { it.slot == slot }
 

@@ -1430,6 +1430,19 @@
     <string name="card_scan_import_button">Zaimportuj do pęku kluczy</string>
     <string name="card_scan_importing">Importowanie…</string>
     <string name="card_scan_imported">Zaimportowano klucz sprzętowy</string>
+    <string name="card_lookup_title">Znaleźć klucz publiczny tej karty?</string>
+    <string name="card_lookup_url_body">Żaden klucz w Twojej bazie kluczy nie zawiera kluczy z tej karty. Karta wskazuje preferowane źródło swojego klucza publicznego:</string>
+    <string name="card_lookup_url_or_servers">PGPony może pobrać go stamtąd albo wyszukać na serwerach kluczy ustawionych w Ustawieniach.</string>
+    <string name="card_lookup_servers_body">Żaden klucz w Twojej bazie kluczy nie zawiera kluczy z tej karty. Wyszukać jej klucz publiczny na serwerach kluczy ustawionych w Ustawieniach? Serwery otrzymają odciski kluczy z karty.</string>
+    <string name="card_lookup_use_url">Użyj tego adresu</string>
+    <string name="card_lookup_use_servers">Użyj serwerów kluczy</string>
+    <string name="card_lookup_look_up">Wyszukaj</string>
+    <string name="card_lookup_skip">Nie teraz</string>
+    <string name="card_lookup_found">Znaleziono klucz publiczny i powiązano go z kartą</string>
+    <string name="card_lookup_not_found">Nie znaleziono klucza publicznego. Kartę dodano bez niego.</string>
+    <string name="card_lookup_mismatch">Znaleziony klucz nie zawiera kluczy z tej karty. Kartę dodano bez klucza publicznego.</string>
+    <string name="card_lookup_failed">Nie udało się połączyć ze źródłem. Kartę dodano bez klucza publicznego.</string>
+    <string name="card_lookup_no_servers">Żaden serwer kluczy nie ma włączonego wyszukiwania w Ustawieniach. Kartę dodano bez klucza publicznego.</string>
     <string name="card_scan_scan_again">Zeskanuj ponownie</string>
     <string name="card_scan_back">Wstecz</string>
     <!-- HW Phase 2a - Change user PIN. English-only for now. -->

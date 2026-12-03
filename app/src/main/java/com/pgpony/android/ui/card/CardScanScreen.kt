@@ -42,7 +42,9 @@ import com.pgpony.android.R
 import com.pgpony.android.crypto.card.CardInfo
 import com.pgpony.android.crypto.card.CardSlot
 import com.pgpony.android.crypto.card.CardSlotInfo
+import com.pgpony.android.data.CardCertificateLookup
 import com.pgpony.android.i18n.ErrorText
+import com.pgpony.android.network.OfflineMode
 import java.util.Date
 import java.util.Locale
 import kotlinx.coroutines.launch
@@ -92,7 +94,25 @@ fun CardScanScreen(
     var importing by remember { mutableStateOf(false) }
     var imported by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
-    val importedMsg = stringResource(R.string.card_scan_imported)
+    // The scanned card no key in the keyring matches, while the lookup
+    // prompt is up. Nothing is fetched until the user picks a source.
+    var lookupFor by remember { mutableStateOf<CardInfo?>(null) }
+
+    fun runImport(info: CardInfo, source: CardCertificateLookup.Source?) {
+        importing = true
+        scope.launch {
+            try {
+                val outcome = repo.importCardKey(info, source).second
+                imported = true
+                snackbarHostState.showSnackbar(context.getString(lookupMessage(outcome) ?: R.string.card_scan_imported))
+            } catch (e: Exception) {
+                scanState.value =
+                    ScanState.Failed(ErrorText.localize(context, e.message) ?: context.getString(R.string.card_scan_import_failed))
+            } finally {
+                importing = false
+            }
+        }
+    }
 
     // Arm the reader for one tap. Reader mode stays engaged until the
     // screen is disposed; the reader's one-shot guard means each arm
@@ -148,6 +168,16 @@ fun CardScanScreen(
             null -> Unit
         }
         onDispose { activity?.stopCardScan(cardOwner) }
+    }
+
+    lookupFor?.let { info ->
+        CardLookupDialog(
+            cardUrl = CardCertificateLookup.usableUrl(info.publicKeyUrl),
+            onChoose = { source ->
+                lookupFor = null
+                runImport(info, source)
+            }
+        )
     }
 
     Scaffold(
@@ -210,16 +240,14 @@ fun CardScanScreen(
                                 onImport = {
                                     importing = true
                                     scope.launch {
-                                        try {
-                                            repo.importCardKey(s.info)
-                                            imported = true
-                                            snackbarHostState.showSnackbar(importedMsg)
-                                        } catch (e: Exception) {
-                                            scanState.value =
-                                                ScanState.Failed(ErrorText.localize(context, e.message) ?: context.getString(R.string.card_scan_import_failed))
-                                        } finally {
+                                        // No key here holds the card's keys: ask before
+                                        // looking its certificate up (never in Offline mode).
+                                        val ask = !OfflineMode.isEnabled() &&
+                                            runCatching { repo.cardCertificateOwner(s.info) == null }.getOrDefault(false)
+                                        if (ask) {
                                             importing = false
-                                        }
+                                            lookupFor = s.info
+                                        } else runImport(s.info, null)
                                     }
                                 },
                                 onChangePin = onChangePin,
@@ -506,3 +534,60 @@ private fun formatCardDate(epochMillis: Long): String =
 
 private fun formatFingerprint(fp: String): String =
     fp.uppercase().chunked(4).joinToString(" ")
+
+/** The snackbar for a card scan's certificate lookup, or null for none asked. */
+private fun lookupMessage(outcome: CardCertificateLookup.Outcome?): Int? = when (outcome) {
+    null -> null
+    is CardCertificateLookup.Outcome.Found -> R.string.card_lookup_found
+    CardCertificateLookup.Outcome.Mismatch -> R.string.card_lookup_mismatch
+    CardCertificateLookup.Outcome.NoServers -> R.string.card_lookup_no_servers
+    CardCertificateLookup.Outcome.NotFound, CardCertificateLookup.Outcome.NoUsableUrl -> R.string.card_lookup_not_found
+    CardCertificateLookup.Outcome.Offline, is CardCertificateLookup.Outcome.Failed -> R.string.card_lookup_failed
+}
+
+/**
+ * Asked when no key in the keyring holds the scanned card's keys. With a URL
+ * of public key on the card ([cardUrl], https only), the user picks it or the
+ * key servers set in Settings; without one, they confirm the key servers.
+ * Not now (or dismissing) adds the card without a certificate, as before.
+ */
+@Composable
+private fun CardLookupDialog(
+    cardUrl: String?,
+    onChoose: (CardCertificateLookup.Source?) -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = { onChoose(null) },
+        title = { Text(stringResource(R.string.card_lookup_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (cardUrl != null) {
+                    Text(stringResource(R.string.card_lookup_url_body))
+                    Text(cardUrl, style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.card_lookup_url_or_servers))
+                } else {
+                    Text(stringResource(R.string.card_lookup_servers_body))
+                }
+            }
+        },
+        confirmButton = {
+            Column(horizontalAlignment = Alignment.End) {
+                if (cardUrl != null) {
+                    TextButton(onClick = { onChoose(CardCertificateLookup.Source.CARD_URL) }) {
+                        Text(stringResource(R.string.card_lookup_use_url))
+                    }
+                    TextButton(onClick = { onChoose(CardCertificateLookup.Source.KEY_SERVERS) }) {
+                        Text(stringResource(R.string.card_lookup_use_servers))
+                    }
+                } else {
+                    TextButton(onClick = { onChoose(CardCertificateLookup.Source.KEY_SERVERS) }) {
+                        Text(stringResource(R.string.card_lookup_look_up))
+                    }
+                }
+                TextButton(onClick = { onChoose(null) }) {
+                    Text(stringResource(R.string.card_lookup_skip))
+                }
+            }
+        }
+    )
+}
