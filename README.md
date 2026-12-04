@@ -71,7 +71,21 @@ com.pgpony.android
 44:6B:F9:E6:21:22:2A:40:C6:6C:D2:47:6E:1A:97:10:5C:CB:2A:9B:16:A0:1A:91:C1:C7:EB:90:76:5B:50:DC
 ```
 
-This covers the GitHub and F-Droid builds. Google signs the Google Play build with a different key, so a Play install shows a different certificate.
+This covers the GitHub and F-Droid builds. Google signs the Google Play build
+with its own Play App Signing key, so a Play install shows a different
+certificate. That key has never been upgraded, so every Play release is signed
+with this one certificate:
+
+```
+f6f6b90ed8366b13f9457a1a19526d20ea618e2ab920ee8d55f9895654153188
+```
+
+For AppVerifier on a Play install:
+
+```
+com.pgpony.android
+F6:F6:B9:0E:D8:36:6B:13:F9:45:7A:1A:19:52:6D:20:EA:61:8E:2A:B9:20:EE:8D:55:F9:89:56:54:15:31:88
+```
 
 Check a downloaded APK against it with the Android build tools:
 
