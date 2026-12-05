@@ -1412,6 +1412,19 @@ Opcionalmente, bloquea la app con tu huella digital o cara para mayor tranquilid
     <string name="card_scan_found_title">Tarjeta detectada</string>
     <string name="card_scan_import_button">Importar al llavero</string>
     <string name="card_scan_imported">Llave de hardware importada</string>
+    <string name="card_lookup_title">¿Buscar la clave pública de esta tarjeta?</string>
+    <string name="card_lookup_url_body">Ninguna clave de tu llavero contiene las claves de esta tarjeta. La tarjeta indica una fuente preferida para su clave pública:</string>
+    <string name="card_lookup_url_or_servers">PGPony puede obtenerla desde allí o buscarla en los servidores de claves configurados en Ajustes.</string>
+    <string name="card_lookup_servers_body">Ninguna clave de tu llavero contiene las claves de esta tarjeta. ¿Buscar su clave pública en los servidores de claves configurados en Ajustes? Se les envían las huellas de las claves de la tarjeta.</string>
+    <string name="card_lookup_use_url">Usar esta URL</string>
+    <string name="card_lookup_use_servers">Usar servidores de claves</string>
+    <string name="card_lookup_look_up">Buscar</string>
+    <string name="card_lookup_skip">Ahora no</string>
+    <string name="card_lookup_found">Clave pública encontrada y vinculada a la tarjeta</string>
+    <string name="card_lookup_not_found">No se encontró ninguna clave pública. La tarjeta se añadió sin ella.</string>
+    <string name="card_lookup_mismatch">La clave encontrada no contiene las claves de esta tarjeta. La tarjeta se añadió sin clave pública.</string>
+    <string name="card_lookup_failed">No se pudo acceder a la fuente. La tarjeta se añadió sin clave pública.</string>
+    <string name="card_lookup_no_servers">Ningún servidor de claves tiene activada la «Búsqueda» en Ajustes. La tarjeta se añadió sin clave pública.</string>
     <string name="card_scan_importing">Importando…</string>
     <string name="card_scan_label_admin_tries">Intentos de PIN de administrador restantes</string>
     <string name="card_scan_label_aid">AID</string>
@@ -1650,7 +1663,7 @@ Opcionalmente, bloquea la app con tu huella digital o cara para mayor tranquilid
         <item quantity="one">PGPony la recuerda durante %1$d hora, solo en este dispositivo.</item>
         <item quantity="other">PGPony la recuerda durante %1$d horas, solo en este dispositivo.</item>
     </plurals>
-    <string name="provider_passphrase_keep_until_cleared">PGPony la recuerda solo en este dispositivo, hasta que la borres en Ajustes.</string>
+    <string name="provider_passphrase_keep_until_cleared">PGPony la recuerda en la memoria de este dispositivo, hasta que la borres en Ajustes o se reinicie el teléfono.</string>
     <string name="provider_passphrase_keep_until_locked">PGPony la recuerda solo en este dispositivo, hasta que se bloquee el teléfono.</string>
     <string name="provider_passphrase_unlock">Desbloquear</string>
     <string name="provider_passphrase_wrong">Frase de contraseña incorrecta: inténtalo de nuevo.</string>
@@ -1699,7 +1712,7 @@ Opcionalmente, bloquea la app con tu huella digital o cara para mayor tranquilid
     <string name="settings_backup_title">Copia de seguridad y restauración</string>
     <string name="settings_biometric_sign_subtitle">Confirma con tu huella antes de firmar con una clave de software. Las llaves de hardware siguen usando PIN + toque.</string>
     <string name="settings_biometric_sign_title">Requerir huella para firmar</string>
-    <string name="settings_card_pin_cache_held_until_cleared">PIN recordado hasta que lo borres.</string>
+    <string name="settings_card_pin_cache_held_until_cleared">PIN recordado hasta que lo borres o se reinicie el teléfono.</string>
     <string name="settings_card_pin_cache_until_cleared">Hasta que lo borre</string>
     <string name="settings_session_until_locked">Hasta que se bloquee el teléfono</string>
     <string name="settings_clear_inputs_subtitle">Borra el mensaje, los archivos y las contraseñas al cerrar un resultado de cifrado</string>
@@ -1920,9 +1933,9 @@ Opcionalmente, bloquea la app con tu huella digital o cara para mayor tranquilid
     <string name="settings_more_relaypony_subtitle">Transferencia de archivos cifrada, de teléfono a teléfono</string>
     <string name="settings_more_vaultpony_subtitle">Cajas fuertes cifradas compatibles con VeraCrypt, todo en tu dispositivo</string>
     <string name="settings_passphrase_cache_countdown_format">Frase de contraseña recordada: se borra en %1$s</string>
-    <string name="settings_passphrase_cache_held_until_cleared">Frase de contraseña recordada hasta que la borres.</string>
+    <string name="settings_passphrase_cache_held_until_cleared">Frase de contraseña recordada hasta que la borres o se reinicie el teléfono.</string>
     <string name="settings_passphrase_cache_none_held">PGPony no recuerda ninguna por sí misma. Las frases de contraseña escritas para apps de correo y otras apps conectadas se guardan aparte, y Borrar ahora también las olvida.</string>
-    <string name="settings_passphrase_cache_subtitle">Mantén en memoria, durante el tiempo elegido, las frases de contraseña escritas para apps conectadas. Nunca se guardan en disco; se borran con una frase incorrecta o al cerrar la app.</string>
+    <string name="settings_passphrase_cache_subtitle">Mantén en memoria, durante el tiempo elegido, las frases de contraseña escritas para apps conectadas. Nunca se guardan en disco; se borran con una frase incorrecta, al cerrar la app o al reiniciar el teléfono.</string>
     <string name="settings_passphrase_cache_title">Recordar frases de contraseña</string>
     <string name="sign_file_save_button">Guardar en Archivos</string>
     <string name="sign_verify_error_file_unreadable">No se pudo leer el archivo seleccionado. Selecciónalo de nuevo.</string>
@@ -1964,6 +1977,8 @@ Opcionalmente, bloquea la app con tu huella digital o cara para mayor tranquilid
     <string name="key_detail_detail_storage_card">Tarjeta de seguridad de hardware</string>
     <string name="export_private_gpg_compat_label">Formato compatible con GnuPG</string>
     <string name="export_private_gpg_compat_caption">Emite la clave compuesta tal como la espera GnuPG (GPG4WIN), para que pueda importarse allí. Déjalo desactivado para otras apps.</string>
+    <string name="export_private_subkeys_only_label">Solo subclaves</string>
+    <string name="export_private_subkeys_only_caption">Omite el secreto de la clave principal, como hace gpg --export-secret-subkeys. La copia solo funciona a través de sus subclaves: no puede certificar claves ni cambiar la clave, y solo firma si tiene una subclave de firma.</string>
     <string name="keyring_more_cd">Más</string>
     <string name="settings_more_scrubpony_subtitle">Elimina los metadatos identificativos de las imágenes. No se mueve ningún píxel.</string>
     <string name="settings_more_tappony_subtitle">Acerca una etiqueta NFC y envía su ID y su contenido a tu propio servidor. Sin cuenta, sin nube.</string>

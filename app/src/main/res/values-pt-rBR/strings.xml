@@ -1412,6 +1412,19 @@ Opcionalmente, bloqueie o app com sua impressão digital ou rosto para mais tran
     <string name="card_scan_found_title">Cartão detectado</string>
     <string name="card_scan_import_button">Importar para o chaveiro</string>
     <string name="card_scan_imported">Chave de hardware importada</string>
+    <string name="card_lookup_title">Buscar a chave pública deste cartão?</string>
+    <string name="card_lookup_url_body">Nenhuma chave no seu chaveiro contém as chaves deste cartão. O cartão indica uma fonte preferida para a chave pública dele:</string>
+    <string name="card_lookup_url_or_servers">O PGPony pode obtê-la de lá ou buscá-la nos servidores de chaves definidos em Ajustes.</string>
+    <string name="card_lookup_servers_body">Nenhuma chave no seu chaveiro contém as chaves deste cartão. Buscar a chave pública dele nos servidores de chaves definidos em Ajustes? Eles recebem as impressões digitais das chaves do cartão.</string>
+    <string name="card_lookup_use_url">Usar esta URL</string>
+    <string name="card_lookup_use_servers">Usar servidores de chaves</string>
+    <string name="card_lookup_look_up">Buscar</string>
+    <string name="card_lookup_skip">Agora não</string>
+    <string name="card_lookup_found">Chave pública encontrada e vinculada ao cartão</string>
+    <string name="card_lookup_not_found">Nenhuma chave pública encontrada. O cartão foi adicionado sem uma.</string>
+    <string name="card_lookup_mismatch">A chave encontrada não contém as chaves deste cartão. O cartão foi adicionado sem chave pública.</string>
+    <string name="card_lookup_failed">Não foi possível acessar a fonte. O cartão foi adicionado sem chave pública.</string>
+    <string name="card_lookup_no_servers">Nenhum servidor de chaves está com a Busca ativada em Ajustes. O cartão foi adicionado sem chave pública.</string>
     <string name="card_scan_importing">Importando…</string>
     <string name="card_scan_label_admin_tries">Tentativas restantes do PIN de administrador</string>
     <string name="card_scan_label_aid">AID</string>
@@ -1650,7 +1663,7 @@ Opcionalmente, bloqueie o app com sua impressão digital ou rosto para mais tran
         <item quantity="one">O PGPony a lembra por %1$d hora, apenas neste aparelho.</item>
         <item quantity="other">O PGPony a lembra por %1$d horas, apenas neste aparelho.</item>
     </plurals>
-    <string name="provider_passphrase_keep_until_cleared">O PGPony a lembra apenas neste aparelho, até você apagá-la nos Ajustes.</string>
+    <string name="provider_passphrase_keep_until_cleared">O PGPony a lembra na memória deste aparelho, até você apagá-la nos Ajustes ou o celular reiniciar.</string>
     <string name="provider_passphrase_keep_until_locked">O PGPony a lembra apenas neste aparelho, até o telefone ser bloqueado.</string>
     <string name="provider_passphrase_unlock">Desbloquear</string>
     <string name="provider_passphrase_wrong">Frase-senha incorreta — tente novamente.</string>
@@ -1699,7 +1712,7 @@ Opcionalmente, bloqueie o app com sua impressão digital ou rosto para mais tran
     <string name="settings_backup_title">Backup e restauração</string>
     <string name="settings_biometric_sign_subtitle">Confirme com sua digital antes de assinar com uma chave de software. Chaves de hardware continuam usando PIN + toque.</string>
     <string name="settings_biometric_sign_title">Exigir digital para assinar</string>
-    <string name="settings_card_pin_cache_held_until_cleared">PIN lembrado até você apagá-lo.</string>
+    <string name="settings_card_pin_cache_held_until_cleared">PIN lembrado até você apagá-lo ou o celular reiniciar.</string>
     <string name="settings_card_pin_cache_until_cleared">Até eu apagar</string>
     <string name="settings_session_until_locked">Até o telefone bloquear</string>
     <string name="settings_clear_inputs_subtitle">Apaga a mensagem, os arquivos e as senhas quando você fecha um resultado de criptografia</string>
@@ -1920,9 +1933,9 @@ Opcionalmente, bloqueie o app com sua impressão digital ou rosto para mais tran
     <string name="settings_more_relaypony_subtitle">Transferência de arquivos criptografada, de telefone a telefone</string>
     <string name="settings_more_vaultpony_subtitle">Cofres criptografados compatíveis com VeraCrypt, inteiramente no seu dispositivo</string>
     <string name="settings_passphrase_cache_countdown_format">Frase-senha lembrada, apaga em %1$s</string>
-    <string name="settings_passphrase_cache_held_until_cleared">Frase-senha lembrada até você apagá-la.</string>
+    <string name="settings_passphrase_cache_held_until_cleared">Frase-senha lembrada até você apagá-la ou o celular reiniciar.</string>
     <string name="settings_passphrase_cache_none_held">O PGPony em si não lembra nenhuma. Frases-senha digitadas para apps de e-mail e outros apps conectados ficam separadas, e Apagar agora também as esquece.</string>
-    <string name="settings_passphrase_cache_subtitle">Mantenha na memória, pelo tempo escolhido, as frases-senha digitadas para apps conectados. Nunca gravadas em disco; apagadas com uma frase errada ou ao fechar o app.</string>
+    <string name="settings_passphrase_cache_subtitle">Mantenha na memória, pelo tempo escolhido, as frases-senha digitadas para apps conectados. Nunca gravadas em disco; apagadas com uma frase errada, ao fechar o app ou ao reiniciar o celular.</string>
     <string name="settings_passphrase_cache_title">Lembrar frases-senha das chaves</string>
     <string name="sign_file_save_button">Salvar em Arquivos</string>
     <string name="sign_verify_error_file_unreadable">Não foi possível ler o arquivo selecionado. Selecione-o novamente.</string>
@@ -1964,6 +1977,8 @@ Opcionalmente, bloqueie o app com sua impressão digital ou rosto para mais tran
     <string name="key_detail_detail_storage_card">Cartão de segurança de hardware</string>
     <string name="export_private_gpg_compat_label">Formato compatível com GnuPG</string>
     <string name="export_private_gpg_compat_caption">Gera a chave composta no formato que o GnuPG (GPG4WIN) espera, para que possa ser importada lá. Deixe desativado para outros apps.</string>
+    <string name="export_private_subkeys_only_label">Somente subchaves</string>
+    <string name="export_private_subkeys_only_caption">Omite o segredo da chave principal, como faz o gpg --export-secret-subkeys. A cópia funciona apenas por meio de suas subchaves: não pode certificar chaves nem alterar a chave, e só assina se tiver uma subchave de assinatura.</string>
     <string name="keyring_more_cd">Mais</string>
     <string name="settings_more_scrubpony_subtitle">Remove metadados identificadores das imagens. Nenhum pixel é movido.</string>
     <string name="settings_more_tappony_subtitle">Aproxime uma etiqueta NFC e envie o ID e o conteúdo dela para o seu próprio servidor. Sem conta, sem nuvem.</string>

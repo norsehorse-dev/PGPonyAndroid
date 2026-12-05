@@ -196,6 +196,9 @@ data class KeyDetailUiState(
     /** 4.7.0 (item 22): the stored primary is a stub (offline primary or
      *  divert-to-card), so the edits that need the primary are hidden. */
     val primaryStub: com.pgpony.android.crypto.OfflineStub.Kind? = null,
+    /** 4.8.5 (item 3): Export Private Key can leave the primary's secret out
+     *  (KeyRepository.canExportSubkeysOnly). */
+    val subkeysOnlyExport: Boolean = false,
     /** 4.8.0 (#71): the primary is in the linked card's Signature slot and not
      *  on the phone, so the edits it signs ask for the card and its PIN
      *  (KeyRepository.primarySignsOnCard). */
@@ -538,6 +541,9 @@ class KeyDetailViewModel(
                 primaryStub = loaded?.takeIf { it.isKeyPair }?.let {
                     withContext(Dispatchers.IO) { runCatching { repo.primaryStubKind(it.fingerprint) }.getOrNull() }
                 },
+                subkeysOnlyExport = loaded?.takeIf { it.isKeyPair }?.let {
+                    withContext(Dispatchers.IO) { runCatching { repo.canExportSubkeysOnly(it.fingerprint) }.getOrDefault(false) }
+                } ?: false,
                 cardPrimaryEdits = loaded?.let { cardPrimaryEditsFor(it) } ?: false,
                 cardPrimaryCanAddSubkey = loaded?.let { cardPrimaryCanAddSubkeyFor(it) } ?: false,
                 keyServerCheck = loaded?.let { com.pgpony.android.data.KeyServerCheckStore.last(it.fingerprint) },
@@ -1984,6 +1990,8 @@ PGPonyApp.instance.getString(R.string.kd_vm_upload_verify_skipped)
             } else false,
             primaryStub = if (reloaded.isKeyPair)
                 withContext(Dispatchers.IO) { runCatching { repo.primaryStubKind(reloaded.fingerprint) }.getOrNull() } else null,
+            subkeysOnlyExport = if (reloaded.isKeyPair)
+                withContext(Dispatchers.IO) { runCatching { repo.canExportSubkeysOnly(reloaded.fingerprint) }.getOrDefault(false) } else false,
             cardPrimaryEdits = cardPrimaryEditsFor(reloaded),
             cardPrimaryCanAddSubkey = cardPrimaryCanAddSubkeyFor(reloaded)
         )
@@ -3022,6 +3030,23 @@ PGPonyApp.instance.getString(R.string.kd_vm_upload_verify_skipped)
         val key = _state.value.key ?: return null
         if (!key.isKeyPair) return null
         return repo.exportArmoredPrivateKeyGpgCompat(key.fingerprint, exportPassphrase)
+    }
+
+    /**
+     * 4.8.5 (item 3): the export with only the subkeys' secrets, the primary's
+     * left out. [gpgCompat] picks gpg's composite format as above.
+     */
+    fun armoredPrivateKeySubkeysOnlyForShare(exportPassphrase: String?, gpgCompat: Boolean): String? {
+        val key = _state.value.key ?: return null
+        if (!key.isKeyPair) return null
+        return repo.exportArmoredSubkeysOnly(key.fingerprint, exportPassphrase, gpgCompat)
+    }
+
+    /** 4.8.5 (item 3): the armor one of the export sheet's buttons hands out. */
+    fun armoredPrivateKeyForSheet(exportPassphrase: String?, gpgCompat: Boolean, subkeysOnly: Boolean): String? = when {
+        subkeysOnly -> armoredPrivateKeySubkeysOnlyForShare(exportPassphrase, gpgCompat)
+        gpgCompat -> armoredPrivateKeyGpgCompatForShare(exportPassphrase)
+        else -> armoredPrivateKeyForShare(exportPassphrase)
     }
 
     // ── Phase A7 Fix4: Export private key result sheet ────────────────

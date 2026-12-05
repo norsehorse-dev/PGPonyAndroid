@@ -1858,12 +1858,19 @@ fun KeyDetailScreen(
             shortFingerprint = keyForResultSheet.shortFingerprint,
             armoredLength = pendingPrivate.length,
             alreadyProtected = state.privateKeyIsProtected,
-            onCopy = { exportPass, gpgCompat ->
+            subkeysOnlyAvailable = state.subkeysOnlyExport,
+            onCopy = { exportPass, gpgCompat, subkeysOnly ->
                 // RC4 O5: re-export per action so the chosen passphrase
                 // lands on the delivered copy. Falls back to the cached
                 // plain armored on export failure (never silently drops
-                // the action).
-                val armoredForCopy = (if (gpgCompat) viewModel.armoredPrivateKeyGpgCompatForShare(exportPass) else viewModel.armoredPrivateKeyForShare(exportPass)) ?: pendingPrivate
+                // the action). 4.8.5 (item 3): never for a subkeys-only
+                // export, since the cached copy holds the primary's secret.
+                val armoredForCopy = viewModel.armoredPrivateKeyForSheet(exportPass, gpgCompat, subkeysOnly)
+                    ?: pendingPrivate.takeUnless { subkeysOnly }
+                if (armoredForCopy == null) {
+                    scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.key_detail_status_priv_missing)) }
+                    return@ExportPrivateKeyResultSheet
+                }
                 val ok = KeyShareIntents.copyPrivateKeyToClipboard(
                     context = context,
                     armoredPrivate = armoredForCopy
@@ -1877,24 +1884,36 @@ fun KeyDetailScreen(
                 // Deliberately NOT dismissing the sheet — user may
                 // also want to save the file.
             },
-            onSaveFile = { exportPass, gpgCompat ->
+            onSaveFile = { exportPass, gpgCompat, subkeysOnly ->
+                val armoredForFile = viewModel.armoredPrivateKeyForSheet(exportPass, gpgCompat, subkeysOnly)
+                    ?: pendingPrivate.takeUnless { subkeysOnly }
+                if (armoredForFile == null) {
+                    scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.key_detail_status_priv_missing)) }
+                    return@ExportPrivateKeyResultSheet
+                }
                 saveArmoredToFile(
                     context = context,
                     scope = scope,
                     snackbarHostState = snackbarHostState,
-                    armored = (if (gpgCompat) viewModel.armoredPrivateKeyGpgCompatForShare(exportPass) else viewModel.armoredPrivateKeyForShare(exportPass)) ?: pendingPrivate,
+                    armored = armoredForFile,
                     suggestedName = KeyShareIntents.buildExportFilename(
                         ownerLabel = ownerLabel,
                         shortFingerprint = keyForResultSheet.shortFingerprint,
-                        suffix = "_private",
+                        suffix = if (subkeysOnly) "_private_subkeys" else "_private",
                         email = keyForResultSheet.userEmail
                     )
                 )
             },
-            onShare = { exportPass, gpgCompat ->
+            onShare = { exportPass, gpgCompat, subkeysOnly ->
+                val armoredForShare = viewModel.armoredPrivateKeyForSheet(exportPass, gpgCompat, subkeysOnly)
+                    ?: pendingPrivate.takeUnless { subkeysOnly }
+                if (armoredForShare == null) {
+                    scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.key_detail_status_priv_missing)) }
+                    return@ExportPrivateKeyResultSheet
+                }
                 val launched = KeyShareIntents.shareArmoredPrivateKey(
                     context = context,
-                    armoredPrivate = (if (gpgCompat) viewModel.armoredPrivateKeyGpgCompatForShare(exportPass) else viewModel.armoredPrivateKeyForShare(exportPass)) ?: pendingPrivate,
+                    armoredPrivate = armoredForShare,
                     keyOwnerLabel = ownerLabel,
                     shortFingerprint = keyForResultSheet.shortFingerprint,
                     keyEmail = keyForResultSheet.userEmail

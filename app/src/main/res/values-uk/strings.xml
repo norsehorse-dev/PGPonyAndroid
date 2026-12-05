@@ -992,6 +992,8 @@
     <string name="export_passphrase_label">Захистити цей експорт парольною фразою (необов’язково)</string>
     <string name="export_private_gpg_compat_label">Формат, сумісний з GnuPG</string>
     <string name="export_private_gpg_compat_caption">Формувати композитний ключ у вигляді, якого очікує GnuPG (GPG4WIN), щоб його можна було туди імпортувати. Для інших застосунків залиште вимкненим.</string>
+    <string name="export_private_subkeys_only_label">Лише підключі</string>
+    <string name="export_private_subkeys_only_caption">Не включати закритий основний ключ, як це робить gpg --export-secret-subkeys. Копія працює лише через свої підключі: вона не може сертифікувати ключі чи змінювати ключ, а підписує, лише якщо має підключ для підпису.</string>
     <string name="export_passphrase_backup_label">Захистити резервну копію парольною фразою (необов’язково; ігнорується, якщо ключ уже має парольну фразу)</string>
     <string name="export_passphrase_confirm_label">Підтвердьте парольну фразу експорту</string>
     <string name="export_passphrase_mismatch">Парольні фрази не збігаються.</string>
@@ -1662,6 +1664,19 @@
     <string name="card_scan_import_button">Імпортувати до зв’язки ключів</string>
     <string name="card_scan_importing">Імпорт…</string>
     <string name="card_scan_imported">Апаратний ключ імпортовано</string>
+    <string name="card_lookup_title">Знайти відкритий ключ цієї картки?</string>
+    <string name="card_lookup_url_body">Жоден ключ у вашій зв’язці ключів не містить ключів цієї картки. На картці вказано бажане джерело її відкритого ключа:</string>
+    <string name="card_lookup_url_or_servers">PGPony може завантажити його звідти або знайти на серверах ключів, заданих у Налаштуваннях.</string>
+    <string name="card_lookup_servers_body">Жоден ключ у вашій зв’язці ключів не містить ключів цієї картки. Знайти її відкритий ключ на серверах ключів, заданих у Налаштуваннях? Їм буде надіслано відбитки ключів картки.</string>
+    <string name="card_lookup_use_url">Використати цей URL</string>
+    <string name="card_lookup_use_servers">Використати сервери ключів</string>
+    <string name="card_lookup_look_up">Знайти</string>
+    <string name="card_lookup_skip">Не зараз</string>
+    <string name="card_lookup_found">Відкритий ключ знайдено й прив’язано до картки</string>
+    <string name="card_lookup_not_found">Відкритий ключ не знайдено. Картку додано без нього.</string>
+    <string name="card_lookup_mismatch">Знайдений ключ не містить ключів цієї картки. Картку додано без відкритого ключа.</string>
+    <string name="card_lookup_failed">Не вдалося зв’язатися з джерелом. Картку додано без відкритого ключа.</string>
+    <string name="card_lookup_no_servers">На жодному сервері ключів не ввімкнено «Пошук» у Налаштуваннях. Картку додано без відкритого ключа.</string>
     <string name="card_scan_scan_again">Сканувати знову</string>
     <string name="card_scan_back">Назад</string>
 
@@ -1918,14 +1933,14 @@
     <!-- 4.0.0 Phase 9 (G9): "Until I clear it" PIN cache mode -->
     <string name="settings_card_pin_cache_until_cleared">Доки я не очищу</string>
     <string name="settings_session_until_locked">До блокування телефона</string>
-    <string name="settings_card_pin_cache_held_until_cleared">PIN запам’ятовано, доки ви його не очистите.</string>
+    <string name="settings_card_pin_cache_held_until_cleared">PIN запам’ятовано, доки ви його не очистите або телефон не перезавантажиться.</string>
     <!-- RC3 §J (#15): provider passphrase-cache duration picker. Duration chips,
          "Remember for", and "Clear now" reuse the card-PIN strings above. -->
     <string name="settings_passphrase_cache_title">Запам’ятовувати парольні фрази ключів</string>
-    <string name="settings_passphrase_cache_subtitle">Зберігати парольні фрази, введені для підключених застосунків, у пам’яті протягом вибраного часу. Ніколи не записуються на диск; очищуються після введення неправильної парольної фрази або закриття застосунку.</string>
+    <string name="settings_passphrase_cache_subtitle">Зберігати парольні фрази, введені для підключених застосунків, у пам’яті протягом вибраного часу. Ніколи не записуються на диск; очищуються після введення неправильної парольної фрази, закриття застосунку або перезавантаження телефону.</string>
     <string name="settings_passphrase_cache_countdown_format">Парольну фразу запам’ятовано. Очиститься через %1$s</string>
     <string name="settings_passphrase_cache_none_held">Сам PGPony нічого не запам’ятав. Парольні фрази, введені для поштових та інших під’єднаних застосунків, зберігаються окремо, і «Очистити зараз» стирає й їх.</string>
-    <string name="settings_passphrase_cache_held_until_cleared">Парольну фразу запам’ятовано, доки ви її не очистите.</string>
+    <string name="settings_passphrase_cache_held_until_cleared">Парольну фразу запам’ятовано, доки ви її не очистите або телефон не перезавантажиться.</string>
     <!-- 4.0.0 Phase 9b: settings parity (clear inputs, pubkey comment, licenses) -->
     <string name="settings_clear_inputs_title">Очищати введене після шифрування</string>
     <string name="settings_clear_inputs_subtitle">Стирати повідомлення, файли й паролі, коли ви закриваєте результат шифрування</string>
@@ -2002,7 +2017,7 @@
         <item quantity="many">PGPony запам’ятає її на %1$d годин лише на цьому пристрої.</item>
         <item quantity="other">PGPony запам’ятає її на %1$d години лише на цьому пристрої.</item>
     </plurals>
-    <string name="provider_passphrase_keep_until_cleared">PGPony запам’ятає її лише на цьому пристрої, доки ви не очистите її в налаштуваннях.</string>
+    <string name="provider_passphrase_keep_until_cleared">PGPony зберігатиме її в пам’яті цього пристрою, доки ви не очистите її в налаштуваннях або телефон не перезавантажиться.</string>
     <string name="provider_passphrase_keep_until_locked">PGPony запам’ятає її лише на цьому пристрої, до блокування телефона.</string>
     <string name="provider_passphrase_wrong">Неправильна парольна фраза. Спробуйте ще раз.</string>
     <string name="provider_passphrase_hint">Парольна фраза</string>

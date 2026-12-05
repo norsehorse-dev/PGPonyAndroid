@@ -3191,7 +3191,8 @@ class EncryptDecryptViewModel(private val repo: KeyRepository) : ViewModel() {
                 }
                 val secret = withContext(Dispatchers.IO) { orderedKeys.mapNotNull { secretRingForDecrypt(it) } }
                 val compositeRaw = withContext(Dispatchers.IO) {
-                    orderedKeys.filter { it.algorithm.isCompositeSign }
+                    // 4.8.5 (#134): a v4 key's ML-KEM-768 subkey opens from the raw key too.
+                    orderedKeys.filter { it.algorithm.decryptsWithRawKey }
                         .mapNotNull { repo.loadCompositePrivateRing(it.fingerprint) }
                 }
                 val verify = withContext(Dispatchers.IO) {
@@ -4319,7 +4320,8 @@ class EncryptDecryptViewModel(private val repo: KeyRepository) : ViewModel() {
                 // #26 (RC4): composite-primary keys are not BC rings; pass their
                 // raw bytes so the ML-KEM subkey can open composite mail.
                 val compositeRings = withContext(Dispatchers.IO) {
-                    orderedKeys.filter { it.algorithm.isCompositeSign }
+                    // 4.8.5 (#134): a v4 key's ML-KEM-768 subkey opens from the raw key too.
+                    orderedKeys.filter { it.algorithm.decryptsWithRawKey }
                         .mapNotNull { repo.loadCompositePrivateRing(it.fingerprint) }
                 }
                 val verifyRings = withContext(Dispatchers.IO) {
@@ -5326,7 +5328,8 @@ class EncryptDecryptViewModel(private val repo: KeyRepository) : ViewModel() {
                 // the streaming path must pass them too so a file encrypted to
                 // an imported composite key opens, matching the in-memory path.
                 val compositeRings = withContext(Dispatchers.IO) {
-                    orderedKeys.filter { it.algorithm.isCompositeSign }
+                    // 4.8.5 (#134): a v4 key's ML-KEM-768 subkey opens from the raw key too.
+                    orderedKeys.filter { it.algorithm.decryptsWithRawKey }
                         .mapNotNull { repo.loadCompositePrivateRing(it.fingerprint) }
                 }
                 val verifyRings = withContext(Dispatchers.IO) {
@@ -5635,7 +5638,8 @@ class EncryptDecryptViewModel(private val repo: KeyRepository) : ViewModel() {
                 // #26 (RC4): composite-primary keys are not BC rings; pass their
                 // raw bytes so the ML-KEM subkey can open composite mail.
                 val compositeRings = withContext(Dispatchers.IO) {
-                    orderedKeys.filter { it.algorithm.isCompositeSign }
+                    // 4.8.5 (#134): a v4 key's ML-KEM-768 subkey opens from the raw key too.
+                    orderedKeys.filter { it.algorithm.decryptsWithRawKey }
                         .mapNotNull { repo.loadCompositePrivateRing(it.fingerprint) }
                 }
                 val verifyRings = withContext(Dispatchers.IO) {

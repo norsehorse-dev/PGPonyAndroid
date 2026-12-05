@@ -1412,6 +1412,19 @@ Vous pouvez aussi verrouiller l\'application derrière votre empreinte digitale 
     <string name="card_scan_found_title">Carte détectée</string>
     <string name="card_scan_import_button">Importer dans le trousseau</string>
     <string name="card_scan_imported">Clé matérielle importée</string>
+    <string name="card_lookup_title">Rechercher la clé publique de cette carte ?</string>
+    <string name="card_lookup_url_body">Aucune clé de votre trousseau ne contient les clés de cette carte. La carte indique une source préférée pour sa clé publique :</string>
+    <string name="card_lookup_url_or_servers">PGPony peut la récupérer à cet endroit, ou la rechercher sur les serveurs de clés définis dans Réglages.</string>
+    <string name="card_lookup_servers_body">Aucune clé de votre trousseau ne contient les clés de cette carte. Rechercher sa clé publique sur les serveurs de clés définis dans Réglages ? Ils reçoivent les empreintes des clés de la carte.</string>
+    <string name="card_lookup_use_url">Utiliser cette URL</string>
+    <string name="card_lookup_use_servers">Utiliser les serveurs de clés</string>
+    <string name="card_lookup_look_up">Rechercher</string>
+    <string name="card_lookup_skip">Plus tard</string>
+    <string name="card_lookup_found">Clé publique trouvée et associée à la carte</string>
+    <string name="card_lookup_not_found">Aucune clé publique trouvée. La carte a été ajoutée sans clé publique.</string>
+    <string name="card_lookup_mismatch">La clé trouvée ne contient pas les clés de cette carte. La carte a été ajoutée sans clé publique.</string>
+    <string name="card_lookup_failed">Impossible de joindre la source. La carte a été ajoutée sans clé publique.</string>
+    <string name="card_lookup_no_servers">Aucun serveur de clés n\'a l\'option « Recherche » activée dans Réglages. La carte a été ajoutée sans clé publique.</string>
     <string name="card_scan_importing">Importation…</string>
     <string name="card_scan_label_admin_tries">Essais de PIN admin restants</string>
     <string name="card_scan_label_aid">AID</string>
@@ -1650,7 +1663,7 @@ Vous pouvez aussi verrouiller l\'application derrière votre empreinte digitale 
         <item quantity="one">PGPony la mémorise %1$d heure, uniquement sur cet appareil.</item>
         <item quantity="other">PGPony la mémorise %1$d heures, uniquement sur cet appareil.</item>
     </plurals>
-    <string name="provider_passphrase_keep_until_cleared">PGPony la mémorise uniquement sur cet appareil, jusqu’à ce que vous l’effaciez dans les Réglages.</string>
+    <string name="provider_passphrase_keep_until_cleared">PGPony la garde en mémoire sur cet appareil, jusqu’à ce que vous l’effaciez dans les Réglages ou que le téléphone redémarre.</string>
     <string name="provider_passphrase_keep_until_locked">PGPony la mémorise uniquement sur cet appareil, jusqu’au verrouillage du téléphone.</string>
     <string name="provider_passphrase_unlock">Déverrouiller</string>
     <string name="provider_passphrase_wrong">Phrase secrète incorrecte — réessayez.</string>
@@ -1699,7 +1712,7 @@ Vous pouvez aussi verrouiller l\'application derrière votre empreinte digitale 
     <string name="settings_backup_title">Sauvegarde et restauration</string>
     <string name="settings_biometric_sign_subtitle">Confirmez avec votre empreinte avant de signer avec une clé logicielle. Les clés matérielles restent en PIN + présentation.</string>
     <string name="settings_biometric_sign_title">Exiger l\'empreinte pour signer</string>
-    <string name="settings_card_pin_cache_held_until_cleared">PIN mémorisé jusqu\'à ce que vous l\'effaciez.</string>
+    <string name="settings_card_pin_cache_held_until_cleared">PIN mémorisé jusqu\'à ce que vous l\'effaciez ou que le téléphone redémarre.</string>
     <string name="settings_card_pin_cache_until_cleared">Jusqu\'à effacement</string>
     <string name="settings_session_until_locked">Jusqu\'au verrouillage du téléphone</string>
     <string name="settings_clear_inputs_subtitle">Efface le message, les fichiers et les mots de passe à la fermeture d\'un résultat de chiffrement</string>
@@ -1920,9 +1933,9 @@ Vous pouvez aussi verrouiller l\'application derrière votre empreinte digitale 
     <string name="settings_more_relaypony_subtitle">Transfert de fichiers chiffré, de téléphone à téléphone</string>
     <string name="settings_more_vaultpony_subtitle">Coffres chiffrés compatibles VeraCrypt, entièrement sur votre appareil</string>
     <string name="settings_passphrase_cache_countdown_format">Phrase secrète mémorisée – effacement dans %1$s</string>
-    <string name="settings_passphrase_cache_held_until_cleared">Phrase secrète mémorisée jusqu\'à ce que vous l\'effaciez.</string>
+    <string name="settings_passphrase_cache_held_until_cleared">Phrase secrète mémorisée jusqu\'à ce que vous l\'effaciez ou que le téléphone redémarre.</string>
     <string name="settings_passphrase_cache_none_held">PGPony n’en mémorise aucune lui-même. Les phrases secrètes saisies pour les apps de messagerie et les autres apps connectées sont gardées à part, et Effacer maintenant les oublie aussi.</string>
-    <string name="settings_passphrase_cache_subtitle">Conserve en mémoire, pendant la durée choisie, les phrases secrètes saisies pour les applis connectées. Jamais écrites sur le disque ; effacées en cas de phrase incorrecte ou à la fermeture de l\'appli.</string>
+    <string name="settings_passphrase_cache_subtitle">Conserve en mémoire, pendant la durée choisie, les phrases secrètes saisies pour les applis connectées. Jamais écrites sur le disque ; effacées en cas de phrase incorrecte, à la fermeture de l\'appli ou au redémarrage du téléphone.</string>
     <string name="settings_passphrase_cache_title">Mémoriser les phrases secrètes</string>
     <string name="sign_file_save_button">Enregistrer dans les fichiers</string>
     <string name="sign_verify_error_file_unreadable">Impossible de lire le fichier sélectionné. Sélectionnez-le à nouveau.</string>
@@ -1964,6 +1977,8 @@ Vous pouvez aussi verrouiller l\'application derrière votre empreinte digitale 
     <string name="key_detail_detail_storage_card">Carte de sécurité matérielle</string>
     <string name="export_private_gpg_compat_label">Format compatible GnuPG</string>
     <string name="export_private_gpg_compat_caption">Exporte la clé composite au format attendu par GnuPG (GPG4WIN), afin de pouvoir l\'importer là-bas. Laissez désactivé pour les autres applications.</string>
+    <string name="export_private_subkeys_only_label">Sous-clés uniquement</string>
+    <string name="export_private_subkeys_only_caption">Omet le secret de la clé principale, comme le fait gpg --export-secret-subkeys. La copie ne fonctionne qu\'au moyen de ses sous-clés : elle ne peut ni certifier des clés ni modifier la clé, et ne signe que si elle possède une sous-clé de signature.</string>
     <string name="keyring_more_cd">Plus</string>
     <string name="settings_more_scrubpony_subtitle">Supprime les métadonnées identifiantes des images. Aucun pixel n\'est déplacé.</string>
     <string name="settings_more_tappony_subtitle">Approchez une étiquette NFC pour envoyer son identifiant et son contenu à votre propre serveur. Sans compte, sans cloud.</string>

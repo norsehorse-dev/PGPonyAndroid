@@ -139,6 +139,17 @@ enum class KeyAlgorithm(
     val isCompositeSign: Boolean
         get() = this == MLDSA65_ED25519_V6 || this == MLDSA87_ED448_V6
 
+    /**
+     * 4.8.5 (#134): keys whose ML-KEM subkey only the raw key can open, so a
+     * decrypt must hand the raw key over (KeyRepository.loadCompositePrivateRing).
+     * The ML-DSA keys, and a v4 key with an ML-KEM-768 subkey: Bouncy Castle
+     * loads that key without the subkey. The in-app decrypts took only the
+     * ML-DSA keys, so a message to the v4 key's ML-KEM-768 subkey alone failed
+     * with "no held composite secret key".
+     */
+    val decryptsWithRawKey: Boolean
+        get() = isCompositeSign || this == MLKEM768_X25519_V4
+
     companion object {
         /** Algorithms that can be selected in the key generation UI. */
         // 4.4.0 RC3: keygen picker groups. Organized by security tier, with a

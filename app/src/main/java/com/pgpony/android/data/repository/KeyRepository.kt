@@ -720,13 +720,21 @@ class KeyRepository(
         if (stored != null && merged.contentEquals(stored)) return false
         store.storePublicKey(fp, merged)
         val nowStored = store.loadPublicKey(fp) ?: merged
+        // 4.8.5 (item 5): the expiry follows the merged certificate's newest
+        // valid self-signature. It was read only on the first import, so an
+        // expiry changed elsewhere (sq key expire, say) and imported again,
+        // removed or moved, kept showing the old date. A certificate this app
+        // cannot verify keeps the stored date.
+        val report = runCatching { com.pgpony.android.crypto.CertificateBindings.analyze(nowStored) }
+            .getOrNull()?.takeIf { it.supported }
         dao.update(
             existing.copy(
                 armoredPublicKey = CompositeSigPacket.armor(
                     "-----BEGIN PGP PUBLIC KEY BLOCK-----",
                     "-----END PGP PUBLIC KEY BLOCK-----",
                     nowStored
-                )
+                ),
+                expiresAt = if (report != null) report.primaryExpiresAtMs else existing.expiresAt
             )
         )
         return true
@@ -1081,7 +1089,7 @@ class KeyRepository(
         upgrade: SecretUpgrade
     ): ImportOutcome {
         val binnedIds = dao.getDeletedKeys().mapTo(HashSet()) { it.id }
-        val outcome = importArmoredKeyDetailedInner(armoredText, upgrade).let {
+        val outcome = importArmoredKeyDetailedInner(armoredText, upgrade, userImport = !fromAutocrypt).let {
             if (it.entity.id in binnedIds && it.entity.deletedAt == null) it.copy(restoredFromBin = true) else it
         }
         val e = outcome.entity
@@ -1095,7 +1103,13 @@ class KeyRepository(
         return outcome.copy(entity = marked)
     }
 
-    private suspend fun importArmoredKeyDetailedInner(armoredText: String, upgrade: SecretUpgrade): ImportOutcome {
+    /** 4.8.5: [userImport] is false for an Autocrypt header, which the user
+     *  did not choose to import; it adds no subkeys to the user's own key. */
+    private suspend fun importArmoredKeyDetailedInner(
+        armoredText: String,
+        upgrade: SecretUpgrade,
+        userImport: Boolean = true
+    ): ImportOutcome {
         compositeFromArmored(armoredText)?.let { (bytes, info) ->
             return importCompositeKey(bytes, info, armoredText, upgrade)
         }
@@ -1204,14 +1218,20 @@ class KeyRepository(
             val resolution = detailed.resolution
             // 4.7.0 (item 40, #82): your own secret export with subkeys added
             // in gpg since adds those subkeys (public part into the
-            // certificate here, secret or stub by the graft below). A
-            // public-only re-import adds none (item 24).
-            val withSubkeys: Pair<PGPKeyEntity, Int> =
-                if (existing.isKeyPair && !existing.isCardBacked && importResult.secretKeyRing != null &&
-                    importResult.publicKeyRing != null
-                ) {
-                    addBoundSubkeysFromSecretImport(detailed.entity, importResult.publicKeyRing, importResult.secretKeyRing, upgrade)
-                } else Pair(detailed.entity, 0)
+            // certificate here, secret or stub by the graft below).
+            // 4.8.5: so does your own public export, imported by you (a
+            // subkey moved to a security key is usually shared as the public
+            // key alone, and never reached the phone). A refresh or an
+            // Autocrypt header still adds none (item 24).
+            val withSubkeys: Pair<PGPKeyEntity, Int> = when {
+                existing.isKeyPair && !existing.isCardBacked && importResult.secretKeyRing != null &&
+                    importResult.publicKeyRing != null ->
+                    addBoundSubkeysFromImport(detailed.entity, importResult.publicKeyRing, importResult.secretKeyRing, upgrade)
+                existing.isKeyPair && userImport && importResult.secretKeyRing == null &&
+                    importResult.publicKeyRing != null ->
+                    addBoundSubkeysFromImport(detailed.entity, importResult.publicKeyRing, null, upgrade)
+                else -> Pair(detailed.entity, 0)
+            }
             val resolved = withSubkeys.first
             val subkeysAdded = withSubkeys.second
             // 4.7.0 (item 22): your own key pair re-imported with a subkey
@@ -2079,6 +2099,39 @@ class KeyRepository(
     }
 
     /**
+     * 4.8.5 (item 3): can this key pair be exported with only its subkeys'
+     * secrets? See SubkeysOnlyExport for which keys can.
+     */
+    fun canExportSubkeysOnly(fingerprint: String): Boolean {
+        val raw = store.loadPrivateKey(fingerprint) ?: return false
+        val binary = runCatching {
+            if (raw.isNotEmpty() && raw[0] == '-'.code.toByte()) CompositeSigPacket.dearmor(String(raw, Charsets.UTF_8)) else raw
+        }.getOrNull() ?: return false
+        return com.pgpony.android.crypto.SubkeysOnlyExport.canExport(binary)
+    }
+
+    /**
+     * 4.8.5 (item 3): the private key export with the primary key's secret
+     * left out, as `gpg --export-secret-subkeys` writes it. The export is made
+     * as usual first (export passphrase, gpg format), then the primary's
+     * secret is replaced by a GNU stub. Null when the key cannot be exported
+     * this way.
+     */
+    fun exportArmoredSubkeysOnly(fingerprint: String, exportPassphrase: String?, gpgCompat: Boolean): String? {
+        val armored = (
+            if (gpgCompat) exportArmoredPrivateKeyGpgCompat(fingerprint, exportPassphrase)
+            else exportArmoredPrivateKey(fingerprint, exportPassphrase)
+        ) ?: return null
+        val binary = runCatching { CompositeSigPacket.dearmor(armored) }.getOrNull() ?: return null
+        val stubbed = com.pgpony.android.crypto.SubkeysOnlyExport.stubPrimary(binary) ?: return null
+        return CompositeSigPacket.armor(
+            "-----BEGIN PGP PRIVATE KEY BLOCK-----",
+            "-----END PGP PRIVATE KEY BLOCK-----",
+            stubbed
+        )
+    }
+
+    /**
      * 4.7.0 (item 22): graft the secret subkeys of [incoming] that the stored
      * secret ring of [fingerprint] lacks, or holds only as a stub. Only a
      * subkey the stored certificate (already merged and sanitized by the
@@ -2165,11 +2218,14 @@ class KeyRepository(
      * a passphrase passes on its structure, as there). Not proven, or nothing
      * new: unchanged. Returns the row (its cached armor updated) and how many
      * subkeys were added; their secrets are grafted afterwards.
+     * 4.8.5: [incomingSecret] null is the user's own public export, imported
+     * by the user: the bound subkeys come in with no secret to prove, and
+     * their secrets stay wherever they are (a security key, another device).
      */
-    private suspend fun addBoundSubkeysFromSecretImport(
+    private suspend fun addBoundSubkeysFromImport(
         entity: PGPKeyEntity,
         incomingPublic: PGPPublicKeyRing,
-        incomingSecret: PGPSecretKeyRing,
+        incomingSecret: PGPSecretKeyRing?,
         upgrade: SecretUpgrade
     ): Pair<PGPKeyEntity, Int> {
         val none: Pair<PGPKeyEntity, Int> = Pair(entity, 0)
@@ -2183,12 +2239,14 @@ class KeyRepository(
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
                 runCatching {
                     com.pgpony.android.crypto.SubkeyAdmission.newBoundSubkeys(
-                        storedPublic, incomingBytes, incomingHasSecret = true
+                        storedPublic, incomingBytes, ownImport = true
                     )
                 }.getOrDefault(emptyList())
             }
         if (candidates.isEmpty()) return none
-        if (!secretProvenForReimport(entity, incomingSecret.encoded, storedPublic, upgrade)) return none
+        if (incomingSecret != null &&
+            !secretProvenForReimport(entity, incomingSecret.encoded, storedPublic, upgrade)
+        ) return none
         val merged = com.pgpony.android.crypto.SubkeyAdmission.withSubkeys(
             storedPublic, incomingBytes, candidates.map { it.fingerprintHex.uppercase() }.toSet()
         )

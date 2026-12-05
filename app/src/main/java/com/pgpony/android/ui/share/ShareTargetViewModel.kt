@@ -1201,7 +1201,8 @@ class ShareTargetViewModel(
             if (ring != null && rings.none { it.publicKey.fingerprint contentEquals ring.publicKey.fingerprint }) {
                 rings.add(ring)
             }
-            if (entity.algorithm.isCompositeSign) {
+            // 4.8.5 (#134): a v4 key's ML-KEM-768 subkey opens from the raw key too.
+            if (entity.algorithm.decryptsWithRawKey) {
                 repository.loadCompositePrivateRing(entity.fingerprint)?.let { composite.add(it) }
             }
         }

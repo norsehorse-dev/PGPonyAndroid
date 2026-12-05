@@ -357,14 +357,22 @@ object CertificateBindings {
          */
         fun mayDecryptWith(fpHex: String): Boolean {
             if (!supported) return true
+            // 4.8.5 (#136): a key that any of its verified self-signatures marked
+            // for encryption keeps decrypting after a newer one drops the flag,
+            // as it does once revoked or expired: mail sent to it stays
+            // readable. A key no self-signature ever marked for encryption is
+            // still refused, so a signing key never answers as a decryption key.
             if (isPrimary(fpHex)) {
-                val newest = (directKeySigs + primaryUserIds().flatMap { it.certifications }).maxByOrNull { it.createdMs }
-                return flagsAllowEncryption(newest?.keyFlags)
+                val sigs = directKeySigs + primaryUserIds().flatMap { it.certifications }
+                if (sigs.isEmpty()) return flagsAllowEncryption(null)
+                return sigs.any { flagsAllowEncryption(it.keyFlags) }
             }
             val s = subkeyByFingerprint(fpHex) ?: return true
+            if (!s.bound) return false
             // 4.8.0 (#108): an ADSK (0x0400) is a decryption key too, even
             // when its first flags octet names only authentication (0x20 0x04).
-            return s.bound && (flagsAllowEncryption(s.keyFlags) || s.adsk)
+            if (s.adsk || flagsAllowEncryption(s.keyFlags)) return true
+            return s.bindings.any { it.adsk || flagsAllowEncryption(it.keyFlags) }
         }
 
         /** A key that may speak for the primary as a signer: the primary, or a

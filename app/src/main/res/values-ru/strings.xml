@@ -1568,6 +1568,19 @@
     <string name="card_scan_import_button">Импортировать в связку ключей</string>
     <string name="card_scan_importing">Импорт…</string>
     <string name="card_scan_imported">Аппаратный ключ импортирован</string>
+    <string name="card_lookup_title">Найти открытый ключ этой карты?</string>
+    <string name="card_lookup_url_body">Ни один ключ в вашей связке ключей не содержит ключи этой карты. На карте указан предпочтительный источник её открытого ключа:</string>
+    <string name="card_lookup_url_or_servers">PGPony может загрузить его оттуда или найти на серверах ключей, заданных в Настройках.</string>
+    <string name="card_lookup_servers_body">Ни один ключ в вашей связке ключей не содержит ключи этой карты. Найти её открытый ключ на серверах ключей, заданных в Настройках? Им будут отправлены отпечатки ключей карты.</string>
+    <string name="card_lookup_use_url">Использовать этот URL</string>
+    <string name="card_lookup_use_servers">Использовать серверы ключей</string>
+    <string name="card_lookup_look_up">Найти</string>
+    <string name="card_lookup_skip">Не сейчас</string>
+    <string name="card_lookup_found">Открытый ключ найден и привязан к карте</string>
+    <string name="card_lookup_not_found">Открытый ключ не найден. Карта добавлена без него.</string>
+    <string name="card_lookup_mismatch">Найденный ключ не содержит ключи этой карты. Карта добавлена без открытого ключа.</string>
+    <string name="card_lookup_failed">Не удалось связаться с источником. Карта добавлена без открытого ключа.</string>
+    <string name="card_lookup_no_servers">Ни на одном сервере ключей не включён «Поиск» в Настройках. Карта добавлена без открытого ключа.</string>
     <string name="card_scan_scan_again">Сканировать снова</string>
     <string name="card_scan_back">Назад</string>
 
@@ -1824,14 +1837,14 @@
     <!-- 4.0.0 Phase 9 (G9) — "Until I clear it" PIN cache mode -->
     <string name="settings_card_pin_cache_until_cleared">Пока я не очищу</string>
     <string name="settings_session_until_locked">До блокировки телефона</string>
-    <string name="settings_card_pin_cache_held_until_cleared">PIN запомнен до тех пор, пока вы его не очистите.</string>
+    <string name="settings_card_pin_cache_held_until_cleared">PIN запомнен до тех пор, пока вы его не очистите или телефон не перезагрузится.</string>
     <!-- RC3 §J (#15): provider passphrase-cache duration picker. Duration chips,
          "Remember for", and "Clear now" reuse the card-PIN strings above. -->
     <string name="settings_passphrase_cache_title">Запоминать парольные фразы ключей</string>
-    <string name="settings_passphrase_cache_subtitle">Хранить введённые для подключённых приложений парольные фразы в памяти в течение выбранного времени. Никогда не сохраняются на диск; очищаются при неверной парольной фразе или закрытии приложения.</string>
+    <string name="settings_passphrase_cache_subtitle">Хранить введённые для подключённых приложений парольные фразы в памяти в течение выбранного времени. Никогда не сохраняются на диск; очищаются при неверной парольной фразе, закрытии приложения или перезагрузке телефона.</string>
     <string name="settings_passphrase_cache_countdown_format">Парольная фраза запомнена — очистится через %1$s</string>
     <string name="settings_passphrase_cache_none_held">Сам PGPony ничего не запомнил. Парольные фразы, введённые для почтовых и других подключённых приложений, хранятся отдельно, и «Очистить сейчас» стирает и их.</string>
-    <string name="settings_passphrase_cache_held_until_cleared">Парольная фраза запомнена до тех пор, пока вы её не очистите.</string>
+    <string name="settings_passphrase_cache_held_until_cleared">Парольная фраза запомнена до тех пор, пока вы её не очистите или телефон не перезагрузится.</string>
     <!-- 4.0.0 Phase 9b: settings parity (clear inputs, pubkey comment, licenses) -->
     <string name="settings_clear_inputs_title">Очищать ввод после шифрования</string>
     <string name="settings_clear_inputs_subtitle">Стирать сообщение, файлы и пароли при закрытии результата шифрования</string>
@@ -1901,7 +1914,7 @@
         <item quantity="many">PGPony запомнит её на %1$d часов только на этом устройстве.</item>
         <item quantity="other">PGPony запомнит её на %1$d часа только на этом устройстве.</item>
     </plurals>
-    <string name="provider_passphrase_keep_until_cleared">PGPony запомнит её только на этом устройстве, пока вы не очистите её в настройках.</string>
+    <string name="provider_passphrase_keep_until_cleared">PGPony будет хранить её в памяти этого устройства, пока вы не очистите её в настройках или телефон не перезагрузится.</string>
     <string name="provider_passphrase_keep_until_locked">PGPony запомнит её только на этом устройстве, до блокировки телефона.</string>
     <string name="provider_passphrase_wrong">Неверная парольная фраза — попробуйте снова.</string>
     <string name="provider_passphrase_hint">Парольная фраза</string>
@@ -2044,6 +2057,8 @@
     <string name="key_detail_detail_storage_card">Аппаратная карта безопасности</string>
     <string name="export_private_gpg_compat_label">Формат, совместимый с GnuPG</string>
     <string name="export_private_gpg_compat_caption">Выводит составной ключ в том виде, который ожидает GnuPG (GPG4WIN), чтобы его можно было импортировать там. Для других приложений оставьте выключенным.</string>
+    <string name="export_private_subkeys_only_label">Только подключи</string>
+    <string name="export_private_subkeys_only_caption">Не включает закрытый основной ключ, как это делает gpg --export-secret-subkeys. Копия работает только через свои подключи: она не может сертифицировать ключи или изменять ключ, а подписывает, только если у неё есть подключ для подписи.</string>
     <string name="keyring_more_cd">Ещё</string>
     <string name="settings_key_default_choose">Выбрать ключ по умолчанию</string>
     <string name="kd_avatar_hint_encrypt">Совет: нажмите на аватар, чтобы зашифровать для этого ключа</string>

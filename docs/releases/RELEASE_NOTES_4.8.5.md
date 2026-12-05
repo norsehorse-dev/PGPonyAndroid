@@ -1,0 +1,57 @@
+# PGPony 4.8.5
+
+A patch release with fixes for decryption, mail apps and key imports, a security key fix contributed in #131, and
+two features brought forward from 4.9.0. 4.8.5 carries versionCode 485 and installs in place over 4.8.4. 4.8.5 RC1
+came before it, as a GitHub pre-release.
+
+## Decrypt
+
+A message encrypted only to a v4 key's ML-KEM-768 subkey decrypts in the Decrypt tab, as a file and when shared
+into PGPony (#134). PGPony said it held no key that could open it. That subkey opens only from the key as PGPony
+stores it, and the Decrypt tab handed the stored key over for ML-DSA keys only. Mail apps were not affected, since
+4.8.4 fixed the same path there.
+
+A key whose encryption flag was removed still decrypts what was sent to it (#136). PGPony read only the newest
+self-signature, so an RSA subkey replaced by an ML-KEM-768 subkey for new mail stopped opening the old mail, though
+revoking or expiring it never did. A key that was never marked for encryption still can't decrypt.
+
+## Mail apps
+
+With "Ask which key to sign with" on, choosing the key now sends the message (#133). The choice reached PGPony only
+through the request the mail app sends next, and a mail app that sent a fresh request lost it, so PGPony asked again,
+every time. PGPony now also keeps the choice for that app's next request for two minutes.
+
+A passphrase or security key PIN kept "until I clear it" is held in memory, so restarting the phone clears it too.
+The dialog and Settings now say so (#135).
+
+Tapping the sender of a message signed by a key PGPony doesn't have now looks that key up, in K-9 Mail and
+Thunderbird. PGPony searches the key servers for the signature's key ID, then WKD and the key servers for the
+sender's address when the mail app gives it, shows what it found and imports it when you confirm. The mail app then
+checks the signature again. The tap did nothing before, because PGPony gave the mail app nothing to open. Offline
+mode and the proxy settings apply as for every other lookup.
+
+## Keys
+
+Subkeys only. Export Private Key has a switch that leaves the primary key's secret out of the file and keeps the
+subkeys' secrets, as gpg --export-secret-subkeys does. gpg imports the file as sec#, and PGPony as a key pair with an
+offline primary. The switch works together with the export passphrase and the GnuPG format, for v4 and v6 keys and
+v4 keys with an ML-KEM-768 subkey. ML-DSA keys don't offer it yet, and neither does a key whose primary is already
+offline or on a security key. The file is saved with `_private_subkeys` in its name.
+
+An expiry changed outside PGPony shows once the key is imported again. An ML-DSA key kept the expiry it had when it
+was first imported, and a public key whose owner removed the expiry kept the old date, so a key given
+`sq key expire --expiration never` still showed its 3 years. PGPony now takes the expiry from the key's newest
+self-signature. A stale copy from a key server still can't remove an expiry the key has.
+
+Importing your own public key adds the subkeys it has that PGPony doesn't. Only a secret export added them before, so
+a subkey made in gpg, or moved to a security key and shared as the public key alone, never reached the phone. Each
+new subkey still needs a binding your primary key made. A key server refresh and an Autocrypt header still add no
+subkeys to your own key.
+
+## Security keys
+
+A security key with an offline primary and only its subkeys on the card pairs onto the one keyring entry of its key
+(#131). It made a second entry named after the signing subkey, and deleting it and pairing again kept both. Scanning
+a card that no key in the keyring matches now offers to look up its public key, from the URL stored on the card or
+from the key servers that have Lookup turned on in Settings. Nothing is looked up until you choose, and nothing at all
+in offline mode. A key that is found is used only when it holds every key on the card.

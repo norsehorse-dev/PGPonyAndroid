@@ -983,6 +983,8 @@
     <string name="export_passphrase_label">用口令保护此导出（可选）</string>
     <string name="export_private_gpg_compat_label">GnuPG 兼容格式</string>
     <string name="export_private_gpg_compat_caption">按 GnuPG（GPG4WIN）所需的方式输出复合密钥，以便能在其中导入。用于其他应用时请保持关闭。</string>
+    <string name="export_private_subkeys_only_label">仅子钥</string>
+    <string name="export_private_subkeys_only_caption">不包含主钥的私钥，与 gpg --export-secret-subkeys 的做法相同。此副本只能通过其子钥工作：它无法认证密钥或更改密钥，并且只有在包含签名子钥时才能签名。</string>
     <string name="export_passphrase_backup_label">用口令保护备份（可选；如果密钥已有口令，则忽略此项）</string>
     <string name="export_passphrase_confirm_label">确认导出口令</string>
     <string name="export_passphrase_mismatch">两次口令不一致。</string>
@@ -1653,6 +1655,19 @@
     <string name="card_scan_import_button">导入到密钥环</string>
     <string name="card_scan_importing">正在导入…</string>
     <string name="card_scan_imported">硬件密钥已导入</string>
+    <string name="card_lookup_title">查找此卡的公钥？</string>
+    <string name="card_lookup_url_body">你的密钥环中没有任何密钥包含此卡上的密钥。此卡指定了其公钥的首选来源：</string>
+    <string name="card_lookup_url_or_servers">PGPony 可以从该处获取，也可以在设置中配置的密钥服务器上查找。</string>
+    <string name="card_lookup_servers_body">你的密钥环中没有任何密钥包含此卡上的密钥。要在设置中配置的密钥服务器上查找其公钥吗？这些服务器会收到此卡上密钥的指纹。</string>
+    <string name="card_lookup_use_url">使用此 URL</string>
+    <string name="card_lookup_use_servers">使用密钥服务器</string>
+    <string name="card_lookup_look_up">查找</string>
+    <string name="card_lookup_skip">暂不</string>
+    <string name="card_lookup_found">已找到公钥并关联到此卡</string>
+    <string name="card_lookup_not_found">未找到公钥。已添加此卡，但未附带公钥。</string>
+    <string name="card_lookup_mismatch">找到的密钥不包含此卡上的密钥。已添加此卡，但未附带公钥。</string>
+    <string name="card_lookup_failed">无法连接到该来源。已添加此卡，但未附带公钥。</string>
+    <string name="card_lookup_no_servers">设置中没有任何密钥服务器开启了“查找”。已添加此卡，但未附带公钥。</string>
     <string name="card_scan_scan_again">重新扫描</string>
     <string name="card_scan_back">返回</string>
 
@@ -1906,14 +1921,14 @@
     <!-- 4.0.0 Phase 9 (G9): "Until I clear it" PIN cache mode -->
     <string name="settings_card_pin_cache_until_cleared">直到我手动清除</string>
     <string name="settings_session_until_locked">直到手机锁定</string>
-    <string name="settings_card_pin_cache_held_until_cleared">PIN 已记住，直到你手动清除。</string>
+    <string name="settings_card_pin_cache_held_until_cleared">PIN 已记住，直到你手动清除或手机重启。</string>
     <!-- RC3 §J (#15): provider passphrase-cache duration picker. Duration chips,
          "Remember for", and "Clear now" reuse the card-PIN strings above. -->
     <string name="settings_passphrase_cache_title">记住密钥口令</string>
-    <string name="settings_passphrase_cache_subtitle">在所选时长内将为已连接应用输入的口令保留在内存中。绝不写入磁盘；输错口令或关闭应用时会被清除。</string>
+    <string name="settings_passphrase_cache_subtitle">在所选时长内将为已连接应用输入的口令保留在内存中。绝不写入磁盘；输错口令、关闭应用或重启手机时会被清除。</string>
     <string name="settings_passphrase_cache_countdown_format">口令已记住。将在 %1$s 后清除</string>
     <string name="settings_passphrase_cache_none_held">PGPony 本身没有记住任何口令。为邮件及其他已连接应用输入的口令单独保存，“立即清除”也会清除它们。</string>
-    <string name="settings_passphrase_cache_held_until_cleared">口令已记住，直到你手动清除。</string>
+    <string name="settings_passphrase_cache_held_until_cleared">口令已记住，直到你手动清除或手机重启。</string>
     <!-- 4.0.0 Phase 9b: settings parity (clear inputs, pubkey comment, licenses) -->
     <string name="settings_clear_inputs_title">加密后清除输入</string>
     <string name="settings_clear_inputs_subtitle">关闭加密结果时清除消息、文件和密码</string>
@@ -1984,7 +1999,7 @@
     <plurals name="provider_passphrase_keep_hours">
         <item quantity="other">PGPony 会记住它 %1$d 小时，且仅限此设备。</item>
     </plurals>
-    <string name="provider_passphrase_keep_until_cleared">PGPony 会记住它，直到你在设置中清除，且仅限此设备。</string>
+    <string name="provider_passphrase_keep_until_cleared">PGPony 会在此设备的内存中记住它，直到你在设置中清除或手机重启。</string>
     <string name="provider_passphrase_keep_until_locked">PGPony 会记住它，直到手机锁定，且仅限此设备。</string>
     <string name="provider_passphrase_wrong">口令错误。请重试。</string>
     <string name="provider_passphrase_hint">口令</string>

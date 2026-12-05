@@ -97,9 +97,11 @@ fun ExportPrivateKeyResultSheet(
     // RC4 O5 (#16, CertainBot): the ring already has its own passphrase —
     // hide the export-passphrase fields and say so instead.
     alreadyProtected: Boolean = false,
-    onCopy: (exportPassphrase: String?, gpgCompat: Boolean) -> Unit,
-    onSaveFile: (exportPassphrase: String?, gpgCompat: Boolean) -> Unit,
-    onShare: (exportPassphrase: String?, gpgCompat: Boolean) -> Unit,
+    // 4.8.5 (item 3): the key can be exported with only its subkeys' secrets.
+    subkeysOnlyAvailable: Boolean = false,
+    onCopy: (exportPassphrase: String?, gpgCompat: Boolean, subkeysOnly: Boolean) -> Unit,
+    onSaveFile: (exportPassphrase: String?, gpgCompat: Boolean, subkeysOnly: Boolean) -> Unit,
+    onShare: (exportPassphrase: String?, gpgCompat: Boolean, subkeysOnly: Boolean) -> Unit,
     onDismiss: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -116,6 +118,8 @@ fun ExportPrivateKeyResultSheet(
         if (alreadyProtected || exportPassphrase.isBlank()) null else exportPassphrase
     // issue #2 symptom D: emit GnuPG's native composite-secret format.
     var gpgCompat by remember { mutableStateOf(false) }
+    // 4.8.5 (item 3): leave the primary key's secret out of the export.
+    var subkeysOnly by remember { mutableStateOf(false) }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState
@@ -296,9 +300,31 @@ fun ExportPrivateKeyResultSheet(
                 Switch(checked = gpgCompat, onCheckedChange = null, modifier = Modifier.minimumInteractiveComponentSize())
             }
 
+            if (subkeysOnlyAvailable) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .toggleable(value = subkeysOnly, role = Role.Switch, onValueChange = { subkeysOnly = it })
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.export_private_subkeys_only_label),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Text(
+                            text = stringResource(R.string.export_private_subkeys_only_caption),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(checked = subkeysOnly, onCheckedChange = null, modifier = Modifier.minimumInteractiveComponentSize())
+                }
+            }
+
             OutlinedButton(
                 enabled = !passphraseMismatch,
-                onClick = { onCopy(effectivePassphrase, gpgCompat) },
+                onClick = { onCopy(effectivePassphrase, gpgCompat, subkeysOnly) },
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.outlinedButtonColors(
                     contentColor = MaterialTheme.colorScheme.error
@@ -319,7 +345,7 @@ fun ExportPrivateKeyResultSheet(
             // whichever way it leaves the app.
             OutlinedButton(
                 enabled = !passphraseMismatch,
-                onClick = { onSaveFile(effectivePassphrase, gpgCompat) },
+                onClick = { onSaveFile(effectivePassphrase, gpgCompat, subkeysOnly) },
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.outlinedButtonColors(
                     contentColor = MaterialTheme.colorScheme.error
@@ -336,7 +362,7 @@ fun ExportPrivateKeyResultSheet(
 
             OutlinedButton(
                 enabled = !passphraseMismatch,
-                onClick = { onShare(effectivePassphrase, gpgCompat) },
+                onClick = { onShare(effectivePassphrase, gpgCompat, subkeysOnly) },
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.outlinedButtonColors(
                     contentColor = MaterialTheme.colorScheme.error

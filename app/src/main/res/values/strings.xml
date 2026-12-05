@@ -1005,6 +1005,8 @@
     <string name="export_passphrase_label">Protect this export with a passphrase (optional)</string>
     <string name="export_private_gpg_compat_label">GnuPG-compatible format</string>
     <string name="export_private_gpg_compat_caption">Emit the composite key the way GnuPG (GPG4WIN) expects, so it can be imported there. Leave off for other apps.</string>
+    <string name="export_private_subkeys_only_label">Subkeys only</string>
+    <string name="export_private_subkeys_only_caption">Leave out the primary key\'s secret, as gpg --export-secret-subkeys does. The copy works only through its subkeys: it cannot certify keys or change the key, and signs only if it has a signing subkey.</string>
     <string name="export_passphrase_backup_label">Protect the backup with a passphrase (optional; ignored if the key already has one)</string>
     <string name="export_passphrase_confirm_label">Confirm export passphrase</string>
     <string name="export_passphrase_mismatch">Passphrases don\'t match.</string>
@@ -1942,14 +1944,14 @@
     <!-- 4.0.0 Phase 9 (G9) — "Until I clear it" PIN cache mode -->
     <string name="settings_card_pin_cache_until_cleared">Until I clear it</string>
     <string name="settings_session_until_locked">Until the phone locks</string>
-    <string name="settings_card_pin_cache_held_until_cleared">PIN remembered until you clear it.</string>
+    <string name="settings_card_pin_cache_held_until_cleared">PIN remembered until you clear it or the phone restarts.</string>
     <!-- RC3 §J (#15): provider passphrase-cache duration picker. Duration chips,
          "Remember for", and "Clear now" reuse the card-PIN strings above. -->
     <string name="settings_passphrase_cache_title">Remember key passphrases</string>
-    <string name="settings_passphrase_cache_subtitle">Keep passphrases typed for connected apps in memory for a chosen duration. Never stored on disk; cleared by a wrong passphrase or closing the app.</string>
+    <string name="settings_passphrase_cache_subtitle">Keep passphrases typed for connected apps in memory for a chosen duration. Never stored on disk; cleared by a wrong passphrase, closing the app or restarting the phone.</string>
     <string name="settings_passphrase_cache_countdown_format">Passphrase remembered. Clears in %1$s</string>
     <string name="settings_passphrase_cache_none_held">None remembered by PGPony itself. Passphrases typed for mail and other connected apps are kept apart, and Clear now forgets those too.</string>
-    <string name="settings_passphrase_cache_held_until_cleared">Passphrase remembered until you clear it.</string>
+    <string name="settings_passphrase_cache_held_until_cleared">Passphrase remembered until you clear it or the phone restarts.</string>
     <!-- 4.0.0 Phase 9b: settings parity (clear inputs, pubkey comment, licenses) -->
     <string name="settings_clear_inputs_title">Clear inputs after encrypting</string>
     <string name="settings_clear_inputs_subtitle">Wipe the message, files, and passwords when you close an encryption result</string>
@@ -2022,7 +2024,7 @@
         <item quantity="one">PGPony remembers it for %1$d hour, on this device only.</item>
         <item quantity="other">PGPony remembers it for %1$d hours, on this device only.</item>
     </plurals>
-    <string name="provider_passphrase_keep_until_cleared">PGPony remembers it on this device only, until you clear it in Settings.</string>
+    <string name="provider_passphrase_keep_until_cleared">PGPony remembers it in memory on this device, until you clear it in Settings or the phone restarts.</string>
     <string name="provider_passphrase_keep_until_locked">PGPony remembers it on this device only, until the phone locks.</string>
     <string name="provider_passphrase_wrong">Wrong passphrase. Try again.</string>
     <string name="provider_passphrase_hint">Passphrase</string>

@@ -561,6 +561,15 @@
             android:excludeFromRecents="true"
             android:launchMode="singleTop" />
 
+        <!-- 4.8.5 (item 4): looks up an unknown signer's key for a mail app. -->
+        <activity
+            android:name=".provider.ProviderSignerLookupActivity"
+            android:process=":remote_api"
+            android:exported="false"
+            android:theme="@style/Theme.PGPony"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop" />
+
         <service
             android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
             android:enabled="false"

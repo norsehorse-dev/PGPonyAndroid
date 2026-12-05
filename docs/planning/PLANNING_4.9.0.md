@@ -98,10 +98,7 @@ because Certify goes through Bouncy Castle, which can't load an ML-DSA primary.
 
 ## 7. Exporting a key pair with only its subkeys' secrets
 
-Request (Nov 22 2026, by email): the offline-primary export gpg makes with --export-secret-subkeys. PGPony already
-imports such a file ("Key Pair (offline primary)") but can't make one. An Export option leaves the primary's secret
-out (a GNU dummy S2K stub, mode 1001, as gpg writes it) and keeps every subkey's secret. v4 and v6 keys; for ML-DSA
-keys the stub is written on the raw packets. Check that gpg and PGPony both import the result as an offline primary.
+Moved to 4.8.5 (item 3).
 
 ## 8. Adding an existing key as a subkey of another primary
 
@@ -126,16 +123,8 @@ Reported with the code references on GitHub (Nov 28 2026).
 
 ## 10. Pairing a card with an offline primary, and certificate lookup (PR #131)
 
-An outside contributor's PR: pair a security key whose primary key stays offline (only subkeys on the card), and an
-opt-in lookup of the certificate for a card that PGPony has no public key for. It merges cleanly onto 4.8.x. Its 13
-new strings exist only in English and Polish, so the other 9 locales are translated before the merge lands in a
-build. Taken after 4.8.4 ships.
+Moved to 4.8.5 (item 2).
 
 ## 11. Looking up a sender's key from a mail app
 
-Request (Oct 31 2026, by email): K-9 shows "Encrypted with an unknown key" (or an unknown signer) and tapping the
-sender should let the provider look up that key, as OpenKeychain does. PGPony's provider answers that the key is
-missing (the "Missing keys for" error in PGPonyOpenPgpService) and never offers the download step. Add the
-OpenKeychain flow: return RESULT_CODE_USER_INTERACTION_REQUIRED with a PendingIntent to a lookup screen that
-searches the configured key servers and WKD for the missing key ID or the sender address, shows what it found for
-the user to import, and returns so the mail app retries.
+Moved to 4.8.5 (item 4).

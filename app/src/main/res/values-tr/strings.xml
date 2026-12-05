@@ -986,6 +986,8 @@
     <string name="export_passphrase_label">Bu dışa aktarımı bir parola ifadesiyle koruyun (isteğe bağlı)</string>
     <string name="export_private_gpg_compat_label">GnuPG uyumlu biçim</string>
     <string name="export_private_gpg_compat_caption">Bileşik anahtarı GnuPG\'nin (GPG4WIN) beklediği biçimde üretir, böylece orada içe aktarılabilir. Diğer uygulamalar için kapalı bırakın.</string>
+    <string name="export_private_subkeys_only_label">Yalnızca alt anahtarlar</string>
+    <string name="export_private_subkeys_only_caption">gpg --export-secret-subkeys komutunun yaptığı gibi birincil anahtarın gizli kısmını dışarıda bırakır. Kopya yalnızca alt anahtarları üzerinden çalışır: anahtarları sertifikalayamaz veya anahtarı değiştiremez ve yalnızca bir imzalama alt anahtarı varsa imzalar.</string>
     <string name="export_passphrase_backup_label">Yedeği bir parola ifadesiyle koruyun (isteğe bağlı; anahtarın zaten bir parola ifadesi varsa yok sayılır)</string>
     <string name="export_passphrase_confirm_label">Dışa aktarma parola ifadesini onaylayın</string>
     <string name="export_passphrase_mismatch">Parola ifadeleri eşleşmiyor.</string>
@@ -1656,6 +1658,19 @@
     <string name="card_scan_import_button">Anahtarlığa aktar</string>
     <string name="card_scan_importing">İçe aktarılıyor…</string>
     <string name="card_scan_imported">Donanım anahtarı içe aktarıldı</string>
+    <string name="card_lookup_title">Bu kartın açık anahtarı aransın mı?</string>
+    <string name="card_lookup_url_body">Anahtarlığınızdaki hiçbir anahtar bu karttaki anahtarları içermiyor. Kart, açık anahtarı için tercih edilen bir kaynak belirtiyor:</string>
+    <string name="card_lookup_url_or_servers">PGPony anahtarı oradan alabilir ya da Ayarlar\'da belirlenen anahtar sunucularında arayabilir.</string>
+    <string name="card_lookup_servers_body">Anahtarlığınızdaki hiçbir anahtar bu karttaki anahtarları içermiyor. Kartın açık anahtarı Ayarlar\'da belirlenen anahtar sunucularında aransın mı? Sunuculara kartın anahtarlarının parmak izleri gönderilir.</string>
+    <string name="card_lookup_use_url">Bu URL\'yi kullan</string>
+    <string name="card_lookup_use_servers">Anahtar sunucularını kullan</string>
+    <string name="card_lookup_look_up">Ara</string>
+    <string name="card_lookup_skip">Şimdi değil</string>
+    <string name="card_lookup_found">Açık anahtar bulundu ve karta bağlandı</string>
+    <string name="card_lookup_not_found">Açık anahtar bulunamadı. Kart, açık anahtar olmadan eklendi.</string>
+    <string name="card_lookup_mismatch">Bulunan anahtar bu kartın anahtarlarını içermiyor. Kart, açık anahtar olmadan eklendi.</string>
+    <string name="card_lookup_failed">Kaynağa ulaşılamadı. Kart, açık anahtar olmadan eklendi.</string>
+    <string name="card_lookup_no_servers">Ayarlar\'da Arama özelliği açık olan bir anahtar sunucusu yok. Kart, açık anahtar olmadan eklendi.</string>
     <string name="card_scan_scan_again">Tekrar tara</string>
     <string name="card_scan_back">Geri</string>
 
@@ -1910,14 +1925,14 @@
     <!-- 4.0.0 Phase 9 (G9): "Until I clear it" PIN cache mode -->
     <string name="settings_card_pin_cache_until_cleared">Ben temizleyene kadar</string>
     <string name="settings_session_until_locked">Telefon kilitlenene kadar</string>
-    <string name="settings_card_pin_cache_held_until_cleared">PIN, siz temizleyene kadar hatırlanıyor.</string>
+    <string name="settings_card_pin_cache_held_until_cleared">PIN, siz temizleyene veya telefon yeniden başlatılana kadar hatırlanıyor.</string>
     <!-- RC3 §J (#15): provider passphrase-cache duration picker. Duration chips,
          "Remember for", and "Clear now" reuse the card-PIN strings above. -->
     <string name="settings_passphrase_cache_title">Anahtar parola ifadelerini hatırla</string>
-    <string name="settings_passphrase_cache_subtitle">Bağlı uygulamalar için yazılan parola ifadelerini seçilen süre boyunca bellekte tutar. Asla diske kaydedilmez; yanlış bir parola ifadesi girildiğinde veya uygulama kapatıldığında temizlenir.</string>
+    <string name="settings_passphrase_cache_subtitle">Bağlı uygulamalar için yazılan parola ifadelerini seçilen süre boyunca bellekte tutar. Asla diske kaydedilmez; yanlış bir parola ifadesi girildiğinde, uygulama kapatıldığında veya telefon yeniden başlatıldığında temizlenir.</string>
     <string name="settings_passphrase_cache_countdown_format">Parola ifadesi hatırlanıyor. Temizlenmesine kalan süre: %1$s</string>
     <string name="settings_passphrase_cache_none_held">PGPony kendisi hiçbirini hatırlamıyor. E-posta ve diğer bağlı uygulamalar için girilen parola ifadeleri ayrı tutulur ve Şimdi temizle bunları da unutur.</string>
-    <string name="settings_passphrase_cache_held_until_cleared">Parola ifadesi, siz temizleyene kadar hatırlanıyor.</string>
+    <string name="settings_passphrase_cache_held_until_cleared">Parola ifadesi, siz temizleyene veya telefon yeniden başlatılana kadar hatırlanıyor.</string>
     <!-- 4.0.0 Phase 9b: settings parity (clear inputs, pubkey comment, licenses) -->
     <string name="settings_clear_inputs_title">Şifrelemeden sonra girdileri temizle</string>
     <string name="settings_clear_inputs_subtitle">Bir şifreleme sonucunu kapattığınızda mesajı, dosyaları ve parolaları siler</string>
@@ -1990,7 +2005,7 @@
         <item quantity="one">PGPony bunu yalnızca bu cihazda %1$d saat boyunca hatırlar.</item>
         <item quantity="other">PGPony bunu yalnızca bu cihazda %1$d saat boyunca hatırlar.</item>
     </plurals>
-    <string name="provider_passphrase_keep_until_cleared">PGPony bunu yalnızca bu cihazda, Ayarlar\'dan temizleyene kadar hatırlar.</string>
+    <string name="provider_passphrase_keep_until_cleared">PGPony bunu bu cihazın belleğinde, Ayarlar\'dan temizleyene veya telefon yeniden başlatılana kadar hatırlar.</string>
     <string name="provider_passphrase_keep_until_locked">PGPony bunu yalnızca bu cihazda, telefon kilitlenene kadar hatırlar.</string>
     <string name="provider_passphrase_wrong">Yanlış parola ifadesi. Yeniden deneyin.</string>
     <string name="provider_passphrase_hint">Parola ifadesi</string>

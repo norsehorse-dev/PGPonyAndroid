@@ -209,17 +209,18 @@ object SubkeyAdmission {
 
     /**
      * The subkeys of [incomingPublic] that [storedPublic] lacks and that its
-     * primary verifiably binds ([isAdmissible]). Empty unless the import
-     * carries secret material ([incomingHasSecret]): a public-only re-import
-     * of a key pair adds no components (item 24). Empty as well when either
-     * copy cannot be analysed or the primaries differ.
+     * primary verifiably binds ([isAdmissible]). Empty unless the user
+     * imports their own key pair ([ownImport]): a refresh or an Autocrypt
+     * header adds no components to a key pair (item 24). 4.8.5: a public
+     * export counts as much as a secret one. Empty as well when either copy
+     * cannot be analysed or the primaries differ.
      */
     fun newBoundSubkeys(
         storedPublic: ByteArray,
         incomingPublic: ByteArray,
-        incomingHasSecret: Boolean
+        ownImport: Boolean
     ): List<CertificateBindings.SubkeyState> {
-        if (!incomingHasSecret) return emptyList()
+        if (!ownImport) return emptyList()
         val stored = CertificateBindings.analyze(storedPublic) ?: return emptyList()
         if (!stored.supported) return emptyList()
         val incoming = CertificateBindings.analyze(incomingPublic) ?: return emptyList()

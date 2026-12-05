@@ -76,7 +76,7 @@ class SubkeyAdmissionTest {
         val stored = storedPublic(storedSecret)
         val incomingSecret = secret(incomingName)
         val incoming = publicOf(incomingSecret)
-        val add: Set<String> = SubkeyAdmission.newBoundSubkeys(stored, incoming, incomingHasSecret = true)
+        val add: Set<String> = SubkeyAdmission.newBoundSubkeys(stored, incoming, ownImport = true)
             .map { it.fingerprintHex.uppercase() }.toSet()
         val certificate = SubkeyAdmission.withSubkeys(stored, incoming, add)
         val grafted: Pair<PGPSecretKeyRing, Int> =
@@ -121,12 +121,15 @@ class SubkeyAdmissionTest {
     }
 
     @Test
-    fun `a public-only re-import adds no subkeys`() {
+    fun `your own public export adds its bound subkeys, a refresh adds none (4_8_5)`() {
         val stored = storedPublic(secret("base-secret.pgp"))
         val incoming = bytes("/subkeyadd/plus-two-public.pgp")
-        assertTrue(SubkeyAdmission.newBoundSubkeys(stored, incoming, incomingHasSecret = false).isEmpty())
-        // The same certificate with secret material present would add both.
-        assertEquals(2, SubkeyAdmission.newBoundSubkeys(stored, incoming, incomingHasSecret = true).size)
+        assertTrue(SubkeyAdmission.newBoundSubkeys(stored, incoming, ownImport = false).isEmpty())
+        // Imported by the user, the public export adds both, with no secrets.
+        val add = SubkeyAdmission.newBoundSubkeys(stored, incoming, ownImport = true)
+            .map { it.fingerprintHex.uppercase() }.toSet()
+        assertEquals(2, add.size)
+        assertEquals(3, SubkeyAdmission.subkeyFingerprints(SubkeyAdmission.withSubkeys(stored, incoming, add)).size)
         // And the item 24 merge still adds no components to a key pair.
         val merged = CertificateMerge.mergeDetailed(stored, incoming, isKeyPair = true).bytes
         assertEquals(1, SubkeyAdmission.subkeyFingerprints(merged).size)

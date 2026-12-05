@@ -301,6 +301,22 @@ class CertificateValidityTest {
     }
 
     @Test
+    fun `a key once marked for encryption still decrypts after the flag is dropped (#136)`() {
+        val p = signingPair(t1)
+        val e = encryptionPair(t1)
+        val raw = cert(
+            p, uidSigs = listOf(uidCert(p, t1, flags = 0x0F), uidCert(p, t1 + day, flags = 0x03)),
+            subkeys = listOf(e to listOf(binding(p, e, t1, 0x0C), binding(p, e, t1 + day, 0x20)))
+        )
+        val report = CertificateBindings.analyze(CertificateBindings.sanitize(raw))!!
+        // Nobody encrypts to them any more...
+        assertFalse(report.isUsableEncryptionKey(fp(e), System.currentTimeMillis()))
+        // ...but what was sent to them while they were marked still opens.
+        assertTrue("subkey", report.mayDecryptWith(fp(e)))
+        assertTrue("primary", report.mayDecryptWith(fp(p)))
+    }
+
+    @Test
     fun `a binding with a critical unknown subpacket or notation does not bind`() {
         val p = signingPair(t1)
         val cases = mapOf<String, (PGPSignatureSubpacketGenerator) -> Unit>(

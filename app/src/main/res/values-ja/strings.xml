@@ -1412,6 +1412,19 @@ PGPony は、古い OpenPGP 実装との相互運用性のために従来の RSA
     <string name="card_scan_found_title">カードを検出しました</string>
     <string name="card_scan_import_button">鍵束にインポート</string>
     <string name="card_scan_imported">ハードウェアキーをインポートしました</string>
+    <string name="card_lookup_title">このカードの公開鍵を探しますか？</string>
+    <string name="card_lookup_url_body">鍵束にこのカードの鍵を含む鍵がありません。カードには公開鍵の推奨取得元が指定されています：</string>
+    <string name="card_lookup_url_or_servers">PGPony はそこから取得するか、設定で指定した鍵サーバーで検索できます。</string>
+    <string name="card_lookup_servers_body">鍵束にこのカードの鍵を含む鍵がありません。設定で指定した鍵サーバーで公開鍵を検索しますか？鍵サーバーにはカードの鍵のフィンガープリントが送信されます。</string>
+    <string name="card_lookup_use_url">このURLを使用</string>
+    <string name="card_lookup_use_servers">鍵サーバーを使用</string>
+    <string name="card_lookup_look_up">検索</string>
+    <string name="card_lookup_skip">後で</string>
+    <string name="card_lookup_found">公開鍵が見つかり、カードにリンクしました</string>
+    <string name="card_lookup_not_found">公開鍵が見つかりませんでした。カードは公開鍵なしで追加されました。</string>
+    <string name="card_lookup_mismatch">見つかった鍵にはこのカードの鍵が含まれていません。カードは公開鍵なしで追加されました。</string>
+    <string name="card_lookup_failed">取得元に接続できませんでした。カードは公開鍵なしで追加されました。</string>
+    <string name="card_lookup_no_servers">設定で「検索」がオンになっている鍵サーバーがありません。カードは公開鍵なしで追加されました。</string>
     <string name="card_scan_importing">インポート中…</string>
     <string name="card_scan_label_admin_tries">管理者 PIN の残り試行回数</string>
     <string name="card_scan_label_aid">AID</string>
@@ -1648,7 +1661,7 @@ PGPony は、古い OpenPGP 実装との相互運用性のために従来の RSA
     <plurals name="provider_passphrase_keep_hours">
         <item quantity="other">PGPony はこの端末上でのみ %1$d 時間記憶します。</item>
     </plurals>
-    <string name="provider_passphrase_keep_until_cleared">PGPony はこの端末上でのみ、設定で消去するまで記憶します。</string>
+    <string name="provider_passphrase_keep_until_cleared">PGPony はこの端末のメモリ上に、設定で消去するか端末が再起動するまで記憶します。</string>
     <string name="provider_passphrase_keep_until_locked">PGPony はこの端末上でのみ、端末がロックされるまで記憶します。</string>
     <string name="provider_passphrase_unlock">ロック解除</string>
     <string name="provider_passphrase_wrong">パスフレーズが違います。もう一度お試しください。</string>
@@ -1697,7 +1710,7 @@ PGPony は、古い OpenPGP 実装との相互運用性のために従来の RSA
     <string name="settings_backup_title">バックアップと復元</string>
     <string name="settings_biometric_sign_subtitle">ソフトウェア鍵で署名する前に指紋で確認します。ハードウェアキーは従来どおり PIN + タップです。</string>
     <string name="settings_biometric_sign_title">署名に指紋を要求</string>
-    <string name="settings_card_pin_cache_held_until_cleared">PIN は消去するまで記憶されます。</string>
+    <string name="settings_card_pin_cache_held_until_cleared">PIN は消去するか端末が再起動するまで記憶されます。</string>
     <string name="settings_card_pin_cache_until_cleared">消去するまで</string>
     <string name="settings_session_until_locked">端末がロックされるまで</string>
     <string name="settings_clear_inputs_subtitle">暗号化結果を閉じたときにメッセージ、ファイル、パスワードを消去します</string>
@@ -1916,9 +1929,9 @@ PGPony は、古い OpenPGP 実装との相互運用性のために従来の RSA
     <string name="settings_more_relaypony_subtitle">電話から電話へ、暗号化ファイル転送</string>
     <string name="settings_more_vaultpony_subtitle">VeraCrypt互換の暗号化ボールトを、すべて端末内で</string>
     <string name="settings_passphrase_cache_countdown_format">パスフレーズを記憶中 – %1$s 後に消去</string>
-    <string name="settings_passphrase_cache_held_until_cleared">消去するまでパスフレーズを記憶します。</string>
+    <string name="settings_passphrase_cache_held_until_cleared">消去するか端末が再起動するまでパスフレーズを記憶します。</string>
     <string name="settings_passphrase_cache_none_held">PGPony 本体が記憶しているパスフレーズはありません。メールアプリなど連携アプリ用に入力したパスフレーズは別に保持されており、「今すぐ消去」でそれらも消去されます。</string>
-    <string name="settings_passphrase_cache_subtitle">連携アプリ向けに入力したパスフレーズを、選んだ時間だけメモリに保持します。ディスクには保存されず、誤ったパスフレーズやアプリ終了で消去されます。</string>
+    <string name="settings_passphrase_cache_subtitle">連携アプリ向けに入力したパスフレーズを、選んだ時間だけメモリに保持します。ディスクには保存されず、誤ったパスフレーズ、アプリ終了、端末の再起動で消去されます。</string>
     <string name="settings_passphrase_cache_title">鍵のパスフレーズを記憶</string>
     <string name="sign_file_save_button">ファイルに保存</string>
     <string name="sign_verify_error_file_unreadable">選択したファイルを読み取れませんでした。もう一度選択してください。</string>
@@ -1960,6 +1973,8 @@ PGPony は、古い OpenPGP 実装との相互運用性のために従来の RSA
     <string name="key_detail_detail_storage_card">ハードウェアセキュリティカード</string>
     <string name="export_private_gpg_compat_label">GnuPG互換フォーマット</string>
     <string name="export_private_gpg_compat_caption">GnuPG (GPG4WIN) が期待する形式で複合鍵を出力し、そちらでインポートできるようにします。他のアプリではオフのままにしてください。</string>
+    <string name="export_private_subkeys_only_label">サブキーのみ</string>
+    <string name="export_private_subkeys_only_caption">gpg --export-secret-subkeys と同様に、主鍵の秘密鍵を含めません。このコピーはサブキーを通じてのみ機能します。鍵の証明や鍵の変更はできず、署名サブキーがある場合にのみ署名できます。</string>
     <string name="keyring_more_cd">その他</string>
     <string name="settings_more_scrubpony_subtitle">画像から識別可能なメタデータを除去します。ピクセルは移動しません。</string>
     <string name="settings_more_tappony_subtitle">NFC タグに端末をかざすだけで、タグの ID と内容を自分のサーバーに送信。アカウントもクラウドも不要です。</string>

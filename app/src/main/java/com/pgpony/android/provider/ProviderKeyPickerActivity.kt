@@ -333,6 +333,9 @@ class ProviderKeyPickerActivity : ComponentActivity() {
             // the sign op and mark it resumed so the service does not re-prompt.
             result.putExtra(OpenPgpApi.EXTRA_SIGN_KEY_ID, keyId)
             result.putExtra(EXTRA_SIGN_CHOICE_MADE, true)
+            // 4.8.5 (#133): kept for the app's next request too, for an app
+            // that sends a fresh request without the marker.
+            intent.data?.host?.let { client -> PerSendSignChoice.record(client, apiData?.action, keyId) }
         } else {
             result.putExtra(OpenPgpApi.RESULT_SIGN_KEY_ID, keyId)
         }

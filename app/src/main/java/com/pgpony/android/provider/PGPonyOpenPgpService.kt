@@ -293,6 +293,18 @@ class PGPonyOpenPgpService : Service() {
             OpenPgpApi.ACTION_DETACHED_SIGN
         )
         if (data.action in signActions) {
+            // 4.8.5 (#133): a mail app that sends a fresh request after the
+            // per-send pick drops the picker's marker, and PGPony asked again,
+            // every time. The pick kept for this app (PerSendSignChoice) now
+            // stands in for the marker, once.
+            if (data.getBooleanExtra(ProviderKeyPickerActivity.EXTRA_SIGN_CHOICE_MADE, false)) {
+                PerSendSignChoice.clear(callingPackage, data.action)
+            } else {
+                PerSendSignChoice.take(callingPackage, data.action)?.let { keyId ->
+                    data.putExtra(OpenPgpApi.EXTRA_SIGN_KEY_ID, keyId)
+                    data.putExtra(ProviderKeyPickerActivity.EXTRA_SIGN_CHOICE_MADE, true)
+                }
+            }
             if (data.getBooleanExtra(ProviderKeyPickerActivity.EXTRA_SIGN_CHOICE_MADE, false)) {
                 // Resumed after a pick. In auto-ask mode (the toggle off) the pick
                 // becomes this address's pinned key, so later sends are silent. In
@@ -359,9 +371,9 @@ class PGPonyOpenPgpService : Service() {
 
             // P2b-1 — the receive path.
             OpenPgpApi.ACTION_DECRYPT_VERIFY ->
-                decryptVerify(data, input, output, metadataOnly = false)
+                withSignerLookup(decryptVerify(data, input, output, metadataOnly = false), data)
             OpenPgpApi.ACTION_DECRYPT_METADATA ->
-                decryptVerify(data, input, output, metadataOnly = true)
+                withSignerLookup(decryptVerify(data, input, output, metadataOnly = true), data)
 
             // P2b-2 — public-key export (clients' "show/fetch signer key").
             OpenPgpApi.ACTION_GET_KEY -> getKey(data, output)
@@ -2836,6 +2848,33 @@ class PGPonyOpenPgpService : Service() {
     }
 
     // ── Result helpers ─────────────────────────────────────────────────
+
+    /**
+     * 4.8.5 (item 4): a decrypt or verify whose signer key PGPony doesn't hold
+     * gets a PendingIntent that looks the key up (ProviderSignerLookupActivity),
+     * as OpenKeychain's does; K-9 and Thunderbird start it when the sender is
+     * tapped. A result that already carries an intent is left as it is.
+     */
+    private fun withSignerLookup(result: Intent, data: Intent): Intent {
+        if (result.getIntExtra(OpenPgpApi.RESULT_CODE, OpenPgpApi.RESULT_CODE_ERROR) != OpenPgpApi.RESULT_CODE_SUCCESS) return result
+        if (result.hasExtra(OpenPgpApi.RESULT_INTENT)) return result
+        @Suppress("DEPRECATION")
+        val signature = result.getParcelableExtra<OpenPgpSignatureResult>(OpenPgpApi.RESULT_SIGNATURE) ?: return result
+        if (signature.result != OpenPgpSignatureResult.RESULT_KEY_MISSING || signature.keyId == 0L) return result
+        val keyId = signature.keyId
+        val lookup = Intent(this, ProviderSignerLookupActivity::class.java).apply {
+            putExtra(ProviderSignerLookupActivity.EXTRA_KEY_ID, keyId)
+            data.getStringExtra(OpenPgpApi.EXTRA_SENDER_ADDRESS)?.let { putExtra(ProviderSignerLookupActivity.EXTRA_SENDER, it) }
+            setData(android.net.Uri.parse("pgpony-api-lookup://" + ProviderSignerLookupActivity.keyIdHex(keyId)))
+        }
+        val pendingIntent = PendingIntent.getActivity(
+            this,
+            8,
+            lookup,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        return result.apply { putExtra(OpenPgpApi.RESULT_INTENT, pendingIntent) }
+    }
 
     private fun successResult(): Intent = Intent().apply {
         putExtra(OpenPgpApi.RESULT_CODE, OpenPgpApi.RESULT_CODE_SUCCESS)

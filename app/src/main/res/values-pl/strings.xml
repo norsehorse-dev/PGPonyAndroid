@@ -847,6 +847,8 @@
     <string name="export_passphrase_label">Chroń ten eksport hasłem (opcjonalnie)</string>
     <string name="export_private_gpg_compat_label">Format zgodny z GnuPG</string>
     <string name="export_private_gpg_compat_caption">Zapisuje klucz złożony w postaci, której oczekuje GnuPG (GPG4WIN), aby można go było tam zaimportować. Dla innych aplikacji pozostaw wyłączone.</string>
+    <string name="export_private_subkeys_only_label">Tylko podklucze</string>
+    <string name="export_private_subkeys_only_caption">Pomija część prywatną klucza głównego, tak jak gpg --export-secret-subkeys. Kopia działa tylko przez swoje podklucze: nie może certyfikować kluczy ani zmieniać klucza, a podpisuje tylko wtedy, gdy ma podklucz podpisywania.</string>
     <string name="export_passphrase_backup_label">Chroń kopię zapasową hasłem (opcjonalnie; pomijane, jeśli klucz ma już hasło)</string>
     <string name="export_passphrase_confirm_label">Potwierdź hasło eksportu</string>
     <string name="export_passphrase_mismatch">Hasła nie są zgodne.</string>
@@ -1689,14 +1691,14 @@
     <!-- 4.0.0 Phase 9 (G9) - "Until I clear it" PIN cache mode -->
     <string name="settings_card_pin_cache_until_cleared">Do czasu wyczyszczenia</string>
     <string name="settings_session_until_locked">Do zablokowania telefonu</string>
-    <string name="settings_card_pin_cache_held_until_cleared">PIN zapamiętany do czasu wyczyszczenia.</string>
+    <string name="settings_card_pin_cache_held_until_cleared">PIN zapamiętany do czasu wyczyszczenia lub ponownego uruchomienia telefonu.</string>
     <!-- RC3 §J (#15): provider passphrase-cache duration picker. Duration chips,
          "Remember for", and "Clear now" reuse the card-PIN strings above. -->
     <string name="settings_passphrase_cache_title">Zapamiętuj hasła kluczy</string>
-    <string name="settings_passphrase_cache_subtitle">Przechowuj w pamięci przez wybrany czas hasła wpisane dla połączonych aplikacji. Nigdy nie są zapisywane na dysku; są czyszczone po wpisaniu błędnego hasła lub zamknięciu aplikacji.</string>
+    <string name="settings_passphrase_cache_subtitle">Przechowuj w pamięci przez wybrany czas hasła wpisane dla połączonych aplikacji. Nigdy nie są zapisywane na dysku; są czyszczone po wpisaniu błędnego hasła, zamknięciu aplikacji lub ponownym uruchomieniu telefonu.</string>
     <string name="settings_passphrase_cache_countdown_format">Hasło zapamiętane. Zostanie wyczyszczone za %1$s</string>
     <string name="settings_passphrase_cache_none_held">Sama aplikacja PGPony nie zapamiętała żadnego hasła. Hasła wpisane dla poczty i innych połączonych aplikacji są przechowywane osobno, a „Wyczyść teraz” usuwa także te hasła.</string>
-    <string name="settings_passphrase_cache_held_until_cleared">Hasło zapamiętane do czasu wyczyszczenia.</string>
+    <string name="settings_passphrase_cache_held_until_cleared">Hasło zapamiętane do czasu wyczyszczenia lub ponownego uruchomienia telefonu.</string>
     <!-- 4.0.0 Phase 9b: settings parity (clear inputs, pubkey comment, licenses) -->
     <string name="settings_clear_inputs_title">Czyść dane po szyfrowaniu</string>
     <string name="settings_clear_inputs_subtitle">Usuwaj wiadomość, pliki i hasła po zamknięciu wyniku szyfrowania</string>
@@ -1773,7 +1775,7 @@
         <item quantity="many">PGPony zapamięta je na %1$d godzin, tylko na tym urządzeniu.</item>
         <item quantity="other">PGPony zapamięta je na %1$d godziny, tylko na tym urządzeniu.</item>
     </plurals>
-    <string name="provider_passphrase_keep_until_cleared">PGPony zapamięta je tylko na tym urządzeniu, do czasu wyczyszczenia w Ustawieniach.</string>
+    <string name="provider_passphrase_keep_until_cleared">PGPony przechowa je w pamięci tego urządzenia, do czasu wyczyszczenia w Ustawieniach lub ponownego uruchomienia telefonu.</string>
     <string name="provider_passphrase_keep_until_locked">PGPony zapamięta je tylko na tym urządzeniu, do zablokowania telefonu.</string>
     <string name="provider_passphrase_wrong">Błędne hasło. Spróbuj ponownie.</string>
     <string name="provider_passphrase_hint">Hasło</string>

@@ -907,6 +907,8 @@
     <string name="export_passphrase_label">이 내보내기를 비밀구절로 보호 (선택)</string>
     <string name="export_private_gpg_compat_label">GnuPG 호환 형식</string>
     <string name="export_private_gpg_compat_caption">GnuPG(GPG4WIN)가 기대하는 합성 키 형태로 내보내, 그곳에서 가져올 수 있게 합니다. 다른 앱에서는 끄세요.</string>
+    <string name="export_private_subkeys_only_label">보조 키만</string>
+    <string name="export_private_subkeys_only_caption">gpg --export-secret-subkeys처럼 기본 키의 개인 키를 제외합니다. 이 사본은 보조 키로만 작동합니다. 키를 인증하거나 키를 변경할 수 없으며, 서명 보조 키가 있을 때만 서명할 수 있습니다.</string>
     <string name="export_passphrase_backup_label">백업을 비밀구절로 보호 (선택, 키에 이미 있으면 무시됩니다)</string>
     <string name="export_passphrase_confirm_label">내보내기 비밀구절 확인</string>
     <string name="export_passphrase_mismatch">비밀구절이 일치하지 않습니다.</string>
@@ -1574,6 +1576,19 @@
     <string name="card_scan_import_button">키링으로 가져오기</string>
     <string name="card_scan_importing">가져오는 중…</string>
     <string name="card_scan_imported">하드웨어 키 가져옴</string>
+    <string name="card_lookup_title">이 카드의 공개 키를 찾을까요?</string>
+    <string name="card_lookup_url_body">키링에 이 카드의 키를 가진 키가 없습니다. 카드에 공개 키의 기본 출처가 지정되어 있습니다:</string>
+    <string name="card_lookup_url_or_servers">PGPony가 그곳에서 가져오거나, 설정에 지정된 키 서버에서 조회할 수 있습니다.</string>
+    <string name="card_lookup_servers_body">키링에 이 카드의 키를 가진 키가 없습니다. 설정에 지정된 키 서버에서 이 카드의 공개 키를 조회할까요? 키 서버에 카드 키의 지문이 전송됩니다.</string>
+    <string name="card_lookup_use_url">이 URL 사용</string>
+    <string name="card_lookup_use_servers">키 서버 사용</string>
+    <string name="card_lookup_look_up">조회</string>
+    <string name="card_lookup_skip">나중에</string>
+    <string name="card_lookup_found">공개 키를 찾아 카드에 연결했습니다</string>
+    <string name="card_lookup_not_found">공개 키를 찾지 못했습니다. 공개 키 없이 카드를 추가했습니다.</string>
+    <string name="card_lookup_mismatch">찾은 키에 이 카드의 키가 없습니다. 공개 키 없이 카드를 추가했습니다.</string>
+    <string name="card_lookup_failed">출처에 연결할 수 없습니다. 공개 키 없이 카드를 추가했습니다.</string>
+    <string name="card_lookup_no_servers">설정에서 조회가 켜진 키 서버가 없습니다. 공개 키 없이 카드를 추가했습니다.</string>
     <string name="card_scan_scan_again">다시 스캔</string>
     <string name="card_scan_back">뒤로</string>
 
@@ -1828,14 +1843,14 @@
     <!-- 4.0.0 Phase 9 (G9) — "Until I clear it" PIN cache mode -->
     <string name="settings_card_pin_cache_until_cleared">내가 지울 때까지</string>
     <string name="settings_session_until_locked">폰이 잠길 때까지</string>
-    <string name="settings_card_pin_cache_held_until_cleared">내가 지울 때까지 PIN이 기억됩니다.</string>
+    <string name="settings_card_pin_cache_held_until_cleared">내가 지우거나 휴대폰이 다시 시작될 때까지 PIN이 기억됩니다.</string>
     <!-- RC3 §J (#15): provider passphrase-cache duration picker. Duration chips,
          "Remember for", and "Clear now" reuse the card-PIN strings above. -->
     <string name="settings_passphrase_cache_title">키 비밀구절 기억</string>
-    <string name="settings_passphrase_cache_subtitle">연결된 앱에서 입력한 비밀구절을 선택한 시간 동안 메모리에 유지합니다. 디스크에 저장되지 않고, 잘못된 비밀구절이나 앱 종료 시 지워집니다.</string>
+    <string name="settings_passphrase_cache_subtitle">연결된 앱에서 입력한 비밀구절을 선택한 시간 동안 메모리에 유지합니다. 디스크에 저장되지 않고, 잘못된 비밀구절, 앱 종료 또는 휴대폰 재시작 시 지워집니다.</string>
     <string name="settings_passphrase_cache_countdown_format">비밀구절 기억 중. %1$s 후 지워집니다</string>
     <string name="settings_passphrase_cache_none_held">PGPony 자체가 기억하는 비밀구절은 없습니다. 메일과 다른 연결된 앱에서 입력한 비밀구절은 따로 보관되며, 지금 비우기를 누르면 그것들도 잊습니다.</string>
-    <string name="settings_passphrase_cache_held_until_cleared">내가 지울 때까지 비밀구절이 기억됩니다.</string>
+    <string name="settings_passphrase_cache_held_until_cleared">내가 지우거나 휴대폰이 다시 시작될 때까지 비밀구절이 기억됩니다.</string>
     <!-- 4.0.0 Phase 9b: settings parity (clear inputs, pubkey comment, licenses) -->
     <string name="settings_clear_inputs_title">암호화 후 입력 지우기</string>
     <string name="settings_clear_inputs_subtitle">암호화 결과를 닫을 때 메시지, 파일, 비밀번호를 지웁니다</string>
@@ -2235,7 +2250,7 @@
     <plurals name="provider_passphrase_keep_hours">
         <item quantity="other">PGPony가 이 기기에서만 %1$d 시간 동안 기억합니다.</item>
     </plurals>
-    <string name="provider_passphrase_keep_until_cleared">PGPony가 설정에서 지울 때까지 이 기기에서만 기억합니다.</string>
+    <string name="provider_passphrase_keep_until_cleared">PGPony가 설정에서 지우거나 휴대폰이 다시 시작될 때까지 이 기기의 메모리에 기억합니다.</string>
     <string name="provider_passphrase_keep_until_locked">PGPony가 폰이 잠길 때까지 이 기기에서만 기억합니다.</string>
     <string name="restore_settings_ask">이 백업에는 프락시와 키 서버 설정도 들어 있습니다. 적용할까요? 복구해도 기존 프락시가 꺼지는 일은 없으며, 신뢰 수준은 복구되지 않습니다.</string>
     <string name="restore_settings_apply">설정 적용</string>
