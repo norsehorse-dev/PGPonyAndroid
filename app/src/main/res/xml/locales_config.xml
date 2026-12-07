@@ -9,6 +9,7 @@
   (pt-BR), Russian (ru).
   4.6.2 adds Turkish (tr), Ukrainian (uk) and Simplified Chinese (zh-Hans, folder
   values-b+zh+Hans). 4.8.0 adds Korean (ko), complete with its error messages, and Polish (pl).
+  4.8.5 adds Arabic (ar), right-to-left.
 
   android:defaultLocale="en" tells the system to fall back to English when
   the user's preferred language isn't supported — same fallback Android
@@ -33,4 +34,5 @@
     <locale android:name="zh-Hans" />
     <locale android:name="ko" />
     <locale android:name="pl" />
+    <locale android:name="ar" />
 </locale-config>
