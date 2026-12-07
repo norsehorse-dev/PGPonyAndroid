@@ -66,7 +66,9 @@ enum class SupportedLanguage(val tag: String, val nativeName: String) {
     ZH_HANS("zh-Hans", "简体中文"),
     KO("ko", "한국어"),
     // 4.8.0 RC9 (item 4f): Polish.
-    PL("pl", "Polski");
+    PL("pl", "Polski"),
+    // 4.8.5: Arabic (RTL).
+    AR("ar", "العربية");
 
     companion object {
         /**
@@ -106,6 +108,7 @@ enum class SupportedLanguage(val tag: String, val nativeName: String) {
                 "zh" -> if (isTraditionalChinese(normalized)) null else ZH_HANS
                 "ko" -> KO
                 "pl" -> PL
+                "ar" -> AR
                 else -> null
             }
         }
