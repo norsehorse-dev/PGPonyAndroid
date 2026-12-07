@@ -40,6 +40,8 @@ data class SettingsUiState(
     // remove subkey, clear all data) behind device auth. Default ON.
     val protectDestructiveActions: Boolean = true,
     val destructiveActionsDisabled: Boolean = false,
+    // 4.8.5 RC2 (item 11): FLAG_SECURE on every PGPony window. Default off.
+    val blockScreenshots: Boolean = false,
     // Password Store (Phase C) — opt-in feature (default off); biometric gate default on
     val passStoreEnabled: Boolean = false,
     val requireBiometricForPassStore: Boolean = true,
@@ -257,6 +259,7 @@ class SettingsViewModel(
             destructiveActionsDisabled = prefs.getBoolean(
                 com.pgpony.android.ui.keyring.DestructiveActionsDisabled.PREF_KEY, false
             ),
+            blockScreenshots = prefs.getBoolean(com.pgpony.android.ui.components.ScreenshotBlock.PREF_KEY, false),
             passStoreEnabled = prefs.getBoolean("pass_store_enabled", false),
             requireBiometricForPassStore = prefs.getBoolean("biometric_pass_store", true),
             clipboardAutoClear = prefs.getBoolean("clipboard_auto_clear", true),
@@ -459,6 +462,14 @@ class SettingsViewModel(
             com.pgpony.android.ui.keyring.DestructiveActionsDisabled.PREF_KEY, enabled
         ).apply()
         _state.value = _state.value.copy(destructiveActionsDisabled = enabled)
+    }
+
+    /** 4.8.5 RC2 (item 11): Block screenshots. The screen applies it to the
+     *  window at once (ScreenshotBlock.applyTo); the other activities read it
+     *  when they open. */
+    fun setBlockScreenshots(enabled: Boolean) {
+        prefs.edit().putBoolean(com.pgpony.android.ui.components.ScreenshotBlock.PREF_KEY, enabled).commit()
+        _state.value = _state.value.copy(blockScreenshots = enabled)
     }
 
     // ── Password Store (Phase C) ───────────────────────────────────────

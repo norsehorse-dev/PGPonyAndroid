@@ -18,7 +18,6 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.os.Build
-import android.view.WindowManager
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -65,7 +64,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -491,16 +489,10 @@ private fun LabelDialog(
     )
 }
 
-/** Keeps a passphrase out of screenshots and the screen recorder while it is shown. */
+/** Keeps a passphrase out of screenshots and the screen recorder while it is shown.
+ *  4.8.5 RC2 (item 11): the shared helper (ui/components/SecureWindow.kt). */
 @Composable
-private fun SecureWindowWhileShown() {
-    val context = LocalContext.current
-    DisposableEffect(Unit) {
-        val window = context.findActivity()?.window
-        window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        onDispose { window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
-    }
-}
+private fun SecureWindowWhileShown() = com.pgpony.android.ui.components.SecureWindow()
 
 private val secureDialog = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn)
 

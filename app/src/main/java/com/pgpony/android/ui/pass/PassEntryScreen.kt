@@ -11,7 +11,6 @@ package com.pgpony.android.ui.pass
 
 import android.app.Activity
 import android.content.Context
-import android.view.WindowManager
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -88,11 +87,9 @@ fun PassEntryScreen(
 
     val entryName = remember(relativePath) { relativePath.substringAfterLast('/') }
 
-    DisposableEffect(Unit) {
-        val window = (context as? Activity)?.window
-        window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        onDispose { window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
-    }
+    // 4.8.5 RC2 (item 11): the shared helper, which leaves the flag set on the
+    // way out when Block screenshots is on.
+    com.pgpony.android.ui.components.SecureWindow()
     DisposableEffect(Unit) { onDispose { activity?.stopCardScan() } }
 
     val notFound = stringResource(R.string.pass_entry_not_found)

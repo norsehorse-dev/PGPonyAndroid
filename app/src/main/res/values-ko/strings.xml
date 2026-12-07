@@ -2060,6 +2060,8 @@
     <string name="settings_protect_destructive_subtitle">키 삭제, 보조 키 제거, 모든 데이터 지우기 전에 기기 인증을 요구합니다. 이 기능이 꺼져 있어도 확인 대화상자는 계속 표시됩니다.</string>
     <string name="settings_disable_destructive_title">파괴적 작업 숨기기</string>
     <string name="settings_disable_destructive_subtitle">키 삭제, 보조 키 제거, 사용자 ID 제거, 모든 데이터 지우기를 전혀 사용하지 않는 사람을 위해 숨깁니다. 철회는 계속 사용할 수 있습니다. 기본값은 꺼짐입니다.</string>
+    <string name="settings_block_screenshots_title">스크린샷 차단</string>
+    <string name="settings_block_screenshots_subtitle">모든 PGPony 창에서 스크린샷, 화면 녹화, 화면 공유를 차단합니다. 백업 복구 코드 화면은 항상 차단됩니다.</string>
     <string name="settings_security_confirm_destructive_title">파괴적 작업 잠금 변경 확인</string>
     <string name="encrypt_pq_mixed_warning">포스트 양자의 약한 고리: %1$s 님은 이 메시지를 기존 암호화로 받게 되므로 메시지 전체가 포스트 양자 안전을 갖지 못합니다. 완전한 보호를 위해서는 모든 받는 사람에게 포스트 양자 키가 필요합니다.</string>
     <string name="encrypt_subkey_label">%1$s: 암호화 보조 키</string>

@@ -264,6 +264,8 @@
     <string name="settings_protect_destructive_subtitle">删除密钥、移除子钥或清除所有数据前，需要进行设备身份验证。关闭此项时，确认对话框仍然有效。</string>
     <string name="settings_disable_destructive_title">隐藏破坏性操作</string>
     <string name="settings_disable_destructive_subtitle">为从不使用这些功能的人隐藏删除密钥、移除子钥、移除用户 ID 和清除所有数据。吊销仍然可用。默认关闭。</string>
+    <string name="settings_block_screenshots_title">阻止截屏</string>
+    <string name="settings_block_screenshots_subtitle">在 PGPony 的所有窗口中阻止截屏、录屏和屏幕共享。显示备份恢复代码的屏幕始终会阻止这些操作。</string>
     <string name="settings_security_confirm_destructive_title">确认更改破坏性操作锁</string>
     <string name="settings_data_clear_key_list_header_format">将被永久销毁的密钥（%1$d）：</string>
     <string name="settings_data_clear_type_word">删除</string>

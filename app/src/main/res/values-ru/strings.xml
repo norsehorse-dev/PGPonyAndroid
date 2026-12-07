@@ -2071,6 +2071,8 @@
     <string name="settings_protect_destructive_subtitle">Требует аутентификацию устройства перед удалением ключа, удалением подключа или очисткой всех данных. Диалоги подтверждения по-прежнему появляются, когда это выключено.</string>
     <string name="settings_disable_destructive_title">Скрыть разрушительные действия</string>
     <string name="settings_disable_destructive_subtitle">Скрывает удаление ключа, удаление подключа, удаление User ID и очистку всех данных для тех, кто ими никогда не пользуется. Отзыв остаётся доступным. По умолчанию выключено.</string>
+    <string name="settings_block_screenshots_title">Блокировать снимки экрана</string>
+    <string name="settings_block_screenshots_subtitle">Блокирует снимки, запись и демонстрацию экрана во всех окнах PGPony. Экран кода восстановления резервной копии блокируется всегда.</string>
     <string name="settings_security_confirm_destructive_title">Подтвердите изменение блокировки разрушительных действий</string>
     <string name="encrypt_pq_mixed_warning">Слабое звено постквантовой защиты: %1$s получит это сообщение с классическим шифрованием, поэтому всё сообщение не является постквантово защищённым. Для полной защиты каждому получателю нужен постквантовый ключ.</string>
     <string name="encrypt_subkey_label">%1$s: подключ шифрования</string>

@@ -31,7 +31,9 @@ object PairSkip {
         "상대방이 건너뜀",
         // 4.8.0 RC9: the Korean text Android actually ships, and Polish (item 4f).
         "상대 사용자가 건너뜀",
-        "pominięte przez drugiego użytkownika"
+        "pominięte przez drugiego użytkownika",
+        // 4.8.5 RC2: Arabic (#138).
+        "تم تخطيه من قبل المستخدم الآخر"
     )
 
     private fun normalize(s: String) = s.trim().replace('’', '\'').lowercase(Locale.ROOT)

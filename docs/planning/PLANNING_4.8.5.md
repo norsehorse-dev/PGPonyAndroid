@@ -126,6 +126,174 @@ An Autocrypt header (`userImport = !fromAutocrypt`) and a key server refresh add
 says how many subkeys were added (`import_result_subkeys_added`). SubkeyAdmissionTest: the public-only case now adds
 both subkeys of plus-two-public when the user imports it, and none otherwise.
 
+## 10. The Algorithm row names only the subkey's type (RC2, a user's email, 5 December 2026)
+
+Report (4.8.4): "for some keys, the algorithm is written only for the subkey itself, while the master key algorithm,
+the one that signs, is not written at all." Key Details' Algorithm row and the keyring badge show the stored
+KeyAlgorithm (KeyAlgorithmLabel.full and badge), and for a key with a post-quantum encryption subkey that label names
+the subkey: ML-KEM-768+X25519 (v4) on an Ed25519 or RSA primary, the LibrePGP ML-KEM labels on a v4 primary, and the
+v6 ML-KEM labels on an Ed25519 or Ed448 (v6) primary. The primary's own type, which certifies and usually signs, is
+shown nowhere but the subkey list. iOS shows "Ed25519 + ML-KEM-768 v4" for these (PGPKeyModel.listAlgorithmName).
+
+DECIDED (Kevin, 5 December 2026): RC2.
+
+Fix (plan): for a label that names an encryption subkey (the ML-KEM labels, V6_X25519, V6_X448), full() reads
+"<primary> + <label>" from the stored key ("RSA 4096 + ML-KEM-768+X25519 (v4)") and badge() "<primary short> +
+<short>" ("Ed25519 + ML-KEM-768 v4"), with the primary labelled by KeyAlgorithmLabel.of; ML-DSA labels name the
+primary and stay as they are. Cached by fingerprint like the UNKNOWN case. Test: the label for an Ed25519 key with a v4
+ML-KEM-768 subkey, an RSA key with one, a v6 Ed25519 key with an ML-KEM-768 subkey, and an ML-DSA key (unchanged).
+No new strings.
+
+Follow-up (the reporter, 6 December 2026): asked that every key whose label leaves out the primary be fixed, not only
+the v4 ML-KEM case; theirs is a LibrePGP ML-KEM-1024 key (v5 Ed448 primary), which this covers ("Ed448 +
+ML-KEM-1024 v5"). The rule is any label that names an encryption subkey, checked against every KeyAlgorithm value
+when it is built.
+
+As built (6 December 2026): KeyAlgorithmLabel.NAMES_ENCRYPTION_SUBKEY holds the nine values whose label names an
+encryption subkey (V6_X25519, V6_X448 and the seven ML-KEM composites). full() and badge() put the primary first for
+those, labelled by of() (an ECDSA primary drops "ECDSA" in the badge), cached by fingerprint. The primary comes from
+the parsed ring, or from the first key packet when the ring does not parse. Tests (KeyAlgorithmLabelTest): the v4
+Ed25519 key with an ML-KEM-768 subkey (the RFC 9980 A.2 key), an RSA 2048 primary, the v6 Ed25519 key with an
+ML-KEM-768 subkey, an ML-DSA key unchanged, the primary read from its packet, and every KeyAlgorithm value sorted one
+way or the other.
+
+## 11. Screenshots of the backup recovery code, and a switch to block them everywhere (RC2, a user's email, 6 December 2026)
+
+Report (4.8.2, F-Droid, Android 17, through the security contact): the screen that shows the backup recovery code
+("Your recovery code", Settings, Backup & Restore, Back up my keyring) does not set FLAG_SECURE, so a screenshot or a
+screen recording captures it. The code is the only secret protecting the .pgpony file, which holds the whole keyring,
+and screenshots are often synced to photo services or readable by apps with photo access. The reporter also suggests
+the private key export and pairing screens. This is the second request of this kind.
+
+Today FLAG_SECURE is set only on the pass entry screen (PassEntryScreen) and the SSH key passphrase dialogs
+(SshKeysScreen.SecureWindowWhileShown, DialogProperties.securePolicy). The app switcher thumbnail is already hidden
+everywhere (setRecentsScreenshotEnabled(false) in MainActivity, ShareTargetActivity and ProcessTextActivity), and
+Export Private Key never shows the armored key on screen.
+
+DECIDED (Kevin, 6 December 2026): RC2. The recovery code screen always blocks screenshots, and a new setting blocks
+them in every PGPony window. The setting is off by default, for new and existing installs.
+
+Fix (plan):
+- A shared SecureWindow helper (ui/components), replacing SshKeysScreen's private one: a composable that adds
+  FLAG_SECURE while shown and on dispose clears it only when the setting is off, so leaving a secure screen never
+  turns the app-wide block off. PassEntryScreen and SshKeysScreen move to it.
+- BackupScreen: the recovery code (state.recoveryGrouped, the display and the confirm step) shows inside it.
+- Settings, Security: "Block screenshots", with a line saying it also blocks screen recording and screen sharing, and
+  that the recovery code screen is always blocked. Stored with the other security settings; when on, MainActivity,
+  ShareTargetActivity, ProcessTextActivity and every :remote_api activity (ProviderPassphraseActivity,
+  ProviderKeyPickerActivity, ProviderCardOpActivity, ProviderX25519Activity, ProviderRecipientReviewActivity,
+  ApiConsentActivity, ProviderSignerLookupActivity) set FLAG_SECURE in onCreate, and MainActivity applies a change at
+  once. :remote_api reads the setting from the same store (another process: read on create, no cached copy).
+- Strings: the setting's title and its line, in all 11 languages (translator agents plus a reviewer).
+- Tests: the helper's clear rule (setting on: dispose leaves the flag; off: clears it). FLAG_SECURE itself is checked
+  on a device.
+
+Device check: back up the keyring with the setting off; a screenshot of the recovery code is refused and the screen
+recorder shows it black, while other screens still screenshot. Turn the setting on: the keyring, Key Details, a QR
+code, the Share sheet entry and a mail app's passphrase prompt all refuse screenshots, and leaving the pass entry
+screen does not lift the block. Turn it off: screenshots work again outside the always-blocked screens.
+
+As built (6 December 2026): ui/components/SecureWindow.kt holds ScreenshotBlock (the setting, key block_screenshots
+in pgpony_prefs, off by default; apply() for an activity; clearsOnLeave()) and the SecureWindow composable.
+PassEntryScreen and SshKeysScreen use it. BackupScreen shows the recovery code (ShowCodeBody, with the confirm step)
+and the restore code entry (EnterCodeBody) inside it; the entry is the same secret typed in, so it is blocked too.
+MainActivity, ShareTargetActivity and ProcessTextActivity apply the setting in onCreate, and the Settings switch
+(Security, after "Hide destructive actions", behind the same confirm as the other security switches) applies it to
+the window at once. The seven OpenPGP API activities already set FLAG_SECURE always (ProviderWindowGuard, 4.6.0),
+so they need no change and the setting does not affect them. Compose dialogs and sheets inherit the window's flag.
+Strings: settings_block_screenshots_title and _subtitle in all 12 languages (three translator agents and a reviewer).
+Test: ScreenshotBlockTest (the clear rule).
+
+## 12. #134 on RC1: the Decrypt tab opens it, a mail app on the same phone does not (RC2 candidate, 5 December 2026)
+
+Report (#134, RC1): the Decrypt tab and Share now open messages to the reporter's ML-KEM-768 key. Through Thunderbird
+(Android 26.0) on one phone, a message encrypted in PGPony Android and sent from another Outlook account fails with
+"no held composite secret key for any of the 1 composite recipient(s) in this message", while the same ciphertext
+opens in the Decrypt tab and through Share, and a message encrypted on iOS 8.4.1 to another of the reporter's accounts
+opens in Thunderbird. gpg --list-packets shows the same shape for both messages (a v6 PKESK, algorithm 35). The phone
+holds three key pairs under three User IDs.
+
+Read from the code (not confirmed): the in-app decrypt tries each key pair in turn with its own passphrase
+(decryptWithFallbackCascade). The provider path (PGPonyOpenPgpService, shape 3) picks its candidates once: the raw
+key the message names (compositeTarget, CompositeDecryptor.addressedRawRings) when the key is an ML-DSA key or a v4 key
+with an algorithm 35 subkey; otherwise the rings whose key IDs Bouncy Castle read from the message, and Bouncy Castle
+reads no key ID from an algorithm 35 PKESK, so every key pair counts as addressed. All of them then go to
+decryptStream together with one passphrase, the cached one for the first key pair (matchedEntity). If the message is
+to a key that is not the first, or whose raw key loadCompositePrivateRing does not return (a v6 key with an ML-KEM
+subkey), its ML-KEM secret is tried with another key's passphrase, cannot be opened, and the composite decryptor
+reports no held key.
+
+Next: ask which of the three keys the failing message is to (type and version, made in PGPony or imported) and
+whether it has a passphrase.
+
+Answer (6 December 2026): the key is the v4 ML-KEM-768+X25519 key, made in PGPony, with no passphrase, and Thunderbird
+has one account. So the passphrase reading above does not fit. What does: only mail sent from Outlook on Android
+fails; mail from Outlook on iOS, and Thunderbird to K-9 both ways, decrypts through the API, and the failing mail
+decrypts when shared into PGPony or pasted into the Decrypt tab. The ciphertexts match under gpg --list-packets once
+extracted, so the difference is probably in what Thunderbird hands the provider for that mail (an HTML body, a
+quoted-printable or base64 part, changed line breaks around the armor), which the Decrypt tab and Share clean up
+(ArmorExtractor) and the provider path may not; a damaged armor that still parses as a session-key packet would give
+exactly this error. Next: asked for the raw source of one failing and one working mail (still encrypted to his key,
+so nothing readable), to compare what reaches the provider.
+
+## 13. Arabic (PR #138, RC2)
+
+PR #138 (6 December 2026) adds Arabic: values-ar/strings.xml with all 2,580 translatable strings and 33 plurals in
+all six Arabic forms, SupportedLanguage.AR (العربية) and "ar" in resolve(), ar in locales_config.xml,
+SupportedLanguageArTest, and fastlane/metadata/android/ar (title, short and full description). It is based on the RC1
+commit (564bc57), one commit ahead, and merges cleanly.
+
+Checked (6 December 2026, by script against the PR head e0a6210): every translatable string and plural of values/ is
+present, none extra; format arguments match in every string; no unescaped apostrophes; 8 strings left as in English
+are names or codes (PGPony, PIN, HTTP and the like). The manifest already has android:supportsRtl. The em dashes in
+the file (68) are the ones in the English source.
+
+Spot check of meaning (about 20 strings): mostly sound, with errors a review should catch. "Hardware key" is rendered
+"مفتاح الجهاز" (the device's key), so key_detail_offline_primary_body_card reads "on the device's key, not on this
+device"; key_detail_offline_primary_body turns "revoking the key, need the primary" into "revoking the primary key";
+revoke is "إبطال" in some strings and "إلغاء" in others; "the key's secret" is literal ("سر المفتاح").
+
+DECIDED (Kevin, 6 December 2026): Arabic goes in. Plan: merge #138 as it is (credit stays with the PR), then one
+review pass before RC2: a glossary (hardware key, security key, revoke, secret key, certification, passphrase,
+subkey, primary key) and reviewer agents over the whole file for meaning and consistency, with the fixes in our own
+commit, and the contributor asked on the PR to look them over. The RC2 strings (item 11's two) get Arabic too, which
+makes 12 languages.
+
+Merged 6 December 2026 (3393cb7). The contributor answered on the PR the same evening: hardware or security key is
+«مفتاح الأمان» throughout («مفتاح الجهاز» reads as the phone's own key); revoke is «إبطال» everywhere, with «إلغاء»
+kept for cancel only, so key, subkey, User ID and certification revocation read the same; and
+key_detail_offline_primary_body becomes «وإبطال المفتاح… يحتاج المفتاح الأساسي». The review glossary uses those two
+terms as given, plus the renderings already dominant in the file (passphrase «عبارة السر», subkey «المفتاح الفرعي»,
+primary key «المفتاح الأساسي», fingerprint «بصمة», User ID «معرف المستخدم», keyring «سلسلة المفاتيح») and
+certification «تصديق», keeping «شهادة» for certificate. Before the pass: 20 strings used «مفتاح الجهاز» and 28 of the
+70 revoke strings used «إلغاء».
+
+Review pass done (6 December 2026): eight reviewers over the whole file against values/, a sweep for consistency, then
+two reviewers over every change. 448 strings changed (values-ar only; line count unchanged, 3,504):
+- meaning, 256: "key" read as "main" (key servers as «الخوادم الرئيسية», 46 strings now «خوادم المفاتيح»), buttons
+  translated as nouns ("Import Key" as "the import key"), literal headers and file names translated
+  (-----BEGIN PGP MESSAGE-----, .sig, .gpg-id, authorized_keys, eval), library and host names (Bouncy Castle translated
+  literally, key.openpgp.org and key.pgpony.app for keys.*), a sign-only explainer cut off before "No encryption.
+  Anyone can read the text.", faq_a_algorithms missing its Bouncy Castle paragraph, the delete warning
+  key_delete_sheet_body pointing at the wrong thing, and one-word mistranslations (Keep mine, Saving, Pair, Serial,
+  Copied, Sign as, Theme).
+- hardware key, 46; revoke, 28; certification, 26 («اعتماد»/«المصادقة»/«شهادة» for certify now «تصديق»); other
+  terms, 16; placeholders and escapes, 13.
+- Sweep: passphrase «عبارة مرور» to «عبارة سر» (37), keyring «حلقة مفاتيح» to «سلسلة مفاتيح» (15), "Keyring tab"
+  left in English (7), quote marks escaped as \" in 19 more strings (Android stripped them), the Import Key help text
+  matched to the corrected button, a placeholder address in Arabic letters back to alice@example.com.
+- The second review corrected 24 of the 448 (pronoun gender after the term swaps, a dual, a number order) and rejected
+  none.
+After the pass: no «مفتاح الجهاز» for a hardware key, «إلغاء» left only where an Android folder permission is revoked;
+placeholders, \n counts and escapes match values/ in every string.
+
+Device check addition: keyring_tooltip_fab now says the + button is at the bottom left; confirm the button sits on the
+left in Arabic.
+
+Device check: switch to Arabic in Settings; the layout mirrors (navigation, back arrows, lists), fingerprints and key
+IDs read left to right, and the Encrypt, Decrypt, Key Details, Backup and Settings screens have no clipped text.
+Back to English afterwards.
+
 ## Device checks before the tag
 
 - Decrypt tab: a message encrypted only to a v4 key's ML-KEM-768 subkey (Encrypt tab, that key as the only

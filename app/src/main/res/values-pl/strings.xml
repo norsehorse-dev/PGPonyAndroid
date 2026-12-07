@@ -175,6 +175,8 @@
     <string name="settings_protect_destructive_subtitle">Wymagaj uwierzytelnienia na urządzeniu przed usunięciem klucza, usunięciem podklucza lub wyczyszczeniem wszystkich danych. Gdy ta opcja jest wyłączona, okna potwierdzenia nadal się wyświetlają.</string>
     <string name="settings_disable_destructive_title">Ukryj niebezpieczne operacje</string>
     <string name="settings_disable_destructive_subtitle">Ukrywa usuwanie klucza, usuwanie podklucza, usuwanie identyfikatora użytkownika i czyszczenie wszystkich danych dla osób, które nigdy z nich nie korzystają. Unieważnianie pozostaje dostępne. Domyślnie wyłączone.</string>
+    <string name="settings_block_screenshots_title">Blokuj zrzuty ekranu</string>
+    <string name="settings_block_screenshots_subtitle">Blokuje zrzuty ekranu, nagrywanie i udostępnianie ekranu we wszystkich oknach PGPony. Ekran kodu odzyskiwania kopii zapasowej jest zawsze blokowany.</string>
     <string name="settings_security_confirm_destructive_title">Potwierdź zmianę ochrony niebezpiecznych operacji</string>
     <string name="settings_data_clear_key_list_header_format">Klucze, które zostaną trwale zniszczone (%1$d):</string>
     <string name="settings_data_clear_type_word">USUŃ</string>

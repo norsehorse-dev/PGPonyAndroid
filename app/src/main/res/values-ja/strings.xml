@@ -1990,6 +1990,8 @@ PGPony は、古い OpenPGP 実装との相互運用性のために従来の RSA
     <string name="settings_protect_destructive_subtitle">鍵の削除、サブキーの削除、すべてのデータの消去の前に、デバイス認証を必要とします。オフの場合でも確認ダイアログは表示されます。</string>
     <string name="settings_disable_destructive_title">破壊的な操作を非表示</string>
     <string name="settings_disable_destructive_subtitle">鍵の削除、サブキーの削除、ユーザーIDの削除、すべてのデータの消去を、それらを使わない人向けに非表示にします。失効は引き続き利用できます。既定はオフです。</string>
+    <string name="settings_block_screenshots_title">スクリーンショットをブロック</string>
+    <string name="settings_block_screenshots_subtitle">すべての PGPony ウィンドウでスクリーンショット、画面録画、画面共有をブロックします。バックアップのリカバリーコード画面は常にブロックされます。</string>
     <string name="settings_security_confirm_destructive_title">破壊的操作ロックの変更を確認</string>
     <string name="encrypt_pq_mixed_warning">耐量子の弱点: %1$s はこのメッセージを従来型の暗号化で受け取るため、メッセージ全体が耐量子的に安全ではありません。完全な保護には、すべての受信者に耐量子鍵が必要です。</string>
     <string name="encrypt_subkey_label">%1$s: 暗号化サブキー</string>

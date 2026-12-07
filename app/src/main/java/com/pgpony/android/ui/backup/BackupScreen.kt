@@ -212,6 +212,9 @@ private fun ShowCodeBody(
     onConfirmChange: (String) -> Unit,
     onSave: () -> Unit
 ) {
+    // 4.8.5 RC2 (item 11): the recovery code is the only secret protecting the
+    // backup file, so this screen always blocks screenshots and recording.
+    com.pgpony.android.ui.components.SecureWindow()
     Text(stringResource(R.string.backup_code_heading), style = MaterialTheme.typography.titleMedium)
     Spacer(Modifier.height(8.dp))
 
@@ -282,6 +285,8 @@ private fun EnterCodeBody(
     onCodeChange: (String) -> Unit,
     onRestore: () -> Unit
 ) {
+    // 4.8.5 RC2 (item 11): the same code, typed in to restore.
+    com.pgpony.android.ui.components.SecureWindow()
     Text(
         stringResource(
             if (state.okcBackup) R.string.restore_code_heading_okc else R.string.restore_code_heading

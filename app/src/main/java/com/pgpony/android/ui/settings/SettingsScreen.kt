@@ -394,6 +394,23 @@ fun SettingsScreen(
                     ) { viewModel.setDestructiveActionsDisabled(target) }
                 }
             )
+            // ── 4.8.5 RC2 (item 11): FLAG_SECURE on every PGPony window ──
+            SettingsToggle(
+                title = stringResource(R.string.settings_block_screenshots_title),
+                subtitle = stringResource(R.string.settings_block_screenshots_subtitle),
+                icon = Icons.Filled.Shield,
+                iconTint = Color(0xFF8B5CF6),
+                checked = state.blockScreenshots,
+                onCheckedChange = { target ->
+                    guardSecurityChange(
+                        context.getString(R.string.settings_block_screenshots_title),
+                        context.getString(if (target) R.string.settings_security_confirm_enable_subtitle else R.string.settings_security_confirm_disable_subtitle)
+                    ) {
+                        viewModel.setBlockScreenshots(target)
+                        com.pgpony.android.ui.components.ScreenshotBlock.applyTo(context)
+                    }
+                }
+            )
             // ── 3.1.0 Phase 8 (E5 F-item): sign-by-default ──────────────
             SignByDefaultToggle()
             // ── 3.1.0 Phase 7 (B1/B2/B3): Remember Card PIN ─────────────

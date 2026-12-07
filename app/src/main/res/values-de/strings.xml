@@ -1994,6 +1994,8 @@ Optional kannst du die App hinter deinem Fingerabdruck oder Gesicht sperren, um 
     <string name="settings_protect_destructive_subtitle">Erfordert deine Geräteauthentifizierung, bevor ein Schlüssel gelöscht, ein Unterschlüssel entfernt oder alle Daten gelöscht werden. Bestätigungsdialoge gelten weiterhin, wenn dies aus ist.</string>
     <string name="settings_disable_destructive_title">Destruktive Aktionen ausblenden</string>
     <string name="settings_disable_destructive_subtitle">Blendet Schlüssel löschen, Unterschlüssel entfernen, Benutzer-ID entfernen und alle Daten löschen für Personen aus, die sie nie nutzen. Widerrufen bleibt verfügbar. Standardmäßig aus.</string>
+    <string name="settings_block_screenshots_title">Screenshots blockieren</string>
+    <string name="settings_block_screenshots_subtitle">Blockiert Screenshots, Bildschirmaufnahmen und Bildschirmfreigabe in allen PGPony-Fenstern. Der Bildschirm mit dem Wiederherstellungscode des Backups wird immer blockiert.</string>
     <string name="settings_security_confirm_destructive_title">Änderung der Sperre für destruktive Aktionen bestätigen</string>
     <string name="encrypt_pq_mixed_warning">Post-Quanten-Schwachstelle: %1$s erhält diese Nachricht mit klassischer Verschlüsselung, daher ist die gesamte Nachricht nicht post-quanten-sicher. Für vollen Schutz braucht jeder Empfänger einen Post-Quanten-Schlüssel.</string>
     <string name="encrypt_subkey_label">%1$s: Verschlüsselungs-Unterschlüssel</string>

@@ -125,4 +125,85 @@ class KeyAlgorithmLabelTest {
     fun `no key at all is Unknown`() {
         assertEquals("Unknown", KeyAlgorithmLabel.lookupCard(KeyAlgorithm.UNKNOWN, null))
     }
+
+    // 4.8.5 RC2 (item 10): a label that names an encryption subkey gets the
+    // primary in front of it on the Algorithm row and the badge.
+
+    private fun pqc(name: String): String =
+        javaClass.getResourceAsStream("/pqc/$name")!!.use { String(it.readBytes(), Charsets.UTF_8) }
+
+    @Test
+    fun `an Ed25519 key with a v4 ML-KEM-768 subkey names its primary`() {
+        val asc = pqc("rfc9980-a2-v4-ed25519-mlkem768-pub.asc")
+        assertEquals(
+            "Ed25519 + ML-KEM-768+X25519 (v4)",
+            KeyAlgorithmLabel.full(KeyAlgorithm.MLKEM768_X25519_V4, "item10-a2", asc)
+        )
+        assertEquals(
+            "Ed25519 + ML-KEM-768 v4",
+            KeyAlgorithmLabel.badge(KeyAlgorithm.MLKEM768_X25519_V4, "item10-a2", asc)
+        )
+    }
+
+    @Test
+    fun `an RSA primary is named in front of the ML-KEM label`() {
+        val asc = svc.generateKeyPair("Rsa", "rsa@example.test", KeyAlgorithm.RSA_2048, null).armoredPublicKey
+        assertEquals(
+            "RSA 2048 + ML-KEM-768+X25519 (v4)",
+            KeyAlgorithmLabel.full(KeyAlgorithm.MLKEM768_X25519_V4, "item10-rsa", asc)
+        )
+        assertEquals(
+            "RSA 2048 + ML-KEM-768 v4",
+            KeyAlgorithmLabel.badge(KeyAlgorithm.MLKEM768_X25519_V4, "item10-rsa", asc)
+        )
+    }
+
+    @Test
+    fun `a v6 Ed25519 key with an ML-KEM-768 subkey names its primary`() {
+        val asc = pqc("rfc9580-pqc-sample-key.asc")
+        assertEquals(
+            "Ed25519 + ML-KEM-768+X25519 (v6)",
+            KeyAlgorithmLabel.full(KeyAlgorithm.MLKEM768_X25519_V6, "item10-v6", asc)
+        )
+        assertEquals(
+            "Ed25519 + ML-KEM-768 v6",
+            KeyAlgorithmLabel.badge(KeyAlgorithm.MLKEM768_X25519_V6, "item10-v6", asc)
+        )
+    }
+
+    @Test
+    fun `an ML-DSA key already names its primary and is unchanged`() {
+        val asc = pqc("rfc9980-a3-mldsa65-ed25519-cert.asc")
+        assertEquals(
+            KeyAlgorithm.MLDSA65_ED25519_V6.displayName,
+            KeyAlgorithmLabel.full(KeyAlgorithm.MLDSA65_ED25519_V6, "item10-mldsa", asc)
+        )
+        assertEquals(
+            KeyAlgorithm.MLDSA65_ED25519_V6.shortName,
+            KeyAlgorithmLabel.badge(KeyAlgorithm.MLDSA65_ED25519_V6, "item10-mldsa", asc)
+        )
+    }
+
+    @Test
+    fun `the primary is read from its own packet when the ring does not parse`() {
+        val primary = KeyAlgorithmLabel.primaryPacketOf(pqc("rfc9980-a2-v4-ed25519-mlkem768-pub.asc"))
+        assertEquals("Ed25519", primary?.let { KeyAlgorithmLabel.of(it) })
+        assertEquals(null, KeyAlgorithmLabel.primaryPacketOf("not a key"))
+    }
+
+    @Test
+    fun `every KeyAlgorithm value is sorted as naming the primary or an encryption subkey`() {
+        val namesPrimary = setOf(
+            KeyAlgorithm.RSA_2048, KeyAlgorithm.RSA_3072, KeyAlgorithm.RSA_4096, KeyAlgorithm.RSA_8192,
+            KeyAlgorithm.ED25519_CV25519, KeyAlgorithm.V6_ED25519, KeyAlgorithm.V6_ED448,
+            KeyAlgorithm.ECDSA, KeyAlgorithm.ECDSA_NIST_P256, KeyAlgorithm.ECDSA_NIST_P384,
+            KeyAlgorithm.ECDSA_NIST_P521, KeyAlgorithm.ECDSA_BRAINPOOL_P256, KeyAlgorithm.ECDSA_BRAINPOOL_P384,
+            KeyAlgorithm.ECDSA_BRAINPOOL_P512, KeyAlgorithm.ECDSA_SECP256K1,
+            KeyAlgorithm.MLDSA65_ED25519_V6, KeyAlgorithm.MLDSA87_ED448_V6,
+            KeyAlgorithm.UNKNOWN,
+        )
+        val subkey = KeyAlgorithmLabel.NAMES_ENCRYPTION_SUBKEY
+        assertEquals("sorted both ways", emptySet<KeyAlgorithm>(), namesPrimary intersect subkey)
+        assertEquals("not sorted yet", emptySet<KeyAlgorithm>(), KeyAlgorithm.values().toSet() - namesPrimary - subkey)
+    }
 }

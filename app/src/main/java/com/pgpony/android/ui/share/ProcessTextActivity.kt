@@ -69,6 +69,8 @@ class ProcessTextActivity : AppCompatActivity(), DocumentCreatorHost {
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
             setRecentsScreenshotEnabled(false)
         }
+        // 4.8.5 RC2 (item 11): Block screenshots covers this window too.
+        com.pgpony.android.ui.components.ScreenshotBlock.apply(this)
 
         val mode = ProcessText.modeFor(intent?.action, intent?.component?.className)
         val text = intent?.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString().orEmpty()

@@ -128,3 +128,32 @@ Moved to 4.8.5 (item 2).
 ## 11. Looking up a sender's key from a mail app
 
 Moved to 4.8.5 (item 4).
+
+## 12. The NIST and brainpool post-quantum composites (experimental)
+
+Request (6 December 2026, by email): the algorithms of draft-ietf-openpgp-nist-bp-comp, as experimental options. The
+draft pairs ML-KEM with ECDH on NIST P-256 or P-384 or brainpoolP256r1 or brainpoolP384r1, and ML-DSA with ECDSA on
+the same curves, as RFC 9980 pairs them with X25519, X448, Ed25519 and Ed448.
+
+DECIDED (Kevin, 6 December 2026): 4.9.0, experimental.
+
+Plan: read the draft's current version first for its algorithm IDs (provisional, not in the IANA registry yet), the
+KEM combiner and the signature encoding, and pin the version in the code and the release notes. Generate, import,
+encrypt, decrypt, sign and verify, behind the same experimental label as the other draft algorithms, with a warning
+that keys made now may not open in a later version if the draft changes its IDs. Interop: whatever implements the
+draft by then (GnuPG and Sequoia status to check when this starts). iOS follows once Android has it.
+
+## 13. SSH authentication with ssh-mldsa87-p384 (experimental)
+
+Request (6 December 2026, by email): OpenSSH's ML-DSA-87 + ECDSA P-384 key type (listed in ssh-keygen -t on
+OpenBSD-current as mldsa87-p384), next to the experimental ssh-mldsa44-ed25519 keys from 4.8.0 (SshKeysScreen,
+MlDsaEd25519Ssh). The reporter heard its wire name may not carry "@openssh.com"; 10.6 already did that for
+mldsa44-ed25519 (MlDsaEd25519Ssh.kt).
+
+DECIDED (Kevin, 6 December 2026): 4.9.0, experimental.
+
+Plan: a second SSH-only key type beside mldsa44-ed25519: generate, export the OpenSSH public and private key, sign
+for the agent. Take the wire name, the key and signature encodings and the hash from the OpenSSH source of the release
+that ships it, not from the man page. Test against that OpenSSH (ssh-keygen -Y verify, and a login to a server
+with it in authorized_keys). No OpenPGP form and no card support, as for mldsa44-ed25519.
+

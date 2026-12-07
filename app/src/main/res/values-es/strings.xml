@@ -1994,6 +1994,8 @@ Opcionalmente, bloquea la app con tu huella digital o cara para mayor tranquilid
     <string name="settings_protect_destructive_subtitle">Exige la autenticación de tu dispositivo antes de eliminar una clave, quitar una subclave o borrar todos los datos. Los diálogos de confirmación siguen aplicándose cuando está desactivado.</string>
     <string name="settings_disable_destructive_title">Ocultar acciones destructivas</string>
     <string name="settings_disable_destructive_subtitle">Oculta eliminar clave, quitar subclave, quitar ID de usuario y borrar todos los datos para quienes nunca los usan. Revocar sigue disponible. Desactivado por defecto.</string>
+    <string name="settings_block_screenshots_title">Bloquear capturas de pantalla</string>
+    <string name="settings_block_screenshots_subtitle">Bloquea capturas, grabación y uso compartido de pantalla en todas las ventanas de PGPony. La pantalla del código de recuperación de la copia siempre está bloqueada.</string>
     <string name="settings_security_confirm_destructive_title">Confirmar cambio del bloqueo de acciones destructivas</string>
     <string name="encrypt_pq_mixed_warning">Eslabón débil poscuántico: %1$s recibirá este mensaje con cifrado clásico, por lo que el mensaje completo no es seguro frente a lo cuántico. Cada destinatario necesita una clave poscuántica para una protección total.</string>
     <string name="encrypt_subkey_label">%1$s: subclave de cifrado</string>

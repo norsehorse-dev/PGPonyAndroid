@@ -274,6 +274,8 @@
     <string name="settings_protect_destructive_subtitle">اطلب مصادقة جهازك قبل حذف مفتاح أو إزالة مفتاح فرعي أو مسح كافة البيانات. تظل مربعات حوار التأكيد سارية عند إيقاف تشغيلها.</string>
     <string name="settings_disable_destructive_title">إخفاء الإجراءات المدمرة</string>
     <string name="settings_disable_destructive_subtitle">إخفاء حذف المفتاح، وإزالة المفتاح الفرعي، وإزالة معرف المستخدم، ومسح جميع البيانات للأشخاص الذين لا يستخدمونها مطلقًا. يبقى الإبطال متاحًا. إيقاف بشكل افتراضي.</string>
+    <string name="settings_block_screenshots_title">منع لقطات الشاشة</string>
+    <string name="settings_block_screenshots_subtitle">يمنع لقطات الشاشة وتسجيل الشاشة ومشاركتها في جميع نوافذ PGPony. ويُطبَّق المنع دائمًا على شاشة رمز الاسترداد للنسخة الاحتياطية.</string>
     <string name="settings_security_confirm_destructive_title">قم بتأكيد تغيير قفل الإجراء المدمر</string>
     <string name="settings_data_clear_key_list_header_format">المفاتيح التي سيتم تدميرها بشكل دائم (%1$d):</string>
     <string name="settings_data_clear_type_word">حذف</string>

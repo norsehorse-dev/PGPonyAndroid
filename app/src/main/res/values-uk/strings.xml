@@ -264,6 +264,8 @@
     <string name="settings_protect_destructive_subtitle">Вимагати автентифікацію пристрою перед видаленням ключа, вилученням підключа або очищенням усіх даних. Діалоги підтвердження діють і тоді, коли цей параметр вимкнено.</string>
     <string name="settings_disable_destructive_title">Приховати руйнівні дії</string>
     <string name="settings_disable_destructive_subtitle">Приховує видалення ключа, вилучення підключа, вилучення ідентифікатора користувача та очищення всіх даних для тих, хто ними ніколи не користується. Відкликання залишається доступним. За замовчуванням вимкнено.</string>
+    <string name="settings_block_screenshots_title">Блокувати знімки екрана</string>
+    <string name="settings_block_screenshots_subtitle">Блокує знімки, запис і демонстрацію екрана в усіх вікнах PGPony. Екран коду відновлення резервної копії блокується завжди.</string>
     <string name="settings_security_confirm_destructive_title">Підтвердьте зміну блокування руйнівних дій</string>
     <string name="settings_data_clear_key_list_header_format">Ключі, які буде остаточно знищено (%1$d):</string>
     <string name="settings_data_clear_type_word">ВИДАЛИТИ</string>

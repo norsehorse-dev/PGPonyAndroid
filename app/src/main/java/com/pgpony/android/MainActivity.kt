@@ -732,10 +732,13 @@ class MainActivity :
         // screenshot, WITHOUT FLAG_SECURE — so in-app screenshots (QR
         // key sharing) keep working. Pre-33 devices rely on the ON_PAUSE
         // privacy cover mounted below, which is also what their snapshot
-        // captures. FLAG_SECURE itself stays scoped to PassEntryScreen.
+        // captures. FLAG_SECURE itself stays scoped to the secure screens
+        // (ui/components/SecureWindow.kt) unless the user turns on Block
+        // screenshots (4.8.5 RC2, item 11), applied here and on each change.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             setRecentsScreenshotEnabled(false)
         }
+        com.pgpony.android.ui.components.ScreenshotBlock.apply(this)
 
         pendingAction.value = IntentHandler.process(intent, contentResolver)
 
@@ -1557,8 +1560,8 @@ fun PGPonyMainScreen(
         // survive a lock/unlock cycle instead of being torn down and
         // rebuilt on unlock. FLAG_SECURE is deliberately NOT what keeps
         // this content out of the recents thumbnail (see the G8 note
-        // below this function): FLAG_SECURE stays scoped to
-        // PassEntryScreen only. Recents protection is API 33+'s
+        // below this function): FLAG_SECURE stays scoped to the secure
+        // screens unless Block screenshots is on. Recents protection is API 33+'s
         // setRecentsScreenshotEnabled(false) plus the G8 privacy cover
         // on pre-33, both already scoped to the whole activity task and
         // unaffected by whether the NavHost is composed underneath.
@@ -1578,9 +1581,9 @@ fun PGPonyMainScreen(
 // API 33+ setRecentsScreenshotEnabled(false) in onCreate blanks the
 // snapshot outright and this cover is the belt-and-suspenders visual
 // during the switcher transition; pre-33 the cover IS what the
-// snapshot captures. FLAG_SECURE deliberately stays scoped to
-// PassEntryScreen — applied globally it would break in-app screenshots
-// of QR key sharing.
+// snapshot captures. FLAG_SECURE stays scoped to the secure screens by
+// default, since applied globally it breaks in-app screenshots of QR key
+// sharing; 4.8.5 RC2 (item 11) lets the user turn it on everywhere.
 //
 // Succession note (Phases 3/4): ProviderInteractionActivity coming to
 // the front pauses MainActivity, and the cover behind an activity that

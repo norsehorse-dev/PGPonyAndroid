@@ -1994,6 +1994,8 @@ Opcionalmente, bloqueie o app com sua impressão digital ou rosto para mais tran
     <string name="settings_protect_destructive_subtitle">Exige a autenticação do seu dispositivo antes de excluir uma chave, remover uma subchave ou apagar todos os dados. As caixas de diálogo de confirmação continuam valendo quando isto está desativado.</string>
     <string name="settings_disable_destructive_title">Ocultar ações destrutivas</string>
     <string name="settings_disable_destructive_subtitle">Oculta excluir chave, remover subchave, remover ID de usuário e apagar todos os dados para quem nunca os usa. Revogar continua disponível. Desativado por padrão.</string>
+    <string name="settings_block_screenshots_title">Bloquear capturas de tela</string>
+    <string name="settings_block_screenshots_subtitle">Bloqueia capturas, gravação e compartilhamento de tela em todas as janelas do PGPony. A tela do código de recuperação do backup é sempre bloqueada.</string>
     <string name="settings_security_confirm_destructive_title">Confirmar alteração do bloqueio de ações destrutivas</string>
     <string name="encrypt_pq_mixed_warning">Elo fraco pós-quântico: %1$s receberá esta mensagem com criptografia clássica, então a mensagem inteira não é segura contra o quântico. Cada destinatário precisa de uma chave pós-quântica para proteção total.</string>
     <string name="encrypt_subkey_label">%1$s: subchave de criptografia</string>

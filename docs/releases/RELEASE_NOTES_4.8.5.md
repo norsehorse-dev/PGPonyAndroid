@@ -1,8 +1,8 @@
 # PGPony 4.8.5
 
-A patch release with fixes for decryption, mail apps and key imports, a security key fix contributed in #131, and
-two features brought forward from 4.9.0. 4.8.5 carries versionCode 485 and installs in place over 4.8.4. 4.8.5 RC1
-came before it, as a GitHub pre-release.
+A patch release with fixes for decryption, mail apps and key imports, a security key fix contributed in #131,
+Arabic contributed in #138, a setting that blocks screenshots, and two features brought forward from 4.9.0. 4.8.5
+carries versionCode 485 and installs in place over 4.8.4. 4.8.5 RC1 and RC2 came before it, as GitHub pre-releases.
 
 ## Decrypt
 
@@ -48,6 +48,11 @@ a subkey made in gpg, or moved to a security key and shared as the public key al
 new subkey still needs a binding your primary key made. A key server refresh and an Autocrypt header still add no
 subkeys to your own key.
 
+The Algorithm row in Key Details and the badge on the Keyring name the primary key as well as the encryption subkey.
+A key with an ML-KEM subkey, or a v6 key labelled by its X25519 or X448 subkey, showed only the subkey's type, so an
+Ed25519 key with an ML-KEM-768 subkey read "ML-KEM-768+X25519 (v4)" and now reads "Ed25519 + ML-KEM-768+X25519
+(v4)". The primary, which certifies and usually signs, appeared only in the subkey list.
+
 ## Security keys
 
 A security key with an offline primary and only its subkeys on the card pairs onto the one keyring entry of its key
@@ -55,3 +60,18 @@ A security key with an offline primary and only its subkeys on the card pairs on
 a card that no key in the keyring matches now offers to look up its public key, from the URL stored on the card or
 from the key servers that have Lookup turned on in Settings. Nothing is looked up until you choose, and nothing at all
 in offline mode. A key that is found is used only when it holds every key on the card.
+
+## Privacy
+
+The screen that shows the backup recovery code now blocks screenshots, screen recording and screen sharing. The code
+is the only thing protecting the backup file, which holds your whole keyring, and a screenshot of it can end up in a
+photo library or a cloud backup. The screen where you type the code to restore is blocked the same way.
+
+Settings, Security has a new switch, Block screenshots, that does the same for every PGPony window. It is off by
+default, since it also blocks screenshots of a QR code you may want to share. The screens mail apps open through
+the OpenPGP API (passphrase, PIN, consent) were already blocked and still are.
+
+## Languages
+
+PGPony is now in Arabic, contributed in #138, with the layout mirrored for right-to-left. That makes 12 languages
+besides English.

@@ -274,6 +274,9 @@
     <string name="settings_protect_destructive_subtitle">Require your device authentication before deleting a key, removing a subkey, or clearing all data. Confirmation dialogs still apply when this is off.</string>
     <string name="settings_disable_destructive_title">Hide destructive actions</string>
     <string name="settings_disable_destructive_subtitle">Hide delete key, remove subkey, remove User ID, and clear all data for people who never use them. Revoke stays available. Off by default.</string>
+    <!-- 4.8.5 RC2 (item 11): FLAG_SECURE on every PGPony window -->
+    <string name="settings_block_screenshots_title">Block screenshots</string>
+    <string name="settings_block_screenshots_subtitle">Blocks screenshots, screen recording and screen sharing in every PGPony window. The backup recovery code screen is always blocked.</string>
     <string name="settings_security_confirm_destructive_title">Confirm destructive-action lock change</string>
     <string name="settings_data_clear_key_list_header_format">Keys that will be permanently destroyed (%1$d):</string>
     <string name="settings_data_clear_type_word">DELETE</string>

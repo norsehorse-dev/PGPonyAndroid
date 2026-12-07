@@ -264,6 +264,8 @@
     <string name="settings_protect_destructive_subtitle">Bir anahtarı silmeden, bir alt anahtarı kaldırmadan veya tüm verileri temizlemeden önce cihazınızın kimlik doğrulamasını iste. Bu ayar kapalıyken de onay iletişim kutuları gösterilmeye devam eder.</string>
     <string name="settings_disable_destructive_title">Yıkıcı işlemleri gizle</string>
     <string name="settings_disable_destructive_subtitle">Bunları hiç kullanmayanlar için anahtar silme, alt anahtar kaldırma, Kullanıcı Kimliği kaldırma ve tüm verileri temizleme seçeneklerini gizle. Geçersiz kılma kullanılabilir kalır. Varsayılan olarak kapalıdır.</string>
+    <string name="settings_block_screenshots_title">Ekran görüntülerini engelle</string>
+    <string name="settings_block_screenshots_subtitle">PGPony\'nin tüm pencerelerinde ekran görüntüsü almayı, ekran kaydını ve ekran paylaşımını engeller. Yedek kurtarma kodu ekranı her zaman engellenir.</string>
     <string name="settings_security_confirm_destructive_title">Yıkıcı işlem kilidi değişikliğini onaylayın</string>
     <string name="settings_data_clear_key_list_header_format">Kalıcı olarak yok edilecek anahtarlar (%1$d):</string>
     <string name="settings_data_clear_type_word">SİL</string>

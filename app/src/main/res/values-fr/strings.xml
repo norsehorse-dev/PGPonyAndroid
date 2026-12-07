@@ -1994,6 +1994,8 @@ Vous pouvez aussi verrouiller l\'application derrière votre empreinte digitale 
     <string name="settings_protect_destructive_subtitle">Exige l\'authentification de votre appareil avant de supprimer une clé, retirer une sous-clé ou effacer toutes les données. Les boîtes de dialogue de confirmation s\'appliquent toujours lorsque c\'est désactivé.</string>
     <string name="settings_disable_destructive_title">Masquer les actions destructrices</string>
     <string name="settings_disable_destructive_subtitle">Masque supprimer la clé, retirer une sous-clé, retirer un ID utilisateur et effacer toutes les données pour ceux qui ne s\'en servent jamais. Révoquer reste disponible. Désactivé par défaut.</string>
+    <string name="settings_block_screenshots_title">Bloquer les captures d\'écran</string>
+    <string name="settings_block_screenshots_subtitle">Bloque les captures, l\'enregistrement et le partage d\'écran dans toutes les fenêtres de PGPony. L\'écran du code de récupération de la sauvegarde est toujours bloqué.</string>
     <string name="settings_security_confirm_destructive_title">Confirmer la modification du verrouillage des actions destructrices</string>
     <string name="encrypt_pq_mixed_warning">Maillon faible post-quantique : %1$s recevra ce message avec un chiffrement classique, donc l\'ensemble du message n\'est pas sûr face au quantique. Chaque destinataire a besoin d\'une clé post-quantique pour une protection complète.</string>
     <string name="encrypt_subkey_label">%1$s : sous-clé de chiffrement</string>

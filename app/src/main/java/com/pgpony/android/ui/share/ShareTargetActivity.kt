@@ -137,6 +137,8 @@ class ShareTargetActivity : AppCompatActivity(), DocumentCreatorHost {
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
             setRecentsScreenshotEnabled(false)
         }
+        // 4.8.5 RC2 (item 11): Block screenshots covers this window too.
+        com.pgpony.android.ui.components.ScreenshotBlock.apply(this)
         locked = lockEnabled()
 
         val content = IntentHandler.classifyShareIntent(intent, contentResolver)
