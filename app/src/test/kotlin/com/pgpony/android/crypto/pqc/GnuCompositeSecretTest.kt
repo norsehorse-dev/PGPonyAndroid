@@ -285,4 +285,72 @@ class GnuCompositeSecretTest {
             )
         }
     }
+
+    // ── 4.8.5 RC3 (#140): the Curve25519 secret of ky768_cv25519 ──────
+
+    /** The gpg S-expression of every algo 8 secret subkey in [raw], rewritten by [transform]. */
+    private fun rewriteSexp(raw: ByteArray, transform: (ByteArray) -> ByteArray): ByteArray =
+        join(packets(raw).map { p ->
+            if (p.tag != 7 || (p.body[5].toInt() and 0xFF) != 8) return@map p
+            val secStart = 10 + u32(p.body, 6)
+            val sexp = transform(p.body.copyOfRange(secStart + 13, p.body.size))
+            val body = ByteArrayOutputStream().apply {
+                write(p.body, 0, secStart + 9)
+                write(byteArrayOf((sexp.size ushr 24).toByte(), (sexp.size ushr 16).toByte(), (sexp.size ushr 8).toByte(), sexp.size.toByte()))
+                write(sexp)
+            }.toByteArray()
+            Pkt(p.tag, body)
+        })
+
+    private fun indexOf(hay: ByteArray, needle: ByteArray): Int =
+        (0..hay.size - needle.size).firstOrNull { i -> needle.indices.all { hay[i + it] == needle[it] } } ?: -1
+
+    private val flagsAtom = "(5:flags9:djb-tweak)".toByteArray()
+    private val dMarker = "(1:d32:".toByteArray()
+
+    @Test
+    fun `a ky768 export writes the X25519 secret as gpg does, flagged and big-endian`() {
+        val key = gpgExport(KeyAlgorithm.MLKEM768_X25519_LIBREPGP, null)
+        val nativeComposite = key.native.secretKeys.asSequence().first { it.publicKey.algorithm == 8 }
+        val native = CompositeLibrePGPKeyMaterial.extractFromPacket(nativeComposite.encoded, null).x25519Secret
+        val sub = packets(dearmor(key.armored)).first { it.tag == 7 && (it.body[5].toInt() and 0xFF) == 8 }
+        val sexp = sub.body.copyOfRange(10 + u32(sub.body, 6) + 13, sub.body.size)
+        assertTrue("flags djb-tweak", indexOf(sexp, flagsAtom) >= 0)
+        val at = indexOf(sexp, dMarker)
+        assertTrue("an unprotected d", at >= 0)
+        assertArrayEquals(native.reversedArray(), sexp.copyOfRange(at + dMarker.size, at + dMarker.size + 32))
+
+        // And it comes back in, and decrypts.
+        val ring = imported(key.armored)
+        decrypts(key, ring, null)
+    }
+
+    @Test
+    fun `a ky768 secret as gpg exports it decrypts`() {
+        // The protected form: the flag is part of the OCB associated data.
+        val key = gpgExport(KeyAlgorithm.MLKEM768_X25519_LIBREPGP, "pw")
+        assertTrue(dearmor(key.armored).let { indexOf(it, flagsAtom) >= 0 })
+        decrypts(key, imported(key.armored), "pw")
+    }
+
+    @Test
+    fun `a ky768 export from before RC3 still imports and decrypts`() {
+        // No flag and the native scalar, as LibrePGPGnuSecretExport wrote it
+        // until 4.8.5 RC3.
+        val key = gpgExport(KeyAlgorithm.MLKEM768_X25519_LIBREPGP, null)
+        val old = rewriteSexp(dearmor(key.armored)) { sexp ->
+            val f = indexOf(sexp, flagsAtom)
+            val without = sexp.copyOfRange(0, f) + sexp.copyOfRange(f + flagsAtom.size, sexp.size)
+            val at = indexOf(without, dMarker) + dMarker.size
+            without.copyOfRange(0, at) + without.copyOfRange(at, at + 32).reversedArray() +
+                without.copyOfRange(at + 32, without.size)
+        }
+        decrypts(key, imported(armor(old)), null)
+    }
+
+    @Test
+    fun `an X448 export carries no djb-tweak flag`() {
+        val key = gpgExport(KeyAlgorithm.MLKEM1024_X448_LIBREPGP, null)
+        assertTrue(indexOf(dearmor(key.armored), flagsAtom) < 0)
+    }
 }

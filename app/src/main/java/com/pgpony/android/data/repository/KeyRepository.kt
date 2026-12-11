@@ -2869,6 +2869,25 @@ class KeyRepository(
         }
         return byFingerprint.values.toList()
     }
+
+    /**
+     * 4.8.5 RC3 (#143): the user ID on [fingerprint]'s key whose address is
+     * [email] (a bare address or "Name <address>"), or null when the key has
+     * none or its ring cannot be read. The signing-key answer to a mail app
+     * names this identity, not the primary one, so an account on a secondary
+     * identity is not reported as a mismatch.
+     */
+    fun userIdForEmail(fingerprint: String, email: String): String? {
+        val target = email.substringAfterLast('<').substringBefore('>').trim()
+            .ifEmpty { email.trim() }
+        if (target.isEmpty()) return null
+        val ring = runCatching { loadPublicKeyRing(fingerprint) }.getOrNull() ?: return null
+        return ring.publicKey.userIDs.asSequence().firstOrNull { uid ->
+            uid.substringAfterLast('<').substringBefore('>').trim()
+                .ifEmpty { uid.trim() }
+                .equals(target, ignoreCase = true)
+        }
+    }
     suspend fun getDefaultKey(): PGPKeyEntity? = dao.getDefaultKey()
     suspend fun keyCount(): Int = dao.count()
 

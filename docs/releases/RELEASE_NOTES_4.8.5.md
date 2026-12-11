@@ -2,7 +2,8 @@
 
 A patch release with fixes for decryption, mail apps and key imports, a security key fix contributed in #131,
 Arabic contributed in #138, a setting that blocks screenshots, and two features brought forward from 4.9.0. 4.8.5
-carries versionCode 485 and installs in place over 4.8.4. 4.8.5 RC1 and RC2 came before it, as GitHub pre-releases.
+carries versionCode 485 and installs in place over 4.8.4. 4.8.5 RC1, RC2 and RC3 came before it, as GitHub
+pre-releases.
 
 ## Decrypt
 
@@ -15,11 +16,21 @@ A key whose encryption flag was removed still decrypts what was sent to it (#136
 self-signature, so an RSA subkey replaced by an ML-KEM-768 subkey for new mail stopped opening the old mail, though
 revoking or expiring it never did. A key that was never marked for encryption still can't decrypt.
 
+A secret key exported by GnuPG 2.5 with a ky768_cv25519 subkey decrypts (#140). It imported, but every message to
+that subkey failed with "checksum failed". gpg keeps that subkey's X25519 secret in the opposite byte order to the
+one PGPony used, and PGPony read it as it was. ky1024_cv448 keys were not affected. Exporting such a key in GnuPG
+format now writes the secret the way gpg does too, so gpg can use the X25519 half; a ky768_cv25519 key exported from
+PGPony to gpg before 4.8.5 needs exporting again.
+
 ## Mail apps
 
 With "Ask which key to sign with" on, choosing the key now sends the message (#133). The choice reached PGPony only
 through the request the mail app sends next, and a mail app that sent a fresh request lost it, so PGPony asked again,
 every time. PGPony now also keeps the choice for that app's next request for two minutes.
+
+A key whose second identity is the mail account's address can be chosen for that account in Thunderbird and signs
+its mail (#143). The key picker showed only a key's first identity, and PGPony told the mail app that identity's
+name, so Thunderbird refused to send with "the end-to-end key does not match the sender".
 
 A passphrase or security key PIN kept "until I clear it" is held in memory, so restarting the phone clears it too.
 The dialog and Settings now say so (#135).
@@ -52,6 +63,12 @@ The Algorithm row in Key Details and the badge on the Keyring name the primary k
 A key with an ML-KEM subkey, or a v6 key labelled by its X25519 or X448 subkey, showed only the subkey's type, so an
 Ed25519 key with an ML-KEM-768 subkey read "ML-KEM-768+X25519 (v4)" and now reads "Ed25519 + ML-KEM-768+X25519
 (v4)". The primary, which certifies and usually signs, appeared only in the subkey list.
+
+## Signatures
+
+An ML-DSA-87 + Ed448 key signs with SHA-512, to match its strength (#141). It signed with SHA-256 like ML-DSA-65.
+Both are valid under RFC 9980, which asks for a digest of at least 256 bits, and signatures already made still
+verify. ML-DSA-65 + Ed25519 keys keep SHA-256.
 
 ## Security keys
 

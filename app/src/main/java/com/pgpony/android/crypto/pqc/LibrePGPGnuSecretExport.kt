@@ -115,15 +115,19 @@ object LibrePGPGnuSecretExport {
         val material = CompositeLibrePGPKeyMaterial.extractFromPacket(packet, sourcePassphrase)
         val (eccPub, kyberPub) = CompositeLibrePGPKeyMaterial.publicMaterial(packet)
 
-        val d = material.x25519Secret
+        // 4.8.5 RC3 (#140): a Curve25519 secret goes out as gpg writes it,
+        // flagged djb-tweak and big-endian. X448 is written as it is.
+        val djb = suite.curve == EccCurve.X25519
+        val d = if (djb) material.x25519Secret.reversedArray() else material.x25519Secret
+        val flags = if (djb) DJB_TWEAK else null
         val s = MLKEMPrivateKeyParameters(suite.mlkem.params, material.kyberSeed).encoded
         val curve = curveName(suite.curve)
         val kyber = kyberName(suite.mlkem)
 
         val sexp = if (protectPassphrase == null) {
-            buildUnprotectedSexp(curve, eccPub, d, kyber, kyberPub, s)
+            buildUnprotectedSexp(curve, eccPub, d, kyber, kyberPub, s, flags)
         } else {
-            buildProtectedSexp(curve, eccPub, d, kyber, kyberPub, s, protectPassphrase, random)
+            buildProtectedSexp(curve, eccPub, d, kyber, kyberPub, s, protectPassphrase, random, flags)
         }
 
         val pkMatLen = readUInt32(body, 6)
@@ -140,13 +144,23 @@ object LibrePGPGnuSecretExport {
     }
     private fun atom(o: ByteArrayOutputStream, t: String) = atom(o, t.toByteArray(Charsets.US_ASCII))
 
+    /** 4.8.5 RC3 (#140): the flag gpg puts on a Curve25519 key. */
+    const val DJB_TWEAK = "djb-tweak"
+
+    private fun writeFlags(o: ByteArrayOutputStream, flags: String?) {
+        if (flags == null) return
+        o.write('('.code); atom(o, "flags"); atom(o, flags); o.write(')'.code)
+    }
+
     private fun buildUnprotectedSexp(
-        curve: String, q: ByteArray, d: ByteArray, kyber: String, p: ByteArray, s: ByteArray
+        curve: String, q: ByteArray, d: ByteArray, kyber: String, p: ByteArray, s: ByteArray,
+        flags: String? = null
     ): ByteArray = ByteArrayOutputStream().apply {
         write('('.code); atom(this, "composite-key")
         write('('.code); atom(this, "private-key")
         write('('.code); atom(this, "ecc")
         write('('.code); atom(this, "curve"); atom(this, curve); write(')'.code)
+        writeFlags(this, flags)
         write('('.code); atom(this, "q"); atom(this, q); write(')'.code)
         write('('.code); atom(this, "d"); atom(this, d); write(')'.code)
         write(')'.code); write(')'.code)
@@ -156,18 +170,19 @@ object LibrePGPGnuSecretExport {
 
     private fun buildProtectedSexp(
         curve: String, q: ByteArray, d: ByteArray, kyber: String, p: ByteArray, s: ByteArray,
-        passphrase: CharArray, random: SecureRandom
+        passphrase: CharArray, random: SecureRandom, flags: String? = null
     ): ByteArray {
         val salt = ByteArray(8).also { random.nextBytes(it) }
         val nonce = ByteArray(12).also { random.nextBytes(it) }
         val ts = timestamp()
-        val ct = ocbProtectEccSecret(passphrase, curve, q, d, salt, nonce, S2K_COUNT, ts)
+        val ct = ocbProtectEccSecret(passphrase, curve, q, d, salt, nonce, S2K_COUNT, ts, flags)
 
         return ByteArrayOutputStream().apply {
             write('('.code); atom(this, "composite-key")
             write('('.code); atom(this, "protected-private-key")
             write('('.code); atom(this, "ecc")
             write('('.code); atom(this, "curve"); atom(this, curve); write(')'.code)
+            writeFlags(this, flags)
             write('('.code); atom(this, "q"); atom(this, q); write(')'.code)
             write('('.code); atom(this, "protected"); atom(this, "openpgp-s2k3-ocb-aes")
             write('('.code)
@@ -199,13 +214,15 @@ object LibrePGPGnuSecretExport {
      */
     fun ocbProtectEccSecret(
         passphrase: CharArray, curve: String, q: ByteArray, d: ByteArray,
-        salt: ByteArray, nonce: ByteArray, count: Int, ts: ByteArray
+        salt: ByteArray, nonce: ByteArray, count: Int, ts: ByteArray, flags: String? = null
     ): ByteArray {
         val key = s2kSha1(charsToBytes(passphrase), salt, count, 16)
 
+        // The ecc list without its protected element, flags included.
         val aad = ByteArrayOutputStream().apply {
             write('('.code); atom(this, "ecc")
             write('('.code); atom(this, "curve"); atom(this, curve); write(')'.code)
+            writeFlags(this, flags)
             write('('.code); atom(this, "q"); atom(this, q); write(')'.code)
             write('('.code); atom(this, "protected-at"); atom(this, ts); write(')'.code)
             write(')'.code)

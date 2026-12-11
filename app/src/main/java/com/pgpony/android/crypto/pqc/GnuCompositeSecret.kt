@@ -174,7 +174,13 @@ object GnuCompositeSecret {
         val r = region(body) ?: throw IllegalArgumentException("not a gpg composite secret")
         val root = parse(body, r.sexpStart, r.sexpStart + r.sexpLen)
         val parts = Parts.of(root)
-        val d = normalizeScalar(eccScalar(parts, passphrase), suite.curve)
+        // 4.8.5 RC3 (#140): libgcrypt keeps a Curve25519 secret flagged
+        // djb-tweak big-endian, as the OpenPGP MPI has it; X25519 wants the
+        // native little-endian scalar. gpg's ky768_cv25519 subkeys carry the
+        // flag. Without it (exports from PGPony before RC3) the scalar is
+        // already native.
+        val stored = normalizeScalar(eccScalar(parts, passphrase), suite.curve)
+        val d = if (parts.isDjbTweak) stored.reversedArray() else stored
 
         if (parts.kyberPart.head() != "private-key") {
             throw CompositeLibrePGPKeyMaterial.ProtectedKeyException("unsupported gpg key: the ML-KEM part is protected")
@@ -202,6 +208,9 @@ object GnuCompositeSecret {
 
     private class Parts(val root: Node, val eccPart: Node, val ecc: Node, val kyberPart: Node, val kyber: Node) {
         val isProtected: Boolean get() = eccPart.head() == "protected-private-key"
+        /** 4.8.5 RC3 (#140): the ecc list says (flags djb-tweak). */
+        val isDjbTweak: Boolean
+            get() = ecc.child("flags")?.children?.drop(1)?.any { it.atom && it.text() == "djb-tweak" } == true
 
         companion object {
             fun of(root: Node): Parts {

@@ -612,7 +612,15 @@ class PGPonyOpenPgpService : Service() {
                     OpenPgpError.GENERIC_ERROR,
                     "Signing key not found in the PGPony keyring"
                 )
-            result.putExtra(OpenPgpApi.RESULT_PRIMARY_USER_ID, entity.userID)
+            // 4.8.5 RC3 (#143): the identity on this key that matches the
+            // account (EXTRA_USER_ID), when it has one. Naming the primary
+            // user ID made a client report a key on a secondary identity
+            // as not matching the sender.
+            val accountUserId = data.getStringExtra(OpenPgpApi.EXTRA_USER_ID)
+            val shownUserId = accountUserId?.takeIf { it.isNotBlank() }
+                ?.let { repo.userIdForEmail(entity.fingerprint, it) }
+                ?: entity.userID
+            result.putExtra(OpenPgpApi.RESULT_PRIMARY_USER_ID, shownUserId)
             result.putExtra(OpenPgpApi.RESULT_KEY_CREATION_TIME, entity.createdAt)
         }
         return result
@@ -2690,9 +2698,10 @@ class PGPonyOpenPgpService : Service() {
      * email), so the user must choose rather than have one picked for them.
      */
     private fun countSigningKeysForEmail(email: String): Int = runBlocking {
-        repo.getAllKeys().count {
-            (it.isKeyPair || it.isCardBacked) && !it.isRevoked &&
-                it.userEmail.equals(email, ignoreCase = true)
+        // 4.8.5 RC3 (#143): an address on any user ID of a key, not only the
+        // primary one, as getKeyIds already matches.
+        repo.getByAnyUserEmail(email).count {
+            (it.isKeyPair || it.isCardBacked) && !it.isRevoked
         }
     }
 
@@ -2713,9 +2722,11 @@ class PGPonyOpenPgpService : Service() {
             .getLong(signChoicePrefKey(email), 0L)
         if (rid == 0L) return null
         val entity = runBlocking { findEntityByKeyId(rid) } ?: return null
-        return if (!entity.isRevoked && (entity.isKeyPair || entity.isCardBacked) &&
-            entity.userEmail.equals(email, ignoreCase = true)
-        ) rid else null
+        // 4.8.5 RC3 (#143): a pick for a key's secondary identity stays valid;
+        // checking the primary address alone dropped it and asked every send.
+        val onAddress = entity.userEmail.equals(email, ignoreCase = true) ||
+            repo.userIdForEmail(entity.fingerprint, email) != null
+        return if (!entity.isRevoked && (entity.isKeyPair || entity.isCardBacked) && onAddress) rid else null
     }
 
     /**

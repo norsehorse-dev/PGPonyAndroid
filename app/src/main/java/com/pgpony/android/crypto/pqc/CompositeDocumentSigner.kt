@@ -82,7 +82,8 @@ object CompositeDocumentSigner {
 
         return buildString {
             append("-----BEGIN PGP SIGNED MESSAGE-----\n")
-            append("Hash: SHA256\n\n")
+            // 4.8.5 RC3 (#141): the header names the hash the signature uses.
+            append("Hash: ").append(CompositeSigPacket.armorHashName(CompositeSigPacket.documentHash(suite))).append("\n\n")
             append(display).append('\n')
             append(armoredSig)
         }
@@ -135,14 +136,15 @@ object CompositeDocumentSigner {
         private val random: SecureRandom = SecureRandom()
     ) {
         private val hashed = CompositeSigPacket.hashedArea((creationTime.time / 1000L).toInt(), signerFingerprint)
-        private val salt = CompositeSigPacket.newSalt(random)
-        private val hasher = CompositeSigHash.V6DocumentHasher(CompositeSigPacket.HASH_SHA256, salt)
+        private val hash = CompositeSigPacket.documentHash(suite)
+        private val salt = CompositeSigPacket.newSalt(random, hash)
+        private val hasher = CompositeSigHash.V6DocumentHasher(hash, salt)
 
         fun onePassPacket(): ByteArray {
             val opsBody = ByteArrayOutputStream().apply {
                 write(6)
                 write(CompositeSigPacket.TYPE_BINARY)
-                write(CompositeSigPacket.HASH_SHA256)
+                write(hash)
                 write(suite.algId)
                 write(salt.size)
                 write(salt)
@@ -176,8 +178,9 @@ object CompositeDocumentSigner {
         random: SecureRandom = SecureRandom()
     ): ByteArray {
         val hashed = CompositeSigPacket.hashedArea((creationTime.time / 1000L).toInt(), signerFingerprint)
-        val salt = CompositeSigPacket.newSalt(random)
-        val hasher = CompositeSigHash.V6DocumentHasher(CompositeSigPacket.HASH_SHA256, salt)
+        val hash = CompositeSigPacket.documentHash(suite)
+        val salt = CompositeSigPacket.newSalt(random, hash)
+        val hasher = CompositeSigHash.V6DocumentHasher(hash, salt)
         val buf = ByteArray(1 shl 16)
         while (true) {
             val n = input.read(buf)

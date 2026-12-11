@@ -236,6 +236,18 @@ quoted-printable or base64 part, changed line breaks around the armor), which th
 exactly this error. Next: asked for the raw source of one failing and one working mail (still encrypted to his key,
 so nothing readable), to compare what reaches the provider.
 
+Raw sources (the reporter, 7 December 2026, by email): one mail sent from Outlook on iOS (decrypts in Thunderbird
+for Android) and one from Outlook on Android (fails), both to the same address, sent a minute apart. The PGP message in
+the two is byte-identical (same armor, checksum =wQOP), in the same shape: multipart/alternative, a base64 text/plain
+part in gb2312 that starts with the armor, CRLF line ends, one blank line after the header, 64-column lines, and an
+HTML part with one div per line. So the ciphertext and the armor layout are ruled out. What differs: the failing mail's
+From and To display names are Chinese (the working one has an ASCII From name and a plain address), its text part is
+ASCII only (the working one ends in a Chinese footer), Content-Language en-US against zh-CN, and the HTML divs carry
+dir="auto" against dir="ltr". Next: rebuild both mails around one ciphertext to a v4 ML-KEM key on the test phone,
+change one of those at a time, and open each through Thunderbird for Android, logging what the provider receives
+(the decrypt intent's extras and the input stream) to see which one changes the path. The reporter also asks for a
+clearer error when the mail-app path can't match a message to a key.
+
 ## 13. Arabic (PR #138, RC2)
 
 PR #138 (6 December 2026) adds Arabic: values-ar/strings.xml with all 2,580 translatable strings and 33 plurals in
@@ -294,6 +306,119 @@ Device check: switch to Arabic in Settings; the layout mirrors (navigation, back
 IDs read left to right, and the Encrypt, Decrypt, Key Details, Backup and Settings screens have no clipped text.
 Back to English afterwards.
 
+## 14. GnuPG 2.5 ky768_cv25519 secret keys fail with "checksum failed" (#140, RC3, 9 December 2026)
+
+Report: a v4 key with a `ky768_cv25519` subkey, exported with `gpg --export-secret-subkeys` (GnuPG 2.5.24,
+libgcrypt 1.12.4), imports, and every message to the Kyber subkey fails with "checksum failed". ky1024_cv448 works.
+The reporter traced it: gpg-agent's S-expression gives the Curve25519 secret as `(flags djb-tweak)` and `d`
+big-endian, the OpenPGP MPI order, and `GnuCompositeSecret.unlock` passed it to X25519 as is. Reversing `d` in the
+file makes it decrypt on an unmodified 4.8.4.
+
+Cause on our side, both directions: `LibrePGPGnuSecretExport` wrote the X25519 `d` little-endian with no flags, and
+the 4.8.3 import read it back the same way, so the unit tests round-tripped our own layout. The gpg check in 4.4.x was
+done with ky1024_cv448, whose X448 secret has one byte order everywhere.
+
+DECIDED (Kevin, 9 December 2026): RC3.
+- Import: reverse `d` when the ecc list carries `(flags djb-tweak)`; without it (PGPony exports before RC3) keep it.
+- Export: write `(flags djb-tweak)` after the curve and `d` big-endian for Curve25519, as gpg does, in the
+  protected form too (the flag is part of the OCB associated data). X448 is unchanged.
+- Tests (GnuCompositeSecretTest): the export carries the flag and the reversed secret and decrypts, protected and not;
+  a pre-RC3 export still decrypts; X448 carries no flag. The reporter's own gpg files did not download here (the
+  attachment needs a browser session); they belong in the tests as a fixture once saved.
+
+## 15. ML-DSA-87 signs with SHA-256 (#141, RC3, 9 December 2026)
+
+Report: a message signed with an ML-DSA-87 + Ed448 key says SHA-256; the reporter expected SHA3-512. RFC 9980 5.3.1
+only requires a digest of at least 256 bits (and verifiers must reject shorter ones); no hash is tied to a suite, so
+SHA-256 is valid. Every composite document signature here was SHA-256, with the Signature hash setting not applied.
+
+DECIDED (Kevin, 9 December 2026): RC3. ML-DSA-87 + Ed448 document signatures use SHA-512 with a 32-octet v6 salt,
+in every form (detached, streamed, cleartext with "Hash: SHA512", inline one-pass); ML-DSA-65 + Ed25519 keeps
+SHA-256 (`CompositeSigPacket.documentHash`). Key self-signatures are unchanged. Verification already reads the hash
+from the packet. iOS follows in 8.5.0 build 11. Test: CompositeSignatureHashTest.
+
+## 16. A key with no passphrase cannot renew its self-signature or change its passphrase (a user's email, 9 December 2026)
+
+Report, as written: create a key, delete its subkeys, add new encryption and signing subkeys with Add Subkey leaving the
+passphrase empty (that works). Renew self-signature then asks for the passphrase and will not take an empty one, so the
+key is stuck. Removing the passphrase fails the same way, since the current passphrase field refuses to be empty.
+A second mail from the same user: PGPony asks for the Android screen unlock although no lock, PIN or biometric
+setting is on in the app.
+
+Not reproduced yet. The app version and install source are not known; the reply asks for them, and for the screen
+that shows the unlock prompt.
+
+Where to look first:
+- `ui/keyring/ChangePassphraseSheet.kt` enables Save with `(!isProtected || current.isNotEmpty())`. If `isProtected`
+  reads true for this key (for instance from a subkey added without a passphrase beside a primary that has one, or the
+  other way round), an empty current passphrase can never be entered.
+- The renew self-signature prompt, for the same test on an unprotected primary.
+- Whether Add Subkey with an empty passphrase on a protected key leaves a key whose packets are protected
+  differently, and what the rest of the app assumes about that.
+- The device unlock prompt: find which path calls for device credentials with App lock and the biometric
+  confirmations off.
+
+DECIDED (Kevin, 9 December 2026): if it reproduces, it goes in the next RC of 4.8.5 after RC3. RC3 is items 14 and
+15 and is already written, so this is not part of RC3, and nothing for it is written until RC3 is built and tested.
+
+Device check once fixed: the report's steps on a fresh key; renew the self-signature and set, change and remove a
+passphrase, each with an empty and a non-empty starting passphrase.
+
+## 17. The signing key picker leaves out an Ed25519 signing subkey beside an ML-DSA-87 one (a tester's email, 9 December 2026)
+
+Report (4.8.5 RC2): a composed v6 key with an Ed25519 certify-only primary and two signing subkeys, Ed25519 and
+ML-DSA-87 + Ed448. The picker for which subkey signs lists only Automatic and the ML-DSA-87 subkey, so a signature
+from the Ed25519 subkey cannot be made from the app.
+
+Checked from the tester's public key: the Ed25519 subkey has a valid binding with the signing flag (0x02), as does
+the ML-DSA-87 one. Its binding is 309 octets against 155 for the encryption subkey, so it carries the embedded primary
+key binding. The key also has an X25519 and an ML-KEM-1024 + X448 encryption subkey and an Ed25519 authentication
+subkey. So the key is as described and the picker is at fault.
+
+Correction from the tester the same evening: only the picker on the sign screen leaves it out. Use for signing on
+Key Details lists the Ed25519 subkey, and with it chosen there the signature comes from it. His sample from that
+subkey checks out: v6, Ed25519, SHA-256, issued by the Ed25519 subkey, and it verifies against his public key.
+
+So signing and `KeyRepository.signingSubkeyChoices` (Key Details, through `refreshSigningSubkeys`) are right, and the
+fault is in what the sign screen builds for `SignAsSheet`'s `signingSubkeyOptions` (EncryptDecryptViewModel). That
+sheet selects by a `Long` key ID where Key Details pins by fingerprint; check whether its list is filtered to
+composite signers when the key has one, or drops a subkey on the key ID step. Both pickers should show the same list.
+
+DECIDED (Kevin, 9 December 2026): the next RC of 4.8.5 after RC3, with item 16. Not RC3, and nothing for it is
+written until RC3 is built and tested.
+
+Test: compose a key with both signing subkeys; both are listed on the sign screen and on Key Details; choose each in
+turn in each place and the signature's issuer is the chosen subkey, in the app and through a mail app.
+
+## 18. Thunderbird offers only a key's first identity, and a secondary one "does not match the sender" (#143, RC3, 10 December 2026)
+
+Report: choosing the key for a Thunderbird account lists only the key's first identity, which is not the one the
+account uses, and sending then fails with Thunderbird's "end-to-end key does not match the sender".
+
+Cause: the provider key picker (`ProviderKeyPickerActivity`) scoped, sorted and highlighted keys by the primary
+user ID's address alone, and `getSignKeyId` returned that primary user ID as RESULT_PRIMARY_USER_ID. Encryption
+already matched every user ID (#27, `getByAnyUserEmail`); the signing path never did.
+
+DECIDED (Kevin, 10 December 2026): RC3. The picker matches the account's address on any user ID of a key and shows
+that address on the row; RESULT_PRIMARY_USER_ID names the user ID that matches EXTRA_USER_ID when the key has one
+(`KeyRepository.userIdForEmail`), the primary one otherwise. The send path matched the primary address alone too:
+`countSigningKeysForEmail` now counts keys with the address on any user ID, and `validatedRememberedKey` keeps a
+remembered pick for a secondary identity instead of dropping it and asking every send.
+
+Device check note (10 December 2026): "Signing key not found in the PGPony keyring" on send came from the key ID
+Thunderbird had saved for the account, a key no longer in the keyring. PGPony answers that way on purpose, as
+OpenKeychain does. Choosing the key again in the account's end-to-end settings replaces the saved ID.
+
+## 19. Importing an SLH-DSA-256s public key crashes (#142, 10 December 2026)
+
+Report: PGPony crashes when importing an SLH-DSA-256s public key (RFC 9980, algorithm 34). SLH-DSA itself is
+4.9.0 item 14.
+
+DECIDED (Kevin, 10 December 2026): RC3 refuses such a key with a message instead of crashing. Not written yet: the
+import path maps an unknown algorithm to UNKNOWN and catches exceptions, so the crash is somewhere a reading of the
+code does not show. Needs the reporter's key (asked for on the issue) or a key made with another tool, and the
+stack trace from importing it. If neither arrives before RC3 is built, it moves to the next RC.
+
 ## Device checks before the tag
 
 - Decrypt tab: a message encrypted only to a v4 key's ML-KEM-768 subkey (Encrypt tab, that key as the only
@@ -310,6 +435,14 @@ Back to English afterwards.
   message sent to it, in the Decrypt tab and through Thunderbird.
 - #133: "Ask which key to sign with" on, two signing keys, send a signed message from Thunderbird and FairEmail:
   one pick, one send.
+- #140 (RC3): in gpg 2.5, add a ky768_cv25519 subkey to a key, `gpg --export-secret-subkeys` it, import it in PGPony
+  and decrypt a message gpg encrypted to that subkey. Then export the key from PGPony with GnuPG format on, import it
+  into a fresh gpg home and decrypt there.
+- #143 (RC3): a key with two identities, the account on the second one. In Thunderbird's account settings choose
+  the key: the picker lists it with the second address, and a signed message sends without the mismatch error.
+  Same with the account on the first identity, and in FairEmail.
+- #141 (RC3): sign a message with an ML-DSA-87 key. The signature says SHA-512 and verifies in PGPony and on iOS;
+  an ML-DSA-65 signature still says SHA-256.
 - Item 9: a key pair with an offline primary in PGPony. In gpg, add a signing subkey (or move one to the YubiKey with
   keytocard) and export the public key only. Import it in PGPony: the result says one subkey was added, Key Details
   lists it with its secret not on this device, and signing still uses the subkey whose secret is on the phone.

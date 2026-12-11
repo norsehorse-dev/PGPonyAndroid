@@ -60,6 +60,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -154,7 +156,17 @@ class ProviderKeyPickerActivity : ComponentActivity() {
 
         setContent {
             PGPonyTheme {
+                // 4.8.5 RC3 (#143): the keys that carry the account's address
+                // on ANY user ID, not only the primary one, so a secondary
+                // identity is scoped, sorted and highlighted like a primary.
+                var onAddress by remember { mutableStateOf<Set<String>>(emptySet()) }
                 val keys by produceState<List<PGPKeyEntity>?>(initialValue = null) {
+                    val matched: Set<String> = if (preselectEmail.isNullOrBlank()) emptySet() else
+                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            runCatching { repo.getByAnyUserEmail(preselectEmail) }.getOrDefault(emptyList())
+                                .map { it.fingerprint }.toSet()
+                        }
+                    onAddress = matched
                     // Signing needs private material: software key pairs
                     // plus card-backed keys (their secret lives on the
                     // card; provider card signing arrives with the rest
@@ -175,12 +187,11 @@ class ProviderKeyPickerActivity : ComponentActivity() {
                         // every key in the ring. Only scope when the address is
                         // known; otherwise fall back to the full list.
                         .filter { key ->
-                            !forOp || preselectEmail.isNullOrBlank() ||
-                                key.userEmail.equals(preselectEmail, ignoreCase = true)
+                            !forOp || preselectEmail.isNullOrBlank() || key.fingerprint in matched
                         }
                         .sortedWith(
                             compareByDescending<PGPKeyEntity> {
-                                it.userEmail.equals(preselectEmail ?: "", ignoreCase = true)
+                                it.fingerprint in matched
                             }.thenByDescending { it.isDefault }
                                 .thenBy { it.userName.lowercase() }
                         )
@@ -239,9 +250,11 @@ class ProviderKeyPickerActivity : ComponentActivity() {
                                 }.getOrNull() == currentKeyId
                                 KeyRow(
                                     key = key,
-                                    highlighted = if (forOp) isCurrent else key.userEmail.equals(
-                                        preselectEmail ?: "", ignoreCase = true
-                                    ),
+                                    highlighted = if (forOp) isCurrent else key.fingerprint in onAddress,
+                                    // #143: a key found by a secondary identity
+                                    // shows that address, not its primary one.
+                                    email = if (key.fingerprint in onAddress && !preselectEmail.isNullOrBlank())
+                                        preselectEmail else key.userEmail,
                                     isCurrent = isCurrent,
                                     onClick = {
                                         if (forSsh) pickSsh(apiData, key, sshClient!!) else pick(apiData, key, forOp)
@@ -361,6 +374,7 @@ class ProviderKeyPickerActivity : ComponentActivity() {
 private fun KeyRow(
     key: PGPKeyEntity,
     highlighted: Boolean,
+    email: String = key.userEmail,
     isCurrent: Boolean = false,
     onClick: () -> Unit
 ) {
@@ -393,8 +407,8 @@ private fun KeyRow(
                 )
             }
             Text(
-                if (key.userEmail.isNotEmpty()) {
-                    "${key.userEmail} · ${key.shortFingerprint}"
+                if (email.isNotEmpty()) {
+                    "$email · ${key.shortFingerprint}"
                 } else {
                     key.shortFingerprint
                 },
