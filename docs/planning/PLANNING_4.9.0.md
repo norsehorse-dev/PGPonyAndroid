@@ -83,6 +83,17 @@ how keygrips map to PGPony keys, and whether it lives in the OkcAgent fork or a 
 
 Moved to 4.8.4 (item 7).
 
+Follow-up request (a user's email, 9 December 2026): offer the whole SHA-2 family in the Signature hash setting, adding
+SHA-224 and SHA-384 to SHA-256 and SHA-512.
+
+DECIDED (9 December 2026): SHA-384 only, in 4.9.0.
+- Add SHA-384 as a third choice in SignatureHashPref. It goes in as the requested hash to EcCurveOid.signatureHash
+  like the other two, so P-521 and Ed448 are still raised to SHA-512, and ML-DSA-87 keeps SHA-512 (4.8.5 item 15).
+- Leave SHA-224 out. Ed25519, the NIST and brainpool curves and the post-quantum composites all need a digest of 256
+  bits or more, so it could only ever apply to RSA, where it is weaker than the default for no gain.
+- The reply sent to the user says this (SHA-384 in a coming update, no SHA-224), with no version named.
+- iOS and Desktop have no Signature hash setting yet; this is Android only until they do.
+
 ## 6. Certifying with and certifying ML-DSA keys
 
 Request (Nov 19 2026, by email). Both directions are off: KeyRepository.canBeCertified leaves out ML-DSA targets,
@@ -132,10 +143,12 @@ Moved to 4.8.5 (item 4).
 ## 12. The NIST and brainpool post-quantum composites (experimental)
 
 Request (6 December 2026, by email): the algorithms of draft-ietf-openpgp-nist-bp-comp, as experimental options. The
-draft pairs ML-KEM with ECDH on NIST P-256 or P-384 or brainpoolP256r1 or brainpoolP384r1, and ML-DSA with ECDSA on
-the same curves, as RFC 9980 pairs them with X25519, X448, Ed25519 and Ed448.
+draft (version 05) pairs ML-KEM-768 with ECDH on NIST P-384 or brainpoolP384r1 and ML-KEM-1024 with ECDH on NIST
+P-521 or brainpoolP512r1, and ML-DSA-65 and ML-DSA-87 with ECDSA on the same curves in the same order, as RFC 9980
+pairs them with X25519, X448, Ed25519 and Ed448. It has no P-256 or brainpoolP256r1 pairing (corrected 10 December
+2026 after the requester pointed it out).
 
-DECIDED (Kevin, 6 December 2026): 4.9.0, experimental.
+DECIDED (6 December 2026): 4.9.0, experimental.
 
 Plan: read the draft's current version first for its algorithm IDs (provisional, not in the IANA registry yet), the
 KEM combiner and the signature encoding, and pin the version in the code and the release notes. Generate, import,
@@ -150,10 +163,50 @@ OpenBSD-current as mldsa87-p384), next to the experimental ssh-mldsa44-ed25519 k
 MlDsaEd25519Ssh). The reporter heard its wire name may not carry "@openssh.com"; 10.6 already did that for
 mldsa44-ed25519 (MlDsaEd25519Ssh.kt).
 
-DECIDED (Kevin, 6 December 2026): 4.9.0, experimental.
+DECIDED (6 December 2026): 4.9.0, experimental.
 
 Plan: a second SSH-only key type beside mldsa44-ed25519: generate, export the OpenSSH public and private key, sign
 for the agent. Take the wire name, the key and signature encodings and the hash from the OpenSSH source of the release
 that ships it, not from the man page. Test against that OpenSSH (ssh-keygen -Y verify, and a login to a server
 with it in authorized_keys). No OpenPGP form and no card support, as for mldsa44-ed25519.
 
+
+## 14. SLH-DSA signing keys (RFC 9980)
+
+Request (8 December 2026, by email): standalone SLH-DSA, the third family in RFC 9980 beside composite ML-KEM and
+composite ML-DSA. PGPony has neither the algorithm nor the packets today.
+
+DECIDED (8 December 2026): planned. Release not fixed; listed here beside the other post-quantum work, and it
+moves if 4.9.0 fills up.
+
+Plan: read RFC 9980's SLH-DSA section first for the parameter sets it registers, their algorithm IDs, the key
+versions and hashes it allows, and the signature packet layout, and take its test vectors as the first tests.
+Generate, import, sign, verify and certify, as a primary and as a signing subkey. The signatures are large (several
+kB to tens of kB) and signing is slow on a phone: measure both on a device before choosing which parameter sets the
+key picker offers, and say so in the picker caption. No card support. Interop: check against a second
+implementation before shipping (Sequoia and rPGP status to check when this starts). iOS and Desktop follow once
+Android has it.
+
+
+## 15. RSA-3072 in Generate Key Pair
+
+Request (10 December 2026, by email): offer RSA-3072 when generating a key pair. Today RSA_3072 is an import label
+only (4.4.1, #36), and the picker's Advanced group offers RSA 4096 and RSA 2048.
+
+DECIDED (10 December 2026): 4.9.0. PGPony iOS 8.6.0 does the same (PGPony_8_6_0_Planning.md, item 1).
+
+Plan:
+- KeyAlgorithm: add RSA_3072 to generatableAdvanced between RSA_4096 and RSA_2048. Reword the 4.4.1 comment so
+  only RSA_8192 stays import-only.
+- PGPCryptoService: an RSA_3072 branch in generateKeyPair and in the composer's primary switch, both through
+  buildRSAKeyRingGenerator with 3072 bits. The encryption subkey takes the primary's size, as for 2048 and 4096.
+- Add Subkey: RSA 3072 sign, encrypt and authenticate types in ClassicalSubkeyGen with their strings, and
+  SubkeyPick's size match (rsaBits and the primary rule) so a 3072 primary is offered 3072 subkeys. The default
+  authentication subkey for an RSA_3072 primary becomes RSA_3072_AUTH (today it is RSA_4096_AUTH).
+- Picker caption for RSA 3072 in KeygenAlgorithmPicker: the 128-bit security level, the same as Ed25519, smaller
+  and faster than RSA 4096. New strings land in all locales, translator plus separate reviewer.
+- CardAlgorithmAttributes labels a card's 3072-bit RSA slot RSA_2048 (anything under 4096). Label it RSA_3072.
+  Moving an RSA-3072 key to a card is already allowed.
+- Tests: generate RSA_3072 and check a 3072-bit modulus on the primary and the subkey, encrypt and decrypt, sign
+  and verify, and the composer path. Interop: gpg --import and gpg --list-packets on the exported key. Time the
+  generation on a device and check the progress state covers it.

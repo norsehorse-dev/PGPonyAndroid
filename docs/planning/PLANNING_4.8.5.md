@@ -116,7 +116,7 @@ asked, since the key stays encrypted on the phone under the Android Keystore.
 Report (against PGPony iOS, by email): importing the public key of a key pair already in PGPony, with subkeys PGPony
 does not have alongside ones it does, does not add the new ones. Android has the same rule: SubkeyAdmission.
 newBoundSubkeys adds subkeys to your own key pair only from a secret export (4.7.0 item 40), and a subkey made elsewhere
-or moved to a security key is usually shared as the public key alone. Added on Kevin's choice, with the iOS fix
+or moved to a security key is usually shared as the public key alone. Added by choice, with the iOS fix
 (8.5.0 build 8, plan 3h).
 
 Done: `newBoundSubkeys(..., ownImport)` takes any import the user chose of their own key pair, and KeyRepository's
@@ -135,7 +135,7 @@ the subkey: ML-KEM-768+X25519 (v4) on an Ed25519 or RSA primary, the LibrePGP ML
 v6 ML-KEM labels on an Ed25519 or Ed448 (v6) primary. The primary's own type, which certifies and usually signs, is
 shown nowhere but the subkey list. iOS shows "Ed25519 + ML-KEM-768 v4" for these (PGPKeyModel.listAlgorithmName).
 
-DECIDED (Kevin, 5 December 2026): RC2.
+DECIDED (5 December 2026): RC2.
 
 Fix (plan): for a label that names an encryption subkey (the ML-KEM labels, V6_X25519, V6_X448), full() reads
 "<primary> + <label>" from the stored key ("RSA 4096 + ML-KEM-768+X25519 (v4)") and badge() "<primary short> +
@@ -170,7 +170,7 @@ Today FLAG_SECURE is set only on the pass entry screen (PassEntryScreen) and the
 everywhere (setRecentsScreenshotEnabled(false) in MainActivity, ShareTargetActivity and ProcessTextActivity), and
 Export Private Key never shows the armored key on screen.
 
-DECIDED (Kevin, 6 December 2026): RC2. The recovery code screen always blocks screenshots, and a new setting blocks
+DECIDED (6 December 2026): RC2. The recovery code screen always blocks screenshots, and a new setting blocks
 them in every PGPony window. The setting is off by default, for new and existing installs.
 
 Fix (plan):
@@ -265,7 +265,7 @@ Spot check of meaning (about 20 strings): mostly sound, with errors a review sho
 device"; key_detail_offline_primary_body turns "revoking the key, need the primary" into "revoking the primary key";
 revoke is "إبطال" in some strings and "إلغاء" in others; "the key's secret" is literal ("سر المفتاح").
 
-DECIDED (Kevin, 6 December 2026): Arabic goes in. Plan: merge #138 as it is (credit stays with the PR), then one
+DECIDED (6 December 2026): Arabic goes in. Plan: merge #138 as it is (credit stays with the PR), then one
 review pass before RC2: a glossary (hardware key, security key, revoke, secret key, certification, passphrase,
 subkey, primary key) and reviewer agents over the whole file for meaning and consistency, with the fixes in our own
 commit, and the contributor asked on the PR to look them over. The RC2 strings (item 11's two) get Arabic too, which
@@ -318,7 +318,7 @@ Cause on our side, both directions: `LibrePGPGnuSecretExport` wrote the X25519 `
 the 4.8.3 import read it back the same way, so the unit tests round-tripped our own layout. The gpg check in 4.4.x was
 done with ky1024_cv448, whose X448 secret has one byte order everywhere.
 
-DECIDED (Kevin, 9 December 2026): RC3.
+DECIDED (9 December 2026): RC3.
 - Import: reverse `d` when the ecc list carries `(flags djb-tweak)`; without it (PGPony exports before RC3) keep it.
 - Export: write `(flags djb-tweak)` after the curve and `d` big-endian for Curve25519, as gpg does, in the
   protected form too (the flag is part of the OCB associated data). X448 is unchanged.
@@ -332,7 +332,7 @@ Report: a message signed with an ML-DSA-87 + Ed448 key says SHA-256; the reporte
 only requires a digest of at least 256 bits (and verifiers must reject shorter ones); no hash is tied to a suite, so
 SHA-256 is valid. Every composite document signature here was SHA-256, with the Signature hash setting not applied.
 
-DECIDED (Kevin, 9 December 2026): RC3. ML-DSA-87 + Ed448 document signatures use SHA-512 with a 32-octet v6 salt,
+DECIDED (9 December 2026): RC3. ML-DSA-87 + Ed448 document signatures use SHA-512 with a 32-octet v6 salt,
 in every form (detached, streamed, cleartext with "Hash: SHA512", inline one-pass); ML-DSA-65 + Ed25519 keeps
 SHA-256 (`CompositeSigPacket.documentHash`). Key self-signatures are unchanged. Verification already reads the hash
 from the packet. iOS follows in 8.5.0 build 11. Test: CompositeSignatureHashTest.
@@ -358,7 +358,7 @@ Where to look first:
 - The device unlock prompt: find which path calls for device credentials with App lock and the biometric
   confirmations off.
 
-DECIDED (Kevin, 9 December 2026): if it reproduces, it goes in the next RC of 4.8.5 after RC3. RC3 is items 14 and
+DECIDED (9 December 2026): if it reproduces, it goes in the next RC of 4.8.5 after RC3. RC3 is items 14 and
 15 and is already written, so this is not part of RC3, and nothing for it is written until RC3 is built and tested.
 
 Device check once fixed: the report's steps on a fresh key; renew the self-signature and set, change and remove a
@@ -384,7 +384,7 @@ fault is in what the sign screen builds for `SignAsSheet`'s `signingSubkeyOption
 sheet selects by a `Long` key ID where Key Details pins by fingerprint; check whether its list is filtered to
 composite signers when the key has one, or drops a subkey on the key ID step. Both pickers should show the same list.
 
-DECIDED (Kevin, 9 December 2026): the next RC of 4.8.5 after RC3, with item 16. Not RC3, and nothing for it is
+DECIDED (9 December 2026): the next RC of 4.8.5 after RC3, with item 16. Not RC3, and nothing for it is
 written until RC3 is built and tested.
 
 Test: compose a key with both signing subkeys; both are listed on the sign screen and on Key Details; choose each in
@@ -399,7 +399,7 @@ Cause: the provider key picker (`ProviderKeyPickerActivity`) scoped, sorted and 
 user ID's address alone, and `getSignKeyId` returned that primary user ID as RESULT_PRIMARY_USER_ID. Encryption
 already matched every user ID (#27, `getByAnyUserEmail`); the signing path never did.
 
-DECIDED (Kevin, 10 December 2026): RC3. The picker matches the account's address on any user ID of a key and shows
+DECIDED (10 December 2026): RC3. The picker matches the account's address on any user ID of a key and shows
 that address on the row; RESULT_PRIMARY_USER_ID names the user ID that matches EXTRA_USER_ID when the key has one
 (`KeyRepository.userIdForEmail`), the primary one otherwise. The send path matched the primary address alone too:
 `countSigningKeysForEmail` now counts keys with the address on any user ID, and `validatedRememberedKey` keeps a
@@ -414,7 +414,7 @@ OpenKeychain does. Choosing the key again in the account's end-to-end settings r
 Report: PGPony crashes when importing an SLH-DSA-256s public key (RFC 9980, algorithm 34). SLH-DSA itself is
 4.9.0 item 14.
 
-DECIDED (Kevin, 10 December 2026): RC3 refuses such a key with a message instead of crashing. Not written yet: the
+DECIDED (10 December 2026): RC3 refuses such a key with a message instead of crashing. Not written yet: the
 import path maps an unknown algorithm to UNKNOWN and catches exceptions, so the crash is somewhere a reading of the
 code does not show. Needs the reporter's key (asked for on the issue) or a key made with another tool, and the
 stack trace from importing it. If neither arrives before RC3 is built, it moves to the next RC.
