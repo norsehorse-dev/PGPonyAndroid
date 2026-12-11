@@ -129,7 +129,7 @@ CardPrimaryEditTest.
 
 A user asked, on iOS, for a confirmation of ownership before a private key leaves the phone, given how often
 phones are lost or stolen: entering the key's passphrase first. iOS takes it in 8.4.0 (plan item 1.9); Android
-mirrors it here. Decided by Kevin, Oct 22.
+mirrors it here. Decided Oct 22.
 
 Today on Android: Export Private Key in Key Details shows the confirm dialog, then BiometricGate (biometric or
 device credential, falling through to the dialog alone when nothing is enrolled). A passphrase-protected key
@@ -828,7 +828,7 @@ Done in RC10.
 - 4.7.0 item 11 (SOP wrapper, #64) and item 12 (external review follow-up): not release-gated.
 
 
-## 7. Questions for Kevin
+## 7. Open questions
 
 - K3. #96: Korean error strings, yes or no. Answered yes by af491ba (Nov 2); what is left is #96 itself (section 5).
 - K4. #95: take the PGPONY2 format in 4.8.0, or only after iOS and desktop read it? Answered Nov 4: the whole PR in

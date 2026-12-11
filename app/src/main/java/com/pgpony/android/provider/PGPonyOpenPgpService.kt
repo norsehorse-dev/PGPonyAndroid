@@ -745,7 +745,7 @@ class PGPonyOpenPgpService : Service() {
                     .ifEmpty { raw.trim() }
                 // P2c Fix2: encrypt to ALL non-revoked keys held for the
                 // address, not firstOrNull(). With both a software and a
-                // card-backed key for the same address (Kevin's own setup),
+                // card-backed key for the same address (the developer's own setup),
                 // taking the first key silently encrypted to whichever row
                 // happened to sort first — a phone-to-phone mail signed by
                 // the card ended up readable only by the software key.

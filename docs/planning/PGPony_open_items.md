@@ -54,7 +54,7 @@ direction decision before the reply can commit to anything:
   composite one, for interop with recipients that can't do PQC yet. More
   flexible, more surface area, and raises encryption-subkey-selection questions.
 
-**Decision needed from Kevin: A or B.** Recommendation stands at A (PQC-only).
+**Decision needed: A or B.** Recommendation stands at A (PQC-only).
 Once decided, the reply can go out: ask for the public key on (a), state the
 chosen direction on (b).
 

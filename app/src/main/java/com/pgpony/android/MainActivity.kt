@@ -959,7 +959,7 @@ fun PGPonyMainScreen(
         // instead of the next launch. The check at event time is a file stat
         // and a prefs read.
         val observer = LifecycleEventObserver { _, event ->
-            // RC5 (Kevin): re-check the pref at event time instead of
+            // RC5: re-check the pref at event time instead of
             // trusting the composition-time snapshot. A clear-all
             // (reinstall semantics) wipes `biometric_lock` mid-session;
             // without the live read the stale snapshot would re-lock a

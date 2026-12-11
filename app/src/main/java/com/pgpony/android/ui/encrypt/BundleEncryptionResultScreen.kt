@@ -109,7 +109,7 @@ fun BundleEncryptionResultScreen(state: EncryptUiState, onDismiss: () -> Unit) {
     // the background, which takes real time. Without visible state the
     // sheet looked done while the SAF file was still empty, and picking
     // that file in Decrypt produced "invalid header" on 0 bytes (the
-    // exact repro from Kevin's device pass). While an export runs the
+    // exact repro from the device pass). While an export runs the
     // action rows and Done are disabled and a writing note shows; on
     // completion the note flips to the green Saved. convention.
     var exporting by remember { mutableStateOf(false) }

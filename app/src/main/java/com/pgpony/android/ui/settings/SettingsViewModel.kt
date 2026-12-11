@@ -58,7 +58,7 @@ data class SettingsUiState(
     // name exactly what is about to be destroyed. recipientKeyChoices
     // filters revoked keys and is wrong for this purpose.
     val clearKeysPreview: List<com.pgpony.android.data.PGPKeyEntity> = emptyList(),
-    // RC5 (Kevin): one-shot signal that a clear-all completed. The
+    // RC5: one-shot signal that a clear-all completed. The
     // screen consumes it, dismisses everything, and routes back to
     // onboarding — the app should look like a fresh install.
     val clearCompleted: Boolean = false,
@@ -541,7 +541,7 @@ class SettingsViewModel(
         }
     }
 
-    /** RC5 (Kevin): the screen acknowledges the clear-all completion
+    /** RC5: the screen acknowledges the clear-all completion
      *  after routing to onboarding, so the signal fires exactly once. */
     fun consumeClearCompleted() {
         _state.value = _state.value.copy(clearCompleted = false)
