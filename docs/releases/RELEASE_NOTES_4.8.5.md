@@ -113,13 +113,13 @@ besides English.
 Whole-file SHA-256 (is this download the published file):
 
 ```
-@@WHOLE@@
+64cc92dca1fc0dc334bd06706cd7fd69c174a8062233b81a76b4c1468a8807f0
 ```
 
 Content hash (for rebuilders; excludes signature, see docs/REPRODUCIBLE_BUILDS_PLAYBOOK.md):
 
 ```
-@@CONTENT@@
+54e3fef5092ba34dfc6b599d8e38d193d003c37a84f8e81d1f343f170fef8be7
 ```
 
 The APK is signed with the NorseHorse release key
