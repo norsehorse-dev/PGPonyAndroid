@@ -2417,7 +2417,10 @@ private fun LoadedBody(
                     onAddSubkey = onAddSubkey,
                     canManageSubkeys = softwareSubkeyEdits || state.cardPrimaryEdits,
                     onRevokeSubkey = onRevokeSubkey,
-                    onRemoveSubkey = if (hideDestructiveActions || !softwareSubkeyEdits) null else onRemoveSubkey,
+                    // 4.8.5: Remove is offered per subkey (SubkeysSection) when
+                    // its secret is not on a card; a card-primary key can have
+                    // phone-made subkeys now, though the primary is on the card.
+                    onRemoveSubkey = if (hideDestructiveActions || !key.isKeyPair) null else onRemoveSubkey,
                     onChangeSubkeyExpiry = onChangeSubkeyExpiry,
                     onCopyKeyId = onCopyKeyId,
                     primaryOnCard = key.primaryOnCard,

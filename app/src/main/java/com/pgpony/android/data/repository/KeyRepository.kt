@@ -3264,11 +3264,6 @@ class KeyRepository(
         if (!entity.isKeyPair) {
             throw KeyRepoError.InvalidSubkey("Cannot remove a subkey from a public-only key")
         }
-        // 4.7.0 (item 55, #71): a key pair whose subkeys are on a card keeps its
-        // primary here (gpg sec + ssb>), and the primary signs this edit.
-        if (entity.isCardBacked && !entity.isKeyPair) {
-            throw KeyRepoError.InvalidSubkey("Subkeys can't be removed from a card-backed key from here")
-        }
         val targetHex = subkeyFingerprint.uppercase()
         if (targetHex == fingerprint.uppercase()) {
             throw KeyRepoError.InvalidSubkey("The primary key cannot be removed as a subkey")
@@ -3288,7 +3283,12 @@ class KeyRepository(
             store.storePrivateKey(fingerprint, updated)
             // 4.8.1 (#119): only the subkey removed may leave the stored copy.
             store.storePublicKey(fingerprint, publicRing, dropSubkeys = setOf(targetHex))
-            dao.update(entity.copy(armoredPublicKey = armoredAsStored(fingerprint, armoredPublic)))
+            dao.update(
+                entity.copy(
+                    isKeyPair = if (entity.isCardBacked) hasPhoneSecretMaterial(fingerprint) else entity.isKeyPair,
+                    armoredPublicKey = armoredAsStored(fingerprint, armoredPublic)
+                )
+            )
             return
         }
 
@@ -3310,6 +3310,14 @@ class KeyRepository(
                     dao.getByFingerprint(fingerprint)?.let { dao.update(it.copy(algorithm = algo)) }
                 }
             }
+            // 4.8.5: removing the last phone secret on a card-backed key makes it
+            // a card-backed key again, including this algo-35 branch.
+            if (entity.isCardBacked) {
+                val still = hasPhoneSecretMaterial(fingerprint)
+                dao.getByFingerprint(fingerprint)?.let { current ->
+                    if (current.isKeyPair != still) dao.update(current.copy(isKeyPair = still))
+                }
+            }
             return
         }
 
@@ -3318,6 +3326,13 @@ class KeyRepository(
         val target = secRing.publicKeys.asSequence()
             .firstOrNull { !com.pgpony.android.crypto.BcPqcCompat.isMasterKey(it) && subkeyFpHex(it) == targetHex }
             ?: throw KeyRepoError.InvalidSubkey("Subkey $targetHex not found on this key")
+        // 4.8.5: a subkey whose secret lives on a card (a divert-to-card stub)
+        // cannot be removed here; the card still holds it. A subkey made on
+        // the phone under a card-primary key can.
+        val targetSecret = secRing.getSecretKey(target.keyID)
+        if (targetSecret != null && com.pgpony.android.crypto.OfflineStub.isCardStub(targetSecret)) {
+            throw KeyRepoError.InvalidSubkey("Subkeys can't be removed from a card-backed key from here")
+        }
         val lastRemove = isLastEncryptionSubkeyStored(fingerprint, targetHex)
             ?: isLastEncryptionSubkey(secRing.let { PGPPublicKeyRing(it.publicKeys.asSequence().toList()) }, target.keyID)
         if (!allowLastEncryptionSubkey && lastRemove) {
@@ -3328,7 +3343,27 @@ class KeyRepository(
         val updatedPub = PGPPublicKeyRing(updatedSec.publicKeys.asSequence().toList())
         storeEditedPrivateKey(fingerprint, updatedSec.encoded) // 4.6.0 (item 19)
         storeEditedPublicKey(fingerprint, updatedPub.encoded, dropSubkeys = setOf(targetHex))
-        dao.update(entity.copy(armoredPublicKey = armoredAsStored(fingerprint, crypto.exportArmoredPublicKey(updatedPub))))
+        // 4.8.5: removing the last phone-held secret from a card-backed key
+        // leaves only card stubs, so it is a card-backed key again (isKeyPair
+        // false), as when every secret moved to the card. Read the stored
+        // packets: the BC ring can lack an algo-35 secret re-carried on store.
+        val stillHasPhoneSecret = hasPhoneSecretMaterial(fingerprint)
+        dao.update(
+            entity.copy(
+                isKeyPair = if (entity.isCardBacked) stillHasPhoneSecret else entity.isKeyPair,
+                armoredPublicKey = armoredAsStored(fingerprint, crypto.exportArmoredPublicKey(updatedPub))
+            )
+        )
+    }
+
+    /**
+     * 4.8.5: true when the stored private-key packets still hold real secret
+     * material (not only GNU stubs). Packet-based, so composite and algo-35
+     * keys Bouncy Castle cannot parse are covered too.
+     */
+    private fun hasPhoneSecretMaterial(fingerprint: String): Boolean {
+        val raw = store.loadPrivateKey(fingerprint) ?: return false
+        return com.pgpony.android.crypto.SubkeyAdmission.materialBodies(raw).isNotEmpty()
     }
 
     /** Uppercase hex fingerprint of a BC public (sub)key, matching SubkeyDisplayInfo.fingerprint. */

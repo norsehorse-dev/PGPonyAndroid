@@ -1327,12 +1327,14 @@ fun SubkeysSection(
                     val canChangeExpiry = onChangeSubkeyExpiry != null && sub.expiryEditable && !sub.isRevoked &&
                         ((sub.capabilities and 0x02) == 0 ||
                             (!cardPrimary && sub.secretLocation == com.pgpony.android.crypto.SubkeyAdmission.SecretLocation.ON_DEVICE))
-                    // 4.8.5: canManageSubkeys already gates card-linked keys, and
-                    // sub.isCardBacked now follows the subkey's own secret
-                    // location, so filtering on it here hid the whole menu for a
-                    // software key pair with a card-stub subkey.
+                    // 4.8.5: Remove is offered per subkey; its secret must be on
+                    // this phone (or an offline stub), never on the card.
+                    val removableLocation =
+                        sub.secretLocation == com.pgpony.android.crypto.SubkeyAdmission.SecretLocation.ON_DEVICE ||
+                            sub.secretLocation == com.pgpony.android.crypto.SubkeyAdmission.SecretLocation.OFFLINE_STUB
+                    val removeAction: ((SubkeyDisplayInfo) -> Unit)? = onRemoveSubkey?.takeIf { removableLocation }
                     if (canManageSubkeys &&
-                        (onRemoveSubkey != null || (onRevokeSubkey != null && !sub.isRevoked) || canChangeExpiry)
+                        (removeAction != null || (onRevokeSubkey != null && !sub.isRevoked) || canChangeExpiry)
                     ) {
                         Spacer(modifier = Modifier.weight(1f))
                         var menuOpen by remember { mutableStateOf(false) }
@@ -1365,12 +1367,12 @@ fun SubkeysSection(
                                         }
                                     )
                                 }
-                                if (onRemoveSubkey != null) {
+                                if (removeAction != null) {
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.key_detail_subkey_remove_action)) },
                                         onClick = {
                                             menuOpen = false
-                                            onRemoveSubkey(sub)
+                                            removeAction(sub)
                                         }
                                     )
                                 }
