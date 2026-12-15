@@ -1327,7 +1327,11 @@ fun SubkeysSection(
                     val canChangeExpiry = onChangeSubkeyExpiry != null && sub.expiryEditable && !sub.isRevoked &&
                         ((sub.capabilities and 0x02) == 0 ||
                             (!cardPrimary && sub.secretLocation == com.pgpony.android.crypto.SubkeyAdmission.SecretLocation.ON_DEVICE))
-                    if (canManageSubkeys && (!sub.isCardBacked || cardPrimary) &&
+                    // 4.8.5: canManageSubkeys already gates card-linked keys, and
+                    // sub.isCardBacked now follows the subkey's own secret
+                    // location, so filtering on it here hid the whole menu for a
+                    // software key pair with a card-stub subkey.
+                    if (canManageSubkeys &&
                         (onRemoveSubkey != null || (onRevokeSubkey != null && !sub.isRevoked) || canChangeExpiry)
                     ) {
                         Spacer(modifier = Modifier.weight(1f))

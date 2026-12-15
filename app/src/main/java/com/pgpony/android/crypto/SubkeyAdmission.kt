@@ -395,9 +395,17 @@ object SubkeyAdmission {
     /**
      * Where the secret of subkey [fpHex] is, for Key Details. Null for a
      * public key that is not card-backed (only the "why not usable" part is
-     * shown then). A card-backed key's subkey is on the card when it is one
-     * of the card's keys ([cardFingerprints]), or when the card's keys are not
-     * recorded; otherwise the stored secret ring ([held]) decides.
+     * shown then).
+     *
+     * 4.8.5: the secret ring's own packet decides first when it speaks for
+     * this subkey: real material here is ON_DEVICE, a GNU 1001 stub is
+     * OFFLINE_STUB and a divert-to-card 1002 stub is ON_CARD, even when the
+     * card's recorded slot fingerprints say otherwise (a new subkey added on
+     * the phone, or a key whose slots were released). Only when the ring does
+     * not hold the subkey does a recorded card slot fingerprint make it
+     * ON_CARD. An empty card fingerprint set no longer means "all on the
+     * card": subkeys brought in from a keyserver or kept on a computer were
+     * shown as on the card that way.
      */
     fun locationFor(
         fpHex: String,
@@ -407,10 +415,11 @@ object SubkeyAdmission {
         held: Map<String, SecretLocation>
     ): SecretLocation? {
         val fp = normalizeFingerprint(fpHex)
+        held[fp]?.takeIf { it != SecretLocation.NOT_PRESENT }?.let { return it }
         val cards = cardFingerprints.map { normalizeFingerprint(it) }.filter { it.isNotEmpty() }.toSet()
-        if (isCardBacked && (cards.isEmpty() || fp in cards)) return SecretLocation.ON_CARD
+        if (isCardBacked && fp in cards) return SecretLocation.ON_CARD
         if (!isKeyPair) return if (isCardBacked) SecretLocation.NOT_PRESENT else null
-        return held[fp] ?: SecretLocation.NOT_PRESENT
+        return SecretLocation.NOT_PRESENT
     }
 
     private fun normalizeFingerprint(fp: String): String = fp.filter { !it.isWhitespace() }.uppercase()

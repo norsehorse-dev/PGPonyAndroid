@@ -96,11 +96,10 @@ data class UserIdActionRequest(
  * the read-only Subkey section. Parsed at load time from the same
  * `repo.loadPublicKeyRing` call [deriveUserIds] already makes, so the
  * ring bytes stay the single source of truth rather than a second,
- * possibly-stale copy. [isCardBacked] is inherited from the parent
- * entity rather than tracked per subkey: PGPony's card model keeps the
- * primary in a vault and puts only the subkeys' private material on
- * the card (see KeyRepository's card-linking comment), so every
- * subkey of a card-backed key is itself card-backed.
+ * possibly-stale copy. [isCardBacked] is set per subkey from its own
+ * [secretLocation] (SubkeyRows.withStatus): only a subkey whose secret is
+ * on the card carries the card badge; a subkey that was moved to another
+ * device or generated on the phone does not, even under a card-linked key.
  */
 data class SubkeyDisplayInfo(
     val fingerprint: String,
