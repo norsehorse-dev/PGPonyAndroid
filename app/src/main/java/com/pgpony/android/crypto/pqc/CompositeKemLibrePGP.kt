@@ -39,10 +39,10 @@ import org.bouncycastle.crypto.generators.X448KeyPairGenerator
 import org.bouncycastle.crypto.params.X448KeyGenerationParameters
 import org.bouncycastle.crypto.params.X448PrivateKeyParameters
 import org.bouncycastle.crypto.params.X448PublicKeyParameters
-import org.bouncycastle.pqc.crypto.mlkem.MLKEMExtractor
-import org.bouncycastle.pqc.crypto.mlkem.MLKEMGenerator
-import org.bouncycastle.pqc.crypto.mlkem.MLKEMPrivateKeyParameters
-import org.bouncycastle.pqc.crypto.mlkem.MLKEMPublicKeyParameters
+import org.bouncycastle.crypto.kems.MLKEMExtractor
+import org.bouncycastle.crypto.kems.MLKEMGenerator
+import org.bouncycastle.crypto.params.MLKEMPrivateKeyParameters
+import org.bouncycastle.crypto.params.MLKEMPublicKeyParameters
 import java.security.SecureRandom
 import java.math.BigInteger
 import org.bouncycastle.asn1.teletrust.TeleTrusTNamedCurves

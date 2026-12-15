@@ -45,7 +45,7 @@ import org.bouncycastle.openpgp.PGPSecretKeyRing
 import org.bouncycastle.openpgp.operator.bc.BcAEADSecretKeyEncryptorBuilder
 import org.bouncycastle.openpgp.operator.bc.BcPGPKeyConverter
 import org.bouncycastle.openpgp.operator.jcajce.JcaKeyFingerprintCalculator
-import org.bouncycastle.pqc.crypto.mldsa.MLDSAPrivateKeyParameters
+import org.bouncycastle.crypto.params.MLDSAPrivateKeyParameters
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.security.SecureRandom
@@ -143,7 +143,7 @@ object CompositeSignSubkeyGen {
             write(packet(TAG_PUBSUBKEY, pubBody))
         }.toByteArray()
         val subPub = PGPPublicKeyRing(ByteArrayInputStream(tempPub), JcaKeyFingerprintCalculator())
-            .publicKeys.asSequence().first { !it.isMasterKey }
+            .publicKeys.asSequence().first { !com.pgpony.android.crypto.BcPqcCompat.isMasterKey(it) }
         val subFingerprint = subPub.fingerprint
         val primaryFingerprint = primaryPub.fingerprint
 

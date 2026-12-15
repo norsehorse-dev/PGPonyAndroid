@@ -105,7 +105,7 @@ object CompositeSecretProtection {
         // alone picked the primary and protected its secret in place of the
         // subkey's, losing the subkey's secret.
         val compositeSub = ring.secretKeys.asSequence()
-            .firstOrNull { !it.isMasterKey && it.publicKey.algorithm == compositeAlgo }
+            .firstOrNull { !com.pgpony.android.crypto.BcPqcCompat.isMasterKey(it) && it.publicKey.algorithm == compositeAlgo }
             ?: throw ProtectedKeyException("BouncyCastle did not retain the composite subkey for protection")
 
         // BC's own AEAD + Argon2id protection (RFC 9580 usage 253), the same path

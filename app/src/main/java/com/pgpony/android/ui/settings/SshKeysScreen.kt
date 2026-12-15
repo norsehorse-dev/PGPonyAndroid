@@ -580,6 +580,7 @@ private fun ImportPassphraseDialog(
                     onValueChange = { passphrase = it },
                     label = { Text(stringResource(R.string.encrypt_password_passphrase_label)) },
                     visualTransformation = if (shown) VisualTransformation.None else PasswordVisualTransformation(),
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Password),
                     trailingIcon = { PassphraseVisibilityToggle(shown) { shown = !shown } },
                     singleLine = true,
                     isError = wrongPassphrase,

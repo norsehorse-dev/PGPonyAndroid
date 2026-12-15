@@ -2535,14 +2535,14 @@ PGPonyApp.instance.getString(R.string.kd_vm_upload_verify_skipped)
                         }
                         .map { pub ->
                             val algo = PGPCryptoService.shared.detectAlgorithm(pub)
-                            val caps = com.pgpony.android.crypto.SubkeyCapability.fromPgpPublicKey(pub, algo, pub.isMasterKey)
+                            val caps = com.pgpony.android.crypto.SubkeyCapability.fromPgpPublicKey(pub, algo, com.pgpony.android.crypto.BcPqcCompat.isMasterKey(pub))
                             val e = com.pgpony.android.crypto.card.KeyToCard.eligibility(pub)
                             MoveToCardCandidate(
                                 fingerprint = org.bouncycastle.util.encoders.Hex.toHexString(pub.fingerprint).uppercase(),
                                 keyIdHex = String.format("%016X", pub.keyID),
                                 // 4.8.0 (4l, #109): an ECDH subkey on brainpool or secp256k1 names its curve.
                                 algorithmLabel = com.pgpony.android.crypto.EcCurveOid.ecdhLabel(pub) ?: algo.displayName,
-                                isPrimary = pub.isMasterKey,
+                                isPrimary = com.pgpony.android.crypto.BcPqcCompat.isMasterKey(pub),
                                 createdAt = pub.creationTime.time,
                                 canSign = com.pgpony.android.crypto.SubkeyCapability.hasCapability(caps, com.pgpony.android.crypto.SubkeyCapability.Sign),
                                 canEncrypt = com.pgpony.android.crypto.SubkeyCapability.hasCapability(caps, com.pgpony.android.crypto.SubkeyCapability.Encrypt),

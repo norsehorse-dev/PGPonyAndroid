@@ -754,7 +754,7 @@ class PGPCryptoService private constructor() {
     internal fun librePgpBase(ring: PGPSecretKeyRing, includeDefaultEncryptionSubkey: Boolean): PGPSecretKeyRing {
         if (includeDefaultEncryptionSubkey) return ring
         val defaultEnc = ring.secretKeys.asSequence().firstOrNull {
-            !it.publicKey.isMasterKey && it.publicKey.isEncryptionKey
+            !BcPqcCompat.isMasterKey(it.publicKey) && BcPqcCompat.isEncryptionKey(it.publicKey)
         } ?: return ring
         return ClassicalSubkeyGen.removeSubkey(ring, defaultEnc.keyID)
     }
@@ -799,7 +799,7 @@ class PGPCryptoService private constructor() {
 
         if (!includeDefaultEncryptionSubkey) {
             val defaultEnc = ring.secretKeys.asSequence().firstOrNull {
-                !it.publicKey.isMasterKey && it.publicKey.isEncryptionKey
+                !BcPqcCompat.isMasterKey(it.publicKey) && BcPqcCompat.isEncryptionKey(it.publicKey)
             }
             if (defaultEnc != null) {
                 ring = ClassicalSubkeyGen.removeSubkey(ring, defaultEnc.keyID)
@@ -914,7 +914,7 @@ class PGPCryptoService private constructor() {
 
         if (!includeDefaultEncryptionSubkey) {
             val defaultEnc = ring.secretKeys.asSequence().firstOrNull {
-                !it.publicKey.isMasterKey && it.publicKey.isEncryptionKey
+                !BcPqcCompat.isMasterKey(it.publicKey) && BcPqcCompat.isEncryptionKey(it.publicKey)
             }
             if (defaultEnc != null) ring = ClassicalSubkeyGen.removeSubkey(ring, defaultEnc.keyID)
         }
@@ -1022,9 +1022,9 @@ class PGPCryptoService private constructor() {
 
         // Try as secret key ring first
         try {
-            val secretRing = PGPSecretKeyRing(
+            val secretRing = BcPqcCompat.secretRing(PGPSecretKeyRing(
                 ByteArrayInputStream(normalizedBytes), JcaKeyFingerprintCalculator()
-            )
+            ))
             // 3.0.0 (5d-3): refuse a protection RFC 9580 forbids (KeyPolicy).
             KeyPolicy.requireAcceptableProtection(secretRing)
             val masterKey = secretRing.publicKey
@@ -1074,9 +1074,9 @@ class PGPCryptoService private constructor() {
         // parse the de-armored bytes directly. 4.6.0 (item 17.1): only the
         // components whose binding self-signatures verify are kept.
         try {
-            val publicRing = PGPPublicKeyRing(
+            val publicRing = BcPqcCompat.publicRing(PGPPublicKeyRing(
                 ByteArrayInputStream(CertificateBindings.sanitized(rawBytes)), JcaKeyFingerprintCalculator()
-            )
+            ))
             val masterKey = publicRing.publicKey
             val fingerprint = fingerprintHex(masterKey)
             val userID = UserIdService.shared.shownUserId(masterKey) ?: "Unknown" // 4.7.0 (item 52)
@@ -1111,7 +1111,7 @@ class PGPCryptoService private constructor() {
 
         // Try binary secret key ring
         try {
-            val secretRing = PGPSecretKeyRing(bytes, JcaKeyFingerprintCalculator())
+            val secretRing = BcPqcCompat.secretRing(PGPSecretKeyRing(bytes, JcaKeyFingerprintCalculator()))
             // 3.0.0 (5d-3): refuse a protection RFC 9580 forbids (KeyPolicy).
             KeyPolicy.requireAcceptableProtection(secretRing)
             val masterKey = secretRing.publicKey
@@ -1134,7 +1134,7 @@ class PGPCryptoService private constructor() {
 
         // Try binary public key ring (4.6.0 item 17.1: verified components only)
         try {
-            val publicRing = PGPPublicKeyRing(CertificateBindings.sanitized(bytes), JcaKeyFingerprintCalculator())
+            val publicRing = BcPqcCompat.publicRing(PGPPublicKeyRing(CertificateBindings.sanitized(bytes), JcaKeyFingerprintCalculator()))
             val masterKey = publicRing.publicKey
             return ImportResult(
                 fingerprint = fingerprintHex(masterKey),
@@ -1390,8 +1390,8 @@ class PGPCryptoService private constructor() {
             var obj = factory.nextObject()
             while (obj != null) {
                 when (obj) {
-                    is PGPSecretKeyRing -> if (fingerprintHex(obj.publicKey) !in rejected) out.add(armorSecretKeyRing(obj))
-                    is PGPPublicKeyRing -> if (fingerprintHex(obj.publicKey) !in rejected) out.add(armorPublicKeyRing(obj))
+                    is PGPSecretKeyRing -> if (fingerprintHex(obj.publicKey) !in rejected) out.add(armorSecretKeyRing(BcPqcCompat.secretRing(obj)))
+                    is PGPPublicKeyRing -> if (fingerprintHex(obj.publicKey) !in rejected) out.add(armorPublicKeyRing(BcPqcCompat.publicRing(obj)))
                 }
                 obj = factory.nextObject()
             }
@@ -3532,17 +3532,17 @@ class PGPCryptoService private constructor() {
             it.algorithm == com.pgpony.android.crypto.pqc.CompositeLibrePGPKeyMaterial.ALGORITHM_ID
         }?.let { out[it.keyID] = it }
         ring.publicKeys.forEach { key ->
-            if (key.isMasterKey || !key.isEncryptionKey) return@forEach
+            if (BcPqcCompat.isMasterKey(key) || !BcPqcCompat.isEncryptionKey(key)) return@forEach
             val caps = SubkeyCapability.fromPgpPublicKey(key, detectAlgorithm(key), false)
             if (SubkeyCapability.hasCapability(caps, SubkeyCapability.Encrypt)) out[key.keyID] = key
         }
         ring.publicKeys.forEach { key ->
-            if (!key.isMasterKey || !key.isEncryptionKey) return@forEach
+            if (!BcPqcCompat.isMasterKey(key) || !BcPqcCompat.isEncryptionKey(key)) return@forEach
             val caps = SubkeyCapability.fromPgpPublicKey(key, detectAlgorithm(key), true)
             if (SubkeyCapability.hasCapability(caps, SubkeyCapability.Encrypt)) out[key.keyID] = key
         }
         if (out.isEmpty()) {
-            ring.publicKeys.asSequence().firstOrNull { it.isEncryptionKey }?.let { out[it.keyID] = it }
+            ring.publicKeys.asSequence().firstOrNull { BcPqcCompat.isEncryptionKey(it) }?.let { out[it.keyID] = it }
         }
         return out.values.toList()
     }
@@ -3555,7 +3555,7 @@ class PGPCryptoService private constructor() {
             EncryptionKeyOption(
                 keyId = pub.keyID,
                 keyIdHex = String.format("%016X", pub.keyID),
-                isPrimary = pub.isMasterKey,
+                isPrimary = BcPqcCompat.isMasterKey(pub),
                 isPostQuantum = com.pgpony.android.crypto.pqc.CompositeSuite.ietfFor(pub.algorithm) != null ||
                     pub.algorithm == com.pgpony.android.crypto.pqc.CompositeKemLibrePGP.ALGORITHM_ID,
                 // 4.8.0 (4l, #109): an ECDH subkey on brainpool or secp256k1 names its curve.
@@ -3610,12 +3610,12 @@ class PGPCryptoService private constructor() {
         // decrypt them. A tie on creation time keeps the later one in the ring.
         var subkeyCandidate: PGPPublicKey? = null
         vring.publicKeys.forEach { key ->
-            if (!key.isEncryptionKey) return@forEach
+            if (!BcPqcCompat.isEncryptionKey(key)) return@forEach
             if (!usable(key)) return@forEach
             if (algorithmFallback == null) algorithmFallback = key
-            val caps = SubkeyCapability.fromPgpPublicKey(key, detectAlgorithm(key), key.isMasterKey)
+            val caps = SubkeyCapability.fromPgpPublicKey(key, detectAlgorithm(key), BcPqcCompat.isMasterKey(key))
             if (SubkeyCapability.hasCapability(caps, SubkeyCapability.Encrypt)) {
-                if (!key.isMasterKey) {
+                if (!BcPqcCompat.isMasterKey(key)) {
                     val current = subkeyCandidate
                     if (current == null || !key.creationTime.before(current.creationTime)) subkeyCandidate = key
                 } else if (primaryCandidate == null) {
@@ -3644,7 +3644,7 @@ class PGPCryptoService private constructor() {
         if (!report.supported) return emptyList()
         val now = System.currentTimeMillis()
         return view.ring.publicKeys.asSequence().filter { key ->
-            !key.isMasterKey &&
+            !BcPqcCompat.isMasterKey(key) &&
                 canEncryptTo(key) &&
                 !KeyPolicy.isWeak(key, view.ring.publicKey) &&
                 report.isUsableAdsk(fingerprintHex(key), now)
@@ -3654,7 +3654,7 @@ class PGPCryptoService private constructor() {
     /** 4.8.0 (#108): [key]'s algorithm can take a PKESK: anything Bouncy
      *  Castle calls an encryption algorithm, or a composite ML-KEM it cannot see. */
     private fun canEncryptTo(key: PGPPublicKey): Boolean =
-        key.isEncryptionKey ||
+        BcPqcCompat.isEncryptionKey(key) ||
             com.pgpony.android.crypto.pqc.CompositeSuite.ietfFor(key.algorithm) != null ||
             key.algorithm == com.pgpony.android.crypto.pqc.CompositeLibrePGPKeyMaterial.ALGORITHM_ID
 
@@ -3793,9 +3793,9 @@ class PGPCryptoService private constructor() {
             if (OfflineStub.isStub(sk)) continue // 4.7.0 (item 22): no secret here
             val pub = sk.publicKey
             if (KeyPolicy.isWeak(pub, ring.publicKey)) continue // 3.0.0 (5d-3): weak keys are read-only
-            val caps = SubkeyCapability.fromPgpPublicKey(pub, detectAlgorithm(pub), pub.isMasterKey)
+            val caps = SubkeyCapability.fromPgpPublicKey(pub, detectAlgorithm(pub), BcPqcCompat.isMasterKey(pub))
             if (SubkeyCapability.hasCapability(caps, SubkeyCapability.Sign)) {
-                if (pub.isMasterKey) primary = sk else subs.add(sk)
+                if (BcPqcCompat.isMasterKey(pub)) primary = sk else subs.add(sk)
             }
         }
         val ordered = subs.sortedByDescending { it.publicKey.creationTime.time } + listOfNotNull(primary)
@@ -3821,7 +3821,7 @@ class PGPCryptoService private constructor() {
      *  a ring that has signing keys, all of them expired or revoked, says that. */
     internal fun noSigningKeyError(ring: PGPSecretKeyRing): SigningError {
         fun canSign(sk: PGPSecretKey) = SubkeyCapability.hasCapability(
-            SubkeyCapability.fromPgpPublicKey(sk.publicKey, detectAlgorithm(sk.publicKey), sk.publicKey.isMasterKey),
+            SubkeyCapability.fromPgpPublicKey(sk.publicKey, detectAlgorithm(sk.publicKey), BcPqcCompat.isMasterKey(sk.publicKey)),
             SubkeyCapability.Sign
         )
         val keys = ring.secretKeys.asSequence().toList()
@@ -3840,7 +3840,7 @@ class PGPCryptoService private constructor() {
             SigningKeyOption(
                 keyId = pub.keyID,
                 keyIdHex = String.format("%016X", pub.keyID),
-                isPrimary = pub.isMasterKey,
+                isPrimary = BcPqcCompat.isMasterKey(pub),
                 algorithmLabel = KeyAlgorithmLabel.packet(pub, detectAlgorithm(pub), short = false),
                 fingerprint = org.bouncycastle.util.encoders.Hex.toHexString(pub.fingerprint).uppercase(),
                 createdAt = pub.creationTime.time
@@ -3986,7 +3986,7 @@ class PGPCryptoService private constructor() {
             if (obj.keyID != WILDCARD_KEY_ID) continue
             for (ring in secretKeyRings) {
                 for (candidate in ring.secretKeys) {
-                    if (!candidate.publicKey.isEncryptionKey) continue
+                    if (!BcPqcCompat.isEncryptionKey(candidate.publicKey)) continue
                     if (!mayDecryptWith(ring, candidate)) continue
                     attempt(obj, candidate)?.let { return it }
                 }
@@ -4007,7 +4007,7 @@ class PGPCryptoService private constructor() {
      *  (5d-3): when the only candidate is a weak key, the message says so. */
     private fun noEncryptionKey(ring: PGPPublicKeyRing): PGPCryptoError.EncryptionFailed {
         val fp = fingerprintHex(ring.publicKey)
-        val weak = ring.publicKeys.asSequence().filter { it.isEncryptionKey }
+        val weak = ring.publicKeys.asSequence().filter { BcPqcCompat.isEncryptionKey(it) }
             .firstNotNullOfOrNull { KeyPolicy.weakLabel(it, ring.publicKey) }
         return if (weak != null) {
             PGPCryptoError.EncryptionFailed(
@@ -4029,7 +4029,7 @@ class PGPCryptoService private constructor() {
         // A subkey carrying no signature at all sits on a carrier ring built
         // for decryption (CompositeKeyFacade.classicalDecryptionRing), whose
         // subkeys were already chosen from the real certificate.
-        if (!key.isMasterKey && !key.publicKey.signatures.hasNext()) return true
+        if (!BcPqcCompat.isMasterKey(key) && !key.publicKey.signatures.hasNext()) return true
         val report = runCatching { CertificateBindings.analyze(ring.encoded) }.getOrNull() ?: return true
         return report.mayDecryptWith(fingerprintHex(key.publicKey))
     }
@@ -4097,7 +4097,7 @@ class PGPCryptoService private constructor() {
     private fun findEncryptedData(factory: JcaPGPObjectFactory): PGPEncryptedDataList? {
         var obj = factory.nextObject()
         while (obj != null) {
-            if (obj is PGPEncryptedDataList) return obj
+            if (obj is PGPEncryptedDataList) return BcPqcCompat.refuseCompositePkesk(obj)
             // 4.6.0: a message that opens with signed or literal content is not
             // encrypted. Stop there: reading past an unconsumed (possibly
             // indefinite-length) compressed packet only yields a parse error.

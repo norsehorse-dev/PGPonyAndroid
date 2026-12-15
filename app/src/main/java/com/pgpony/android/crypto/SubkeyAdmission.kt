@@ -273,7 +273,7 @@ object SubkeyAdmission {
         var ring = stored
         var added = 0
         for (sk in incoming.secretKeys.asSequence().toList()) {
-            if (sk.publicKey.isMasterKey) continue
+            if (BcPqcCompat.isMasterKey(sk.publicKey)) continue
             val held: PGPSecretKey? = ring.getSecretKey(sk.keyID)
             if (held != null) {
                 if (!held.publicKey.fingerprint.contentEquals(sk.publicKey.fingerprint)) continue
@@ -345,7 +345,7 @@ object SubkeyAdmission {
             if (OfflineStub.isStub(sk) || sk.isPrivateKeyEmpty) continue
             val held = ring.getSecretKey(sk.keyID) ?: continue
             if (!held.publicKey.fingerprint.contentEquals(sk.publicKey.fingerprint)) continue
-            val bound = (if (sk.publicKey.isMasterKey) certificate.publicKey else certificate.getPublicKey(sk.keyID))
+            val bound = (if (BcPqcCompat.isMasterKey(sk.publicKey)) certificate.publicKey else certificate.getPublicKey(sk.keyID))
                 ?: continue
             if (!bound.fingerprint.contentEquals(sk.publicKey.fingerprint)) continue
             ring = PGPSecretKeyRing.insertSecretKey(ring, PGPSecretKey.replacePublicKey(sk, bound))

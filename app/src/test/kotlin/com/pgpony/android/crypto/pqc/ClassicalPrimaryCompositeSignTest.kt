@@ -23,7 +23,6 @@ import com.pgpony.android.crypto.GranularSubkeySpec
 import com.pgpony.android.crypto.PGPCryptoService
 import com.pgpony.android.crypto.SigningError
 import com.pgpony.android.crypto.SigningService
-import org.bouncycastle.bcpg.UnknownBCPGKey
 import org.bouncycastle.openpgp.PGPPublicKeyRing
 import org.bouncycastle.openpgp.PGPSecretKeyRing
 import org.junit.Assert.assertArrayEquals
@@ -50,7 +49,9 @@ class ClassicalPrimaryCompositeSignTest {
 
     private fun compositeSubkeyPublic(ring: PGPSecretKeyRing, suite: CompositeSignSuite): ByteArray {
         val sub = ring.publicKeys.asSequence().first { !it.isMasterKey && it.algorithm == suite.algId }
-        return (sub.publicKeyPacket.key as UnknownBCPGKey).encoded
+        // The octets of the key, whichever class Bouncy Castle holds them in (an unknown key on 1.85,
+        // its own composite class since 1.87).
+        return sub.publicKeyPacket.key.encoded
     }
 
     private fun hex(b: ByteArray) = b.joinToString("") { "%02X".format(it) }

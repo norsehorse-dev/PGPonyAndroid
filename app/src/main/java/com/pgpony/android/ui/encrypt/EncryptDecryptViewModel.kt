@@ -3720,7 +3720,7 @@ class EncryptDecryptViewModel(private val repo: KeyRepository) : ViewModel() {
     ): Boolean {
         val it = ring.publicKeys
         while (it.hasNext()) {
-            if (it.next().isEncryptionKey) return true
+            if (com.pgpony.android.crypto.BcPqcCompat.isEncryptionKey(it.next())) return true
         }
         return false
     }

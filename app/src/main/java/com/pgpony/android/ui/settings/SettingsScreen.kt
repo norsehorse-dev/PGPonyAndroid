@@ -164,7 +164,7 @@ fun SettingsScreen(
         viewModel.loadPreferences()
         viewModel.loadKeyStats()
     }
-    // RC5 (Kevin): a completed clear-all behaves like a reinstall — the
+    // RC5: a completed clear-all behaves like a reinstall — the
     // gauntlet is already dismissed (state reset in the ViewModel), the
     // keyring reloads empty, and the app returns to onboarding.
     LaunchedEffect(state.clearCompleted) {
@@ -1163,7 +1163,7 @@ fun SettingsScreen(
                 iconTint = Color(0xFF8B5CF6),
                 onClick = { showSecurityInfo = true }
             )
-            // §5.55 (Kevin): PGPony for Desktop. The same product, not a
+            // §5.55: PGPony for Desktop. The same product, not a
             // sibling app, so it sits ABOVE the More-from list rather than
             // in it. Opens the product site in a Custom Tab.
             SettingsAction(
@@ -1348,8 +1348,8 @@ fun SettingsScreen(
 
     // ── Clear Data Gauntlet ────────────────────────────────────────────
     //
-    // RC5 P2 (#16): RC4's single dialog + checkbox cost AraafRoyall his
-    // three keys. Per Kevin's decision (committed publicly in the #16
+    // RC5 P2 (#16): RC4's single dialog + checkbox cost the reporter
+    // three keys. Per the decision (committed publicly in the #16
     // reply), the feature stays but fires only through consecutive
     // confirmations: step 1 = warning + a save-a-backup-first offer +
     // acknowledgement; step 2 = consequences restated + a second, more
@@ -1953,6 +1953,7 @@ private fun ProxySection() {
                 },
                 singleLine = true,
                 visualTransformation = if (proxyPassShown) VisualTransformation.None else PasswordVisualTransformation(),
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Password),
                 trailingIcon = { PassphraseVisibilityToggle(proxyPassShown) { proxyPassShown = !proxyPassShown } },
                 label = { Text(stringResource(R.string.settings_proxy_socks_pass)) },
                 modifier = Modifier.keepsKeyboard().weight(1f)

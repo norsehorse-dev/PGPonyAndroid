@@ -1325,7 +1325,7 @@ object CertificateBindings {
         val raw = ring.encoded
         val (clean, report) = sanitizeAndAnalyze(raw)
         if (clean.contentEquals(raw)) return Verified(ring, report)
-        val rebuilt = runCatching { PGPPublicKeyRing(clean, BcKeyFingerprintCalculator()) }.getOrNull()
+        val rebuilt = runCatching { BcPqcCompat.publicRing(PGPPublicKeyRing(clean, BcKeyFingerprintCalculator())) }.getOrNull()
             ?: return Verified(ring, null)
         return Verified(rebuilt, report)
     }

@@ -52,10 +52,10 @@ import org.bouncycastle.openpgp.operator.bc.BcPGPContentSignerBuilder
 import org.bouncycastle.openpgp.operator.bc.BcPGPDigestCalculatorProvider
 import org.bouncycastle.openpgp.operator.bc.BcPGPKeyConverter
 import org.bouncycastle.openpgp.operator.jcajce.JcaKeyFingerprintCalculator
-import org.bouncycastle.pqc.crypto.mlkem.MLKEMKeyGenerationParameters
-import org.bouncycastle.pqc.crypto.mlkem.MLKEMKeyPairGenerator
-import org.bouncycastle.pqc.crypto.mlkem.MLKEMPrivateKeyParameters
-import org.bouncycastle.pqc.crypto.mlkem.MLKEMPublicKeyParameters
+import org.bouncycastle.crypto.params.MLKEMKeyGenerationParameters
+import org.bouncycastle.crypto.generators.MLKEMKeyPairGenerator
+import org.bouncycastle.crypto.params.MLKEMPrivateKeyParameters
+import org.bouncycastle.crypto.params.MLKEMPublicKeyParameters
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.security.SecureRandom
@@ -151,7 +151,7 @@ object CompositeKeyGen {
             write(pubPacket)
         }.toByteArray()
         val tempRing = PGPPublicKeyRing(ByteArrayInputStream(tempPub), JcaKeyFingerprintCalculator())
-        val subPub = tempRing.publicKeys.asSequence().first { !it.isMasterKey }
+        val subPub = tempRing.publicKeys.asSequence().first { !com.pgpony.android.crypto.BcPqcCompat.isMasterKey(it) }
 
         // 4. Binding signature from the primary.
         val primarySec = secretRing.secretKey

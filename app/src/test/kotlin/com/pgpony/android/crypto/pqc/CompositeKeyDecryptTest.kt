@@ -11,7 +11,7 @@
 
 package com.pgpony.android.crypto.pqc
 
-import org.bouncycastle.pqc.crypto.mlkem.MLKEMPrivateKeyParameters
+import org.bouncycastle.crypto.params.MLKEMPrivateKeyParameters
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull

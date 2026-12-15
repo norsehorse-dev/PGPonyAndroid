@@ -255,6 +255,7 @@ fun ExportPrivateKeyResultSheet(
                     onValueChange = { exportPassphrase = it },
                     label = { Text(stringResource(R.string.export_passphrase_label)) },
                     visualTransformation = if (exportShown) VisualTransformation.None else androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Password),
                     trailingIcon = { PassphraseVisibilityToggle(exportShown) { exportShown = !exportShown } },
                     singleLine = true,
                     modifier = Modifier.keepsKeyboard().fillMaxWidth()
@@ -265,6 +266,7 @@ fun ExportPrivateKeyResultSheet(
                         onValueChange = { exportPassphraseConfirm = it },
                         label = { Text(stringResource(R.string.export_passphrase_confirm_label)) },
                         visualTransformation = if (exportConfirmShown) VisualTransformation.None else androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Password),
                         trailingIcon = { PassphraseVisibilityToggle(exportConfirmShown) { exportConfirmShown = !exportConfirmShown } },
                         singleLine = true,
                         isError = passphraseMismatch,

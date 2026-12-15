@@ -62,7 +62,7 @@ object PassDecryptCoordinator {
             val factory = JcaPGPObjectFactory(decoder)
             var obj = factory.nextObject()
             while (obj != null && obj !is PGPEncryptedDataList) obj = factory.nextObject()
-            val encList = obj as? PGPEncryptedDataList ?: return emptyList()
+            val encList = (obj as? PGPEncryptedDataList)?.let { com.pgpony.android.crypto.BcPqcCompat.refuseCompositePkesk(it) } ?: return emptyList()
             encList.encryptedDataObjects.asSequence()
                 .filterIsInstance<PGPPublicKeyEncryptedData>()
                 .map { it.keyID }

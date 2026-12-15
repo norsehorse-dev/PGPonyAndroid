@@ -148,6 +148,7 @@ fun DeleteKeySheet(
                 onValueChange = { backupPassphrase = it },
                 label = { Text(stringResource(R.string.export_passphrase_backup_label)) },
                 visualTransformation = if (backupShown) VisualTransformation.None else androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Password),
                 trailingIcon = { PassphraseVisibilityToggle(backupShown) { backupShown = !backupShown } },
                 singleLine = true,
                 modifier = Modifier.keepsKeyboard().fillMaxWidth()
@@ -158,6 +159,7 @@ fun DeleteKeySheet(
                     onValueChange = { backupPassphraseConfirm = it },
                     label = { Text(stringResource(R.string.export_passphrase_confirm_label)) },
                     visualTransformation = if (backupConfirmShown) VisualTransformation.None else androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Password),
                     trailingIcon = { PassphraseVisibilityToggle(backupConfirmShown) { backupConfirmShown = !backupConfirmShown } },
                     singleLine = true,
                     isError = backupMismatch,

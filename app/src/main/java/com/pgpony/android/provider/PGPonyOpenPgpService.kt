@@ -1585,7 +1585,7 @@ class PGPonyOpenPgpService : Service() {
             val hiddenCard = if (!hiddenRecipient) null else allEntities.firstOrNull { entity ->
                 entity.isCardBacked && runCatching {
                     repo.loadPublicKeyRing(entity.fingerprint)
-                        ?.let { ring -> ring.publicKeys.asSequence().any { it.isEncryptionKey } }
+                        ?.let { ring -> ring.publicKeys.asSequence().any { com.pgpony.android.crypto.BcPqcCompat.isEncryptionKey(it) } }
                 }.getOrNull() == true
             }
             val cardEntity = addressedCard ?: hiddenCard

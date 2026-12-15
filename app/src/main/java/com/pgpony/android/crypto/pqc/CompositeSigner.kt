@@ -26,8 +26,8 @@ import org.bouncycastle.crypto.params.Ed448PrivateKeyParameters
 import org.bouncycastle.crypto.params.ParametersWithRandom
 import org.bouncycastle.crypto.signers.Ed25519Signer
 import org.bouncycastle.crypto.signers.Ed448Signer
-import org.bouncycastle.pqc.crypto.mldsa.MLDSAPrivateKeyParameters
-import org.bouncycastle.pqc.crypto.mldsa.MLDSASigner
+import org.bouncycastle.crypto.params.MLDSAPrivateKeyParameters
+import org.bouncycastle.crypto.signers.MLDSASigner
 import java.security.SecureRandom
 
 object CompositeSigner {

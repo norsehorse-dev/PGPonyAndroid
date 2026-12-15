@@ -287,7 +287,7 @@
     <string name="settings_about_openpgp_label">OpenPGP 표준</string>
     <string name="settings_about_openpgp_value">RFC 4880 + 9580</string>
     <string name="settings_about_crypto_label">암호 라이브러리</string>
-    <string name="settings_about_crypto_value">Bouncy Castle 1.85</string>
+    <string name="settings_about_crypto_value">Bouncy Castle 1.87</string>
     <string name="settings_about_replay_onboarding_title">환영 둘러보기 다시 보이기</string>
     <string name="settings_about_replay_onboarding_subtitle">첫 실행 인트로 다시 재생하기</string>
     <string name="settings_about_reset_tips_title">팁 초기화</string>
@@ -1094,7 +1094,7 @@
     <string name="faq_a_biometric_lock">생체 인증 잠금은 잠금 해제된 폰을 집어 든 누구도 지문이나 얼굴로 인증하지 않고는 PGPony를 열지 못하게 합니다.\n\n키에 암호학적 보호를 추가하지는 않습니다. 개인 키는 이미 저장 시 암호화되어 있습니다. 생체 인증 잠금은 UI 관문입니다.\n\n복호화할 때 요구도 켤 수 있는데, 메시지를 복호화할 때마다 생체 인증을 요구합니다. 다른 사람 손에 넘어간 잠금 해제된 폰이 걱정이라면 켜세요.</string>
 
     <string name="faq_q_algorithms">PGPony는 어떤 암호 알고리즘을 쓰나요?</string>
-    <string name="faq_a_algorithms">새 키는 기본적으로 서명에 Ed25519, 암호화에 Curve25519를 씁니다. Signal, SSH, TLS 1.3이 쓰는 것과 같은 타원 곡선입니다.\n\n메시지는 AES-256, AEAD OCB 모드(RFC 9580)로 대칭 암호화되며, 세션 키는 각 받는 사람의 공개 키로 암호화됩니다.\n\nPGPony는 오래된 OpenPGP 설치와의 상호 운용을 위해 고전 RSA와 DSA 키도 읽고 가져올 수 있지만, 새 신원에는 현대적인 곡선 기반 키만 생성합니다.\n\n모든 암호는 Bouncy Castle 1.85가 수행합니다. 전 세계 기업과 정부 시스템에서 감사받고 쓰이는 표준 라이브러리입니다.</string>
+    <string name="faq_a_algorithms">새 키는 기본적으로 서명에 Ed25519, 암호화에 Curve25519를 씁니다. Signal, SSH, TLS 1.3이 쓰는 것과 같은 타원 곡선입니다.\n\n메시지는 AES-256, AEAD OCB 모드(RFC 9580)로 대칭 암호화되며, 세션 키는 각 받는 사람의 공개 키로 암호화됩니다.\n\nPGPony는 오래된 OpenPGP 설치와의 상호 운용을 위해 고전 RSA와 DSA 키도 읽고 가져올 수 있지만, 새 신원에는 현대적인 곡선 기반 키만 생성합니다.\n\n모든 암호는 Bouncy Castle 1.87가 수행합니다. 전 세계 기업과 정부 시스템에서 감사받고 쓰이는 표준 라이브러리입니다.</string>
 
     <!-- ════════════════════════════════════════════════════════════════
          MainActivity tabs — adds Contacts (was missing earlier)
@@ -1114,7 +1114,7 @@
     <string name="security_info_block_algorithms_body">새 키는 서명에 Ed25519, 암호화에 Curve25519를 씁니다. Signal, SSH, TLS 1.3이 쓰는 것과 같은 타원 곡선입니다. 대칭 암호화는 AES-256, AEAD OCB 모드(RFC 9580)를 씁니다.</string>
 
     <string name="security_info_block_library_title">Bouncy Castle 기반</string>
-    <string name="security_info_block_library_body">모든 암호는 전 세계 기업과 정부 시스템에서 쓰이는 표준 자바 암호 라이브러리 Bouncy Castle 1.85를 거칩니다. PGPony는 자체 암호를 만들지 않습니다.</string>
+    <string name="security_info_block_library_body">모든 암호는 전 세계 기업과 정부 시스템에서 쓰이는 표준 자바 암호 라이브러리 Bouncy Castle 1.87를 거칩니다. PGPony는 자체 암호를 만들지 않습니다.</string>
 
     <string name="security_info_block_on_device_title">모든 것은 기기에 남습니다</string>
     <string name="security_info_block_on_device_body">명시적으로 공유하지 않는 한 키는 폰을 떠나지 않습니다. PGPony에는 서버, 계정 시스템, 분석이 없습니다. 핵심 암호화 기능에는 인터넷 권한이 필요하지 않습니다.</string>

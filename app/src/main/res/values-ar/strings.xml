@@ -305,7 +305,7 @@
     <string name="settings_about_openpgp_label">معيار OpenPGP</string>
     <string name="settings_about_openpgp_value">آر إف سي 4880 + 9580</string>
     <string name="settings_about_crypto_label">مكتبة التشفير</string>
-    <string name="settings_about_crypto_value">Bouncy Castle 1.85</string>
+    <string name="settings_about_crypto_value">Bouncy Castle 1.87</string>
     <string name="settings_about_replay_onboarding_title">عرض جولة الترحيب مرة أخرى</string>
     <string name="settings_about_replay_onboarding_subtitle">أعد تشغيل المقدمة التي تم تشغيلها لأول مرة</string>
     <string name="settings_about_reset_tips_title">إعادة تعيين النصائح</string>
@@ -1207,7 +1207,7 @@
     <string name="faq_a_biometric_lock">يمنع القفل البيومتري أي شخص يلتقط هاتفك غير المقفل من فتح PGPony دون المصادقة ببصمة إصبعك أو وجهك. \n\n لا يضيف حماية تشفير لمفاتيحك. مفاتيحك الخاصة مشفرة بالفعل في حالة عدم النشاط. يعد القفل البيومتري بمثابة بوابة لواجهة المستخدم. \n\nيمكنك أيضًا تمكين طلب فك التشفير، والذي يطالبك بالمصادقة البيومترية في كل مرة تقوم فيها بفك تشفير رسالة. استخدم هذا إذا كنت قلقًا بشأن وجود هاتف غير مقفل في يد شخص آخر.</string>
 
     <string name="faq_q_algorithms">ما هي خوارزميات التشفير التي يستخدمها PGPony؟</string>
-    <string name="faq_a_algorithms">المفاتيح الجديدة الافتراضية هي Ed25519 للتوقيعات وCurve25519 للتشفير. نفس المنحنيات الإهليلجية المستخدمة بواسطة Signal وSSH وTLS 1.3.\n\nيتم تشفير الرسائل بشكل متماثل باستخدام AES-256 في وضع AEAD OCB (RFC 9580)، مع تشفير مفتاح الجلسة إلى المفتاح العام لكل مستلم.\n\nيمكن لـ PGPony أيضًا قراءة واستيراد مفاتيح RSA وDSA القديمة من أجل التشغيل التفاعلي مع تثبيتات OpenPGP الأقدم، ولكنه يولد فقط مفاتيح حديثة قائمة على المنحنيات للهويات الجديدة.\n\nيتم تنفيذ جميع عمليات التشفير بواسطة Bouncy Castle 1.85، وهي مكتبة قياسية في الصناعة خضعت للتدقيق وتُستخدم في أنظمة المؤسسات والحكومات في جميع أنحاء العالم.</string>
+    <string name="faq_a_algorithms">المفاتيح الجديدة الافتراضية هي Ed25519 للتوقيعات وCurve25519 للتشفير. نفس المنحنيات الإهليلجية المستخدمة بواسطة Signal وSSH وTLS 1.3.\n\nيتم تشفير الرسائل بشكل متماثل باستخدام AES-256 في وضع AEAD OCB (RFC 9580)، مع تشفير مفتاح الجلسة إلى المفتاح العام لكل مستلم.\n\nيمكن لـ PGPony أيضًا قراءة واستيراد مفاتيح RSA وDSA القديمة من أجل التشغيل التفاعلي مع تثبيتات OpenPGP الأقدم، ولكنه يولد فقط مفاتيح حديثة قائمة على المنحنيات للهويات الجديدة.\n\nيتم تنفيذ جميع عمليات التشفير بواسطة Bouncy Castle 1.87، وهي مكتبة قياسية في الصناعة خضعت للتدقيق وتُستخدم في أنظمة المؤسسات والحكومات في جميع أنحاء العالم.</string>
 
     <!-- ════════════════════════════════════════════════════════════════
          MainActivity tabs — adds Contacts (was missing earlier)
@@ -1227,7 +1227,7 @@
     <string name="security_info_block_algorithms_body">تستخدم المفاتيح الجديدة Ed25519 للتوقيع وCurve25519 للتشفير. نفس المنحنيات الإهليلجية المستخدمة في Signal وSSH وTLS 1.3. يستخدم التشفير المتماثل AES-256 مع وضع AEAD OCB (RFC 9580).</string>
 
     <string name="security_info_block_library_title">مبني على Bouncy Castle</string>
-    <string name="security_info_block_library_body">تمر جميع عمليات التشفير عبر Bouncy Castle 1.85، وهي مكتبة تشفير Java المتوافقة مع معايير الصناعة والتي تستخدمها أنظمة المؤسسات والحكومة في جميع أنحاء العالم. لا يستخدم PGPony تشفيرًا من صنعه.</string>
+    <string name="security_info_block_library_body">تمر جميع عمليات التشفير عبر Bouncy Castle 1.87، وهي مكتبة تشفير Java المتوافقة مع معايير الصناعة والتي تستخدمها أنظمة المؤسسات والحكومة في جميع أنحاء العالم. لا يستخدم PGPony تشفيرًا من صنعه.</string>
 
     <string name="security_info_block_on_device_title">كل شيء يبقى على جهازك</string>
     <string name="security_info_block_on_device_body">لا تترك مفاتيحك هاتفك أبدًا إلا إذا قمت بمشاركتها بشكل صريح. لا يوجد لدى PGPony خادم ولا نظام حساب ولا تحليلات. لا يتطلب التطبيق إذن الإنترنت لأي ميزة تشفير أساسية.</string>

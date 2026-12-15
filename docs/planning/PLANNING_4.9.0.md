@@ -94,6 +94,16 @@ DECIDED (9 December 2026): SHA-384 only, in 4.9.0.
 - The reply sent to the user says this (SHA-384 in a coming update, no SHA-224), with no version named.
 - iOS and Desktop have no Signature hash setting yet; this is Android only until they do.
 
+Second request (#145, 12 December 2026): SHA-3 for ML-DSA signatures.
+
+DECIDED (12 December 2026): opt-in, in 4.9.0. The default stays SHA-2.
+- SHA3-256 and SHA3-512 become choices in the Signature hash setting, applied to the post-quantum composites only.
+  ML-DSA-87 + Ed448 takes SHA3-512 for either choice, since it keeps a 512-bit digest (4.8.5 item 15).
+- Verifying needs nothing: `CompositeSigHash` and `SignaturePolicy` already take both.
+- Whether the classical key types get SHA-3 too is NOT decided, and neither is how the setting words a choice that
+  only applies to some keys.
+- Check before building: which other RFC 9980 implementations verify a SHA-3 document signature.
+
 ## 6. Certifying with and certifying ML-DSA keys
 
 Request (Nov 19 2026, by email). Both directions are off: KeyRepository.canBeCertified leaves out ML-DSA targets,

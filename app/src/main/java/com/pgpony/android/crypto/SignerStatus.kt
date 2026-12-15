@@ -277,11 +277,11 @@ object SignerEvaluator {
         }
         // A certificate that cannot be analysed, or whose primary algorithm
         // has no verifier, binds no subkey this app can check: primary only.
-        if (!key.isMasterKey) return false
+        if (!BcPqcCompat.isMasterKey(key)) return false
         if (primary.hasRevocation()) return false
-        if (!key.isMasterKey && key.hasRevocation()) return false
+        if (!BcPqcCompat.isMasterKey(key) && key.hasRevocation()) return false
         if (isExpiredAt(primary, now)) return false
-        if (!key.isMasterKey && isExpiredAt(key, now)) return false
+        if (!BcPqcCompat.isMasterKey(key) && isExpiredAt(key, now)) return false
         return true
     }
 
@@ -322,7 +322,7 @@ object SignerEvaluator {
         while (sigs.hasNext()) {
             val sig = sigs.next() as? PGPSignature ?: continue
             val type = sig.signatureType
-            val selfType = if (key.isMasterKey) {
+            val selfType = if (BcPqcCompat.isMasterKey(key)) {
                 type == PGPSignature.DIRECT_KEY || type in PGPSignature.DEFAULT_CERTIFICATION..PGPSignature.POSITIVE_CERTIFICATION
             } else {
                 type == PGPSignature.SUBKEY_BINDING
@@ -330,7 +330,7 @@ object SignerEvaluator {
             if (!selfType) continue
             // Only the key's own signatures count; a third-party certification
             // on a User ID says nothing about this key's capabilities.
-            if (key.isMasterKey && sig.keyID != key.keyID) continue
+            if (BcPqcCompat.isMasterKey(key) && sig.keyID != key.keyID) continue
             val flags = sig.hashedSubPackets?.keyFlags ?: 0
             if (flags == 0) continue
             if (newest == null || sig.creationTime.after(newest.creationTime)) newest = sig

@@ -35,7 +35,7 @@ object CompositeSubkeySigning {
 
     /** The composite suite of [key] when it is a composite signing subkey, else null. */
     fun suiteOf(key: PGPSecretKey?): CompositeSignSuite? {
-        if (key == null || key.publicKey.isMasterKey) return null
+        if (key == null || com.pgpony.android.crypto.BcPqcCompat.isMasterKey(key.publicKey)) return null
         return CompositeSignSuite.forAlgId(key.publicKey.algorithm)
     }
 

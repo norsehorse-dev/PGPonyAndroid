@@ -229,7 +229,7 @@
     <string name="settings_about_openpgp_label">Standard OpenPGP</string>
     <string name="settings_about_openpgp_value">RFC 4880 + 9580</string>
     <string name="settings_about_crypto_label">Bibliothèque cryptographique</string>
-    <string name="settings_about_crypto_value">Bouncy Castle 1.85</string>
+    <string name="settings_about_crypto_value">Bouncy Castle 1.87</string>
     <string name="settings_about_replay_onboarding_title">Réafficher la visite guidée</string>
     <string name="settings_about_replay_onboarding_subtitle">Rejouer l\'intro de la première utilisation</string>
     <string name="settings_about_reset_tips_title">Réinitialiser les astuces</string>
@@ -828,7 +828,7 @@ Les messages sont chiffrés symétriquement avec AES-256 en mode AEAD OCB (RFC 9
 
 PGPony peut aussi lire et importer des clés RSA et DSA héritées pour l\'interopérabilité avec d\'anciennes installations OpenPGP, mais ne génère que des clés modernes basées sur des courbes pour les nouvelles identités.
 
-Toute la cryptographie est réalisée par Bouncy Castle 1.85, une bibliothèque standard de l\'industrie auditée et utilisée dans les systèmes d\'entreprise et gouvernementaux dans le monde entier.</string>
+Toute la cryptographie est réalisée par Bouncy Castle 1.87, une bibliothèque standard de l\'industrie auditée et utilisée dans les systèmes d\'entreprise et gouvernementaux dans le monde entier.</string>
 
     <!-- ════════════════════════════════════════════════════════════════
          MainActivity tabs — adds Contacts (was missing earlier)
@@ -848,7 +848,7 @@ Toute la cryptographie est réalisée par Bouncy Castle 1.85, une bibliothèque 
     <string name="security_info_block_algorithms_body">Les nouvelles clés utilisent Ed25519 pour la signature et Curve25519 pour le chiffrement — les mêmes courbes elliptiques que Signal, SSH et TLS 1.3. Le chiffrement symétrique utilise AES-256 en mode AEAD OCB (RFC 9580).</string>
 
     <string name="security_info_block_library_title">Bâti sur Bouncy Castle</string>
-    <string name="security_info_block_library_body">Toute la cryptographie passe par Bouncy Castle 1.85, la bibliothèque standard de cryptographie Java, utilisée dans les systèmes d\'entreprise et gouvernementaux dans le monde entier. PGPony ne fait pas sa propre crypto.</string>
+    <string name="security_info_block_library_body">Toute la cryptographie passe par Bouncy Castle 1.87, la bibliothèque standard de cryptographie Java, utilisée dans les systèmes d\'entreprise et gouvernementaux dans le monde entier. PGPony ne fait pas sa propre crypto.</string>
 
     <string name="security_info_block_on_device_title">Tout reste sur votre appareil</string>
     <string name="security_info_block_on_device_body">Vos clés ne quittent pas votre téléphone sauf si vous les partagez explicitement. PGPony n\'a pas de serveur, pas de système de comptes, pas d\'analyse. L\'application n\'a pas besoin de l\'autorisation Internet pour aucune fonction de chiffrement principale.</string>

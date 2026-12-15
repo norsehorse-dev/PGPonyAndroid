@@ -29,7 +29,7 @@
 
 package com.pgpony.android.crypto.pqc
 
-import org.bouncycastle.pqc.crypto.mldsa.MLDSAParameters
+import org.bouncycastle.crypto.params.MLDSAParameters
 
 /**
  * The EdDSA half of a composite signature. Lengths are the fixed RFC 8032

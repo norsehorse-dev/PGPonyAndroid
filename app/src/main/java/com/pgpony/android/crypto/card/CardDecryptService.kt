@@ -330,8 +330,8 @@ class CardDecryptService private constructor() {
         val keys = ring.publicKeys
         while (keys.hasNext()) {
             val k = keys.next()
-            if (!k.isEncryptionKey) continue
-            if (k.isMasterKey) primaries.add(k) else subkeys.add(k)
+            if (!com.pgpony.android.crypto.BcPqcCompat.isEncryptionKey(k)) continue
+            if (com.pgpony.android.crypto.BcPqcCompat.isMasterKey(k)) primaries.add(k) else subkeys.add(k)
         }
         return subkeys + primaries
     }
@@ -339,7 +339,7 @@ class CardDecryptService private constructor() {
     private fun findEncryptedData(factory: JcaPGPObjectFactory): PGPEncryptedDataList? {
         var obj = factory.nextObject()
         while (obj != null) {
-            if (obj is PGPEncryptedDataList) return obj
+            if (obj is PGPEncryptedDataList) return com.pgpony.android.crypto.BcPqcCompat.refuseCompositePkesk(obj)
             obj = factory.nextObject()
         }
         return null

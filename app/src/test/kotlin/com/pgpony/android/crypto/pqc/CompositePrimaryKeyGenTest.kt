@@ -179,27 +179,33 @@ class CompositePrimaryKeyGenTest {
     }
 
     /**
-     * BouncyCastle 1.85 rejects a TOP-LEVEL composite signature: its
-     * SignaturePacket throws "unknown signature key algorithm: 30". A composite
+     * BouncyCastle 1.85 rejected a TOP-LEVEL composite signature: its
+     * SignaturePacket threw "unknown signature key algorithm: 30". A composite
      * primary's self-signatures are top-level composite signatures, so the ring
-     * cannot be loaded as a PGPSecretKeyRing. (A composite SIGNING SUBKEY is
-     * fine: its only composite signature is an opaque embedded back-signature.)
-     * This test pins that limitation so we notice if a future BouncyCastle
-     * lifts it.
+     * could not be loaded as a PGPSecretKeyRing, and the engine routes on that
+     * (a failed load means the raw composite path). 1.87 reads the ring.
+     * BcPqcCompat keeps the answer the engine was written for, and this test
+     * pins it: a composite primary is never handed on as a Bouncy Castle ring.
      */
     @Test
-    fun `BouncyCastle currently rejects a top-level composite signature`() {
+    fun `a composite primary is not read as a Bouncy Castle ring`() {
         val raw = CompositePrimaryKeyGen.assemble("PQ Primary <pq@pgpony.app>", suite)
         val error = try {
-            PGPSecretKeyRing(ByteArrayInputStream(raw), JcaKeyFingerprintCalculator())
+            com.pgpony.android.crypto.BcPqcCompat.secretRing(
+                PGPSecretKeyRing(ByteArrayInputStream(raw), JcaKeyFingerprintCalculator())
+            )
             null
         } catch (e: IOException) {
             e
         }
-        assertNotNull("expected BouncyCastle to reject the composite signature", error)
+        assertNotNull("expected the composite primary to be refused", error)
         assertTrue(
-            "unexpected parse error: ${error?.message}",
+            "unexpected error: ${error?.message}",
             error?.message?.contains("30") == true
         )
+        val imported = runCatching {
+            com.pgpony.android.crypto.PGPCryptoService.shared.importKeyData(raw)
+        }.getOrNull()
+        assertTrue("importKeyData must not return a ring for a composite primary", imported == null)
     }
 }

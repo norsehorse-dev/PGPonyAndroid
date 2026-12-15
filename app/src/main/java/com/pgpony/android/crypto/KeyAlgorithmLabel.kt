@@ -86,7 +86,7 @@ object KeyAlgorithmLabel {
         val primary = ring?.publicKey ?: return KeyAlgorithm.UNKNOWN.displayName
         val primaryLabel = of(primary) ?: return KeyAlgorithm.UNKNOWN.displayName
         val encryption = ring.publicKeys.asSequence()
-            .filter { !it.isMasterKey && it.isEncryptionKey && !it.hasRevocation() }
+            .filter { !BcPqcCompat.isMasterKey(it) && BcPqcCompat.isEncryptionKey(it) && !it.hasRevocation() }
             .mapNotNull { of(it) }
             .firstOrNull()
         return if (encryption != null && encryption != primaryLabel) "$primaryLabel + $encryption" else primaryLabel
@@ -203,8 +203,8 @@ object KeyAlgorithmLabel {
         var found: PGPPublicKeyRing? = null
         while (found == null) {
             when (val obj = factory.nextObject() ?: break) {
-                is PGPPublicKeyRing -> found = obj
-                is PGPSecretKeyRing -> found = PGPPublicKeyRing(obj.publicKeys.asSequence().toList())
+                is PGPPublicKeyRing -> found = BcPqcCompat.publicRing(obj)
+                is PGPSecretKeyRing -> found = BcPqcCompat.publicRing(PGPPublicKeyRing(obj.publicKeys.asSequence().toList()))
             }
         }
         found

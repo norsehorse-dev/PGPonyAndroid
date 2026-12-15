@@ -3,7 +3,7 @@
 A patch release with fixes for decryption, mail apps and key imports, a security key fix contributed in #131,
 Arabic contributed in #138, a setting that blocks screenshots, and two features brought forward from 4.9.0. 4.8.5
 carries versionCode 485 and installs in place over 4.8.4. 4.8.5 RC1, RC2 and RC3 came before it, as GitHub
-pre-releases.
+pre-releases. The Bouncy Castle update and the password keyboard change below were not in a release candidate.
 
 ## Decrypt
 
@@ -88,7 +88,43 @@ Settings, Security has a new switch, Block screenshots, that does the same for e
 default, since it also blocks screenshots of a QR code you may want to share. The screens mail apps open through
 the OpenPGP API (passphrase, PIN, consent) were already blocked and still are.
 
+The passphrase fields for exporting a private key, for the backup made when deleting a key, for a batch of files
+and for importing an SSH key now ask for the password keyboard.
+
+## Bouncy Castle 1.87
+
+Bouncy Castle, the library under PGPony's cryptography, moves from 1.85 to 1.87. That brings in its OpenPGP fixes:
+CVE-2026-85515 (a truncated message was not reported, which bypassed the integrity check of older-format messages),
+CVE-2026-71886 and CVE-2026-71887 (a certification or a data signature accepted from a subkey that had no authority
+to make it), and CVE-2026-103607 and CVE-2026-103608 (in merging copies of a key). PGPony checks signing subkeys and
+merges keys with its own code and does not call the classes the last four are in, so those four are not known to
+affect 4.8.4.
+
+Bouncy Castle 1.87 also reads post-quantum keys and messages itself. PGPony keeps handling those with its own code,
+as it did before, so ML-KEM and ML-DSA keys behave the same as in RC3.
+
 ## Languages
 
 PGPony is now in Arabic, contributed in #138, with the layout mirrored for right-to-left. That makes 12 languages
 besides English.
+
+## Verify this build
+
+Whole-file SHA-256 (is this download the published file):
+
+```
+@@WHOLE@@
+```
+
+Content hash (for rebuilders; excludes signature, see docs/REPRODUCIBLE_BUILDS_PLAYBOOK.md):
+
+```
+@@CONTENT@@
+```
+
+The APK is signed with the NorseHorse release key
+(A0CBC8F65AACE56F1C5B767753F9798E4919DE62); the detached signature is attached to
+this release, along with the armored release key (NorseHorse-release-key.asc) and
+PGPony-4.8.5-signing-keys.txt with the OpenPGP fingerprint and the APK signing certificate's SHA-256. Check the
+fingerprint against pgpony.app, keys.openpgp.org or keys.pgpony.app rather than trusting the copy in the release
+alone.

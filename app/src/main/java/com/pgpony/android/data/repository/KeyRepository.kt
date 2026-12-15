@@ -1483,7 +1483,7 @@ class KeyRepository(
         // sec + ssb>): the key stays a key pair, linked to the card, which signs
         // and decrypts; the primary here certifies and edits the key.
         val primaryStays = ring.secretKeys.asSequence().all { sk ->
-            if (sk.isMasterKey) !com.pgpony.android.crypto.OfflineStub.isStub(sk)
+            if (com.pgpony.android.crypto.BcPqcCompat.isMasterKey(sk)) !com.pgpony.android.crypto.OfflineStub.isStub(sk)
             else com.pgpony.android.crypto.OfflineStub.isStub(sk)
         }
         val allMoved = com.pgpony.android.crypto.OfflineStub.allStubs(ring)
@@ -2199,8 +2199,8 @@ class KeyRepository(
         passphrase: CharArray?
     ): Int {
         val calc = org.bouncycastle.openpgp.operator.jcajce.JcaKeyFingerprintCalculator()
-        val stored = PGPSecretKeyRing(store.loadPrivateKey(fingerprint) ?: return 0, calc)
-        val certificate = PGPPublicKeyRing(store.loadPublicKey(fingerprint) ?: return 0, calc)
+        val stored = com.pgpony.android.crypto.BcPqcCompat.secretRing(PGPSecretKeyRing(store.loadPrivateKey(fingerprint) ?: return 0, calc))
+        val certificate = com.pgpony.android.crypto.BcPqcCompat.publicRing(PGPPublicKeyRing(store.loadPublicKey(fingerprint) ?: return 0, calc))
         val (ring, replaced) = com.pgpony.android.crypto.SubkeyAdmission.replaceSecrets(stored, incoming, certificate, targets)
         if (replaced == 0) return 0
         store.storePrivateKey(fingerprint, ring.encoded)
@@ -2255,7 +2255,9 @@ class KeyRepository(
         if (added <= 0) return none
         // The merged octets must still read as a certificate before they replace the stored one.
         val ring = runCatching {
-            PGPPublicKeyRing(merged, org.bouncycastle.openpgp.operator.bc.BcKeyFingerprintCalculator())
+            com.pgpony.android.crypto.BcPqcCompat.publicRing(
+                PGPPublicKeyRing(merged, org.bouncycastle.openpgp.operator.bc.BcKeyFingerprintCalculator())
+            )
         }.getOrNull() ?: return none
         store.storePublicKey(entity.fingerprint, merged)
         val armored: String? = armoredAsStored(
@@ -3225,7 +3227,7 @@ class KeyRepository(
         val pubRing = loadPublicKeyRing(fingerprint)
             ?: throw KeyRepoError.InvalidSubkey("Public key ring could not be loaded for $fingerprint")
         val target = secRing.publicKeys.asSequence()
-            .firstOrNull { !it.isMasterKey && subkeyFpHex(it) == targetHex }
+            .firstOrNull { !com.pgpony.android.crypto.BcPqcCompat.isMasterKey(it) && subkeyFpHex(it) == targetHex }
             ?: throw KeyRepoError.InvalidSubkey("Subkey $targetHex not found on this key")
         val lastRevoke = isLastEncryptionSubkeyStored(fingerprint, targetHex)
             ?: isLastEncryptionSubkey(pubRing, target.keyID)
@@ -3314,7 +3316,7 @@ class KeyRepository(
         val secRing = loadSecretKeyRing(fingerprint)
             ?: throw KeyRepoError.InvalidSubkey("Secret key ring could not be loaded for $fingerprint")
         val target = secRing.publicKeys.asSequence()
-            .firstOrNull { !it.isMasterKey && subkeyFpHex(it) == targetHex }
+            .firstOrNull { !com.pgpony.android.crypto.BcPqcCompat.isMasterKey(it) && subkeyFpHex(it) == targetHex }
             ?: throw KeyRepoError.InvalidSubkey("Subkey $targetHex not found on this key")
         val lastRemove = isLastEncryptionSubkeyStored(fingerprint, targetHex)
             ?: isLastEncryptionSubkey(secRing.let { PGPPublicKeyRing(it.publicKeys.asSequence().toList()) }, target.keyID)
@@ -3336,7 +3338,7 @@ class KeyRepository(
     /** True if [targetKeyId] is the only non-revoked encryption subkey on [ring]. */
     private fun isLastEncryptionSubkey(ring: PGPPublicKeyRing, targetKeyId: Long): Boolean {
         val encSubkeys = ring.publicKeys.asSequence()
-            .filter { !it.isMasterKey && it.isEncryptionKey && !it.hasRevocation() }
+            .filter { !com.pgpony.android.crypto.BcPqcCompat.isMasterKey(it) && com.pgpony.android.crypto.BcPqcCompat.isEncryptionKey(it) && !it.hasRevocation() }
             .map { it.keyID }
             .toList()
         return encSubkeys.isNotEmpty() && encSubkeys.all { it == targetKeyId }
@@ -4501,7 +4503,7 @@ class KeyRepository(
         val targetHex = subkeyFingerprint.uppercase()
         isLastEncryptionSubkeyStored(fingerprint, targetHex)?.let { return it }
         val ring = loadPublicKeyRing(fingerprint) ?: return false
-        val target = ring.publicKeys.asSequence().firstOrNull { !it.isMasterKey && subkeyFpHex(it) == targetHex }
+        val target = ring.publicKeys.asSequence().firstOrNull { !com.pgpony.android.crypto.BcPqcCompat.isMasterKey(it) && subkeyFpHex(it) == targetHex }
             ?: return false
         return isLastEncryptionSubkey(ring, target.keyID)
     }

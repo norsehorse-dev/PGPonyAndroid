@@ -419,6 +419,91 @@ import path maps an unknown algorithm to UNKNOWN and catches exceptions, so the 
 code does not show. Needs the reporter's key (asked for on the issue) or a key made with another tool, and the
 stack trace from importing it. If neither arrives before RC3 is built, it moves to the next RC.
 
+## 20. Bouncy Castle 1.85 to 1.87 (12 December 2026; in the final release, no RC4)
+
+A Desktop user asked whether a release carries the Bouncy Castle fixes for CVE-2026-71886, CVE-2026-71887,
+CVE-2026-103607 and CVE-2026-103608. Android and Desktop were both on 1.85. DECIDED (12 December 2026): Desktop
+3.1.1 moves first, Android takes the same versions in RC4.
+
+- 1.86: CVE-2026-71886 and CVE-2026-71887 are in the high-level `OpenPGPCertificate` API, which PGPony uses to
+  generate keys only; verification is `CertificateBindings.Report.signerValidityAt` (a verified binding, signing
+  key flags and a verified back-signature). CVE-2026-85515 (a truncated message not reported, bypassing the
+  SEIPDv1 integrity check) is on a decrypt path PGPony uses and is the practical reason to move.
+- 1.87: CVE-2026-103607 and CVE-2026-103608 are in Bouncy Castle's key merge, which PGPony does not call.
+  NOT checked: `CertificateMerge` against the altered-revocation case of 103607 and its cost on a certificate
+  with thousands of certifications. Worth a test of its own.
+
+Written: `bcprov-jdk18on` and `bcpg-jdk18on` 1.87 in `app/build.gradle.kts`, and "Bouncy Castle 1.87" in the
+three strings that name the version, in all thirteen languages. Not compiled, tests not run.
+
+The ML-KEM and ML-DSA classes moved between 1.85 and 1.87, from `org.bouncycastle.pqc.crypto.mlkem` and `.mldsa`
+to `org.bouncycastle.crypto.params`, `.generators`, `.kems` and `.signers` (found when Desktop 3.1.1 failed to
+compile). Same names, constructors and methods in the 1.87 source, so only the import lines change: 24 files.
+bcpg 1.87 also has classes of its own for the composite keys, which 1.85 did not: where PGPony's composite layer
+expects Bouncy Castle to refuse an algorithm 30, 31, 35 or 36 packet and then takes its own path, 1.87 may now
+parse it. The whole suite, sq and gpg fixtures included, has to pass.
+
+First run on 1.87 (12 December 2026): 16 of 1,858 tests failed, all from that. Three causes:
+
+- A certificate with a composite ML-DSA primary (algorithm 30 or 31) now builds as a Bouncy Castle ring. The
+  engine routes on that load failing (`loadPublicKeyRing` returning null sends encryption to
+  `CompositeKeyFacade.encryptionSubkeyRing`), so encrypting to such a key gave "No encryption subkey found".
+- A v4 ML-KEM subkey (algorithm 35 in a v4 packet) is now in the ring. On 1.85 it was left out and
+  `V4Algo35Carry` and the v4 recipient and decrypt paths carried it; on 1.87 it was counted twice, reordered by
+  an edit, and a message to it went to the v6 composite decryptor.
+- A message with a PKESK for algorithm 35 or 36 now comes back from Bouncy Castle with that PKESK in the list.
+  On 1.85 the reader threw, which is what `recipientKeyIDs` and the decrypt routing expect.
+
+DECIDED (12 December 2026): fix the engine for 1.87, not stop at 1.86. Written, not compiled: `BcPqcCompat`
+(new, `crypto/`). `publicRing` and `secretRing` refuse a composite primary with the IOException 1.85 gave and
+leave a v4 algorithm 35 subkey out of the ring; `refuseCompositePkesk` throws for a composite PKESK. Applied
+where key octets from outside or from storage become a ring (`importArmoredKey`, `importKeyData`, the key
+splitter, `KeyAlgorithmLabel.ringOf`, `CertificateBindings.verified`, the merge check in `KeyRepository`, three
+places in `KeyDeduplicationService`) and in the three `findEncryptedData` readers (`PGPCryptoService`,
+`CardDecryptService`, `PassDecryptCoordinator`). Rings the engine builds itself are left alone. A v6 ML-KEM
+subkey and a composite signing subkey under a classical primary stay in the ring as before; their octets read
+the same from Bouncy Castle's new key classes. Two tests changed: one cast to `UnknownBCPGKey`, and the test
+that pinned "Bouncy Castle rejects a top-level composite signature" now pins that a composite primary is never
+handed on as a ring.
+
+Second run: 6 failures left, all "No encryption subkey found" when encrypting to an ML-DSA key's ML-KEM subkey.
+Cause: 1.87 counts algorithms 35 and 36 as encryption algorithms, and Bouncy Castle never calls an
+encryption-only key a master key, so the bare ML-KEM ring `CompositeKeyFacade.encryptionSubkeyRing` builds for a
+recipient was no longer its own primary and `SignerEvaluator.isUsableEncryptionKey` turned it away. The same
+change makes ML-KEM subkeys show up wherever the engine asks Bouncy Castle for encryption keys, beside the
+places that already list them by hand. Written, not compiled: `BcPqcCompat.isEncryptionKey` and `isMasterKey`
+answer as 1.85 did (an ML-KEM key is not a Bouncy Castle encryption key; it is a master key when it sits in a
+primary key packet), and every `isEncryptionKey` and `isMasterKey` read in the app goes through them (47 lines
+in 15 files). Also changed in 1.87 and not looked at: `bitStrength` reports 192 or 256 for a post-quantum key.
+
+Third run: all 1,858 tests pass on 1.87 (12 December 2026). `bitStrength` checked: it is only read for RSA, DSA
+and ElGamal keys, so the new post-quantum values reach nothing.
+
+Review of the paths no test covers (12 December 2026, read, not run):
+
+- Signatures. Nothing routes on Bouncy Castle failing to read an algorithm 30 or 31 signature. Composite
+  signatures are recognised from the packets first (`CompositeDocumentVerifier.isCompositeInline`,
+  `isCompositeSignature`, `isCompositeCleartext`, in the Decrypt screen, the share target, the provider and
+  both decrypt functions) and `MessageGrammar` decides which signature algorithms a message may carry from its
+  own list. 1.87 reading those packets changes no route.
+- Rings from stored octets that did not go through the import functions: `SecretKeyCheck` (two places) and
+  `KeyRepository.replaceStoredSecrets` now go through `BcPqcCompat` as well. The others either build the ring
+  from octets the engine made itself, or first cut a v4 ML-KEM subkey off (`v4Algo35BaseBytes`) or check
+  `isCompositePrimary`, so they see the same thing on both versions.
+- Messages: the composite decryptors hand Bouncy Castle only the encrypted body, never a composite PKESK, and
+  the three readers that list recipients refuse one as 1.85 did.
+- SLH-DSA (32 to 34): 1.87 builds a ring from an SLH-DSA primary. `BcPqcCompat` refuses it with "SLH-DSA keys
+  are not supported yet", which is what item 19 asked for, but it is NOT tested against a real key and the crash
+  #142 reported on 1.85 may sit earlier than the ring.
+- Not reviewed: the text shown for a truncated message now that 1.86 reports it (CVE-2026-85515), and whether
+  keys generated through Bouncy Castle's `OpenPGPKeyGenerator` carry different default subpackets on 1.87.
+
+DECIDED (14 December 2026): no RC4. 4.8.5 final is RC3 plus this section, tagged straight away. The unit suite
+passed on it on 12 December (`:app:testFossDebugUnitTest`); it has NOT been run on a device, and the release notes
+say it was not in a release candidate. The same commit carries the password keyboard on five passphrase fields
+(private key export, the delete backup, the file batch, SSH key import) and names taken out of older code
+comments. Items 16, 17 and 19 and the chip key entry points Desktop 4.0.0 asked for are NOT in 4.8.5.
+
 ## Device checks before the tag
 
 - Decrypt tab: a message encrypted only to a v4 key's ML-KEM-768 subkey (Encrypt tab, that key as the only

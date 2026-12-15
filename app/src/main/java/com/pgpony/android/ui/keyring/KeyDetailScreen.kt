@@ -826,7 +826,7 @@ fun KeyDetailScreen(
                             onDone = { viewModel.onCardSubkeyRevoked(it) }
                         ) { signer, pub, sec ->
                             val target = pub.publicKeys.asSequence().firstOrNull {
-                                !it.isMasterKey && org.bouncycastle.util.encoders.Hex.toHexString(it.fingerprint)
+                                !com.pgpony.android.crypto.BcPqcCompat.isMasterKey(it) && org.bouncycastle.util.encoders.Hex.toHexString(it.fingerprint)
                                     .equals(subFp, ignoreCase = true)
                             } ?: throw com.pgpony.android.crypto.RevocationError.UnsupportedKey("Subkey not found in supplied ring")
                             com.pgpony.android.crypto.RevocationService.shared.revokeSubkeyWith(

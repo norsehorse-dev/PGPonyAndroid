@@ -204,7 +204,7 @@
     <string name="settings_about_openpgp_label">Standard OpenPGP</string>
     <string name="settings_about_openpgp_value">RFC 4880 + 9580</string>
     <string name="settings_about_crypto_label">Biblioteka kryptograficzna</string>
-    <string name="settings_about_crypto_value">Bouncy Castle 1.85</string>
+    <string name="settings_about_crypto_value">Bouncy Castle 1.87</string>
     <string name="settings_about_replay_onboarding_title">Pokaż ponownie przewodnik powitalny</string>
     <string name="settings_about_replay_onboarding_subtitle">Odtwórz wprowadzenie z pierwszego uruchomienia</string>
     <string name="settings_about_reset_tips_title">Zresetuj wskazówki</string>
@@ -1012,7 +1012,7 @@
     <string name="faq_q_biometric_lock">Co tak naprawdę chroni blokada biometryczna?</string>
     <string name="faq_a_biometric_lock">Blokada biometryczna sprawia, że nikt, kto weźmie do ręki Twój odblokowany telefon, nie otworzy aplikacji PGPony bez uwierzytelnienia Twoim odciskiem palca lub twarzą.\n\nNIE dodaje ona ochrony kryptograficznej kluczy. Klucze prywatne i tak są przechowywane w postaci zaszyfrowanej. Blokada biometryczna to zabezpieczenie interfejsu.\n\nMożesz też włączyć opcję „Wymagaj przy odszyfrowywaniu”, która prosi o uwierzytelnienie biometryczne przy każdym odszyfrowaniu wiadomości. Przydaje się, jeśli obawiasz się, że odblokowany telefon trafi w cudze ręce.</string>
     <string name="faq_q_algorithms">Jakich algorytmów szyfrowania używa PGPony?</string>
-    <string name="faq_a_algorithms">Nowe klucze domyślnie używają Ed25519 do podpisów i Curve25519 do szyfrowania. To te same krzywe eliptyczne, których używają Signal, SSH i TLS 1.3.\n\nWiadomości są szyfrowane symetrycznie algorytmem AES-256 w trybie AEAD OCB (RFC 9580), a klucz sesji jest szyfrowany kluczem publicznym każdego odbiorcy.\n\nPGPony potrafi też odczytywać i importować starsze klucze RSA i DSA, aby zachować zgodność ze starszymi instalacjami OpenPGP, ale dla nowych tożsamości generuje wyłącznie nowoczesne klucze oparte na krzywych eliptycznych.\n\nCałą kryptografię obsługuje biblioteka Bouncy Castle 1.85, branżowy standard, audytowany i używany w systemach firmowych i rządowych na całym świecie.</string>
+    <string name="faq_a_algorithms">Nowe klucze domyślnie używają Ed25519 do podpisów i Curve25519 do szyfrowania. To te same krzywe eliptyczne, których używają Signal, SSH i TLS 1.3.\n\nWiadomości są szyfrowane symetrycznie algorytmem AES-256 w trybie AEAD OCB (RFC 9580), a klucz sesji jest szyfrowany kluczem publicznym każdego odbiorcy.\n\nPGPony potrafi też odczytywać i importować starsze klucze RSA i DSA, aby zachować zgodność ze starszymi instalacjami OpenPGP, ale dla nowych tożsamości generuje wyłącznie nowoczesne klucze oparte na krzywych eliptycznych.\n\nCałą kryptografię obsługuje biblioteka Bouncy Castle 1.87, branżowy standard, audytowany i używany w systemach firmowych i rządowych na całym świecie.</string>
     <!-- ════════════════════════════════════════════════════════════════
          MainActivity tabs: adds Contacts (was missing earlier)
          ════════════════════════════════════════════════════════════════ -->
@@ -1027,7 +1027,7 @@
     <string name="security_info_block_algorithms_title">Nowoczesne algorytmy</string>
     <string name="security_info_block_algorithms_body">Nowe klucze używają Ed25519 do podpisywania i Curve25519 do szyfrowania. To te same krzywe eliptyczne, których używają Signal, SSH i TLS 1.3. Szyfrowanie symetryczne wykorzystuje AES-256 w trybie AEAD OCB (RFC 9580).</string>
     <string name="security_info_block_library_title">Zbudowane na bibliotece Bouncy Castle</string>
-    <string name="security_info_block_library_body">Cała kryptografia działa w oparciu o bibliotekę Bouncy Castle 1.85, branżowy standard wśród bibliotek kryptograficznych Java, używany w systemach firmowych i rządowych na całym świecie. PGPony nie stosuje własnych, autorskich rozwiązań kryptograficznych.</string>
+    <string name="security_info_block_library_body">Cała kryptografia działa w oparciu o bibliotekę Bouncy Castle 1.87, branżowy standard wśród bibliotek kryptograficznych Java, używany w systemach firmowych i rządowych na całym świecie. PGPony nie stosuje własnych, autorskich rozwiązań kryptograficznych.</string>
     <string name="security_info_block_on_device_title">Wszystko zostaje na urządzeniu</string>
     <string name="security_info_block_on_device_body">Klucze nigdy nie opuszczają telefonu, chyba że wyraźnie je udostępnisz. PGPony nie ma serwera, systemu kont ani analityki. Żadna z podstawowych funkcji szyfrowania nie wymaga uprawnienia do internetu.</string>
     <string name="security_info_block_at_rest_title">Klucze prywatne są przechowywane w postaci zaszyfrowanej</string>

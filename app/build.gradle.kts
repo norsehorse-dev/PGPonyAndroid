@@ -470,8 +470,25 @@ dependencies {
     //     recoverSessionData routing (the 1.84 APDU-level quirk), Argon2/
     //     AEAD v6 import, S2K paths, GnuPG interop suite. See
     //     PHASE_4.0.0-P0_NOTES.md.
-    implementation("org.bouncycastle:bcprov-jdk18on:1.85")
-    implementation("org.bouncycastle:bcpg-jdk18on:1.85")
+    //
+    // 4.8.5 RC4: bumped 1.85 → 1.87 (Maven Central, November 11 2026).
+    //   - 1.86 OpenPGP fixes: CVE-2026-85515 (a truncated message is not
+    //     reported, bypassing the SEIPDv1 integrity check), which is on a
+    //     decrypt path PGPony uses; CVE-2026-71886 and CVE-2026-71887
+    //     (certifications and data signatures accepted from a subkey without
+    //     the authority or the cross-certification), both in the high-level
+    //     OpenPGPCertificate API that PGPony uses to generate keys only.
+    //   - 1.87 OpenPGP fixes: CVE-2026-103607 and CVE-2026-103608, both in
+    //     Bouncy Castle's key merge, which PGPony does not call
+    //     (CertificateMerge is its own).
+    //   - Regression focus: the workarounds written against 1.85 (GnuPgX448,
+    //     LibrePgpV5Sig, PonySigGen, the Argon2 policy read), the tests that
+    //     skip themselves when 1.85 cannot parse a fixture, the error shown
+    //     for a truncated message, and card decryption
+    //     (CardPublicKeyDataDecryptorFactory). PGPony Desktop 3.1.1 took the
+    //     same versions first.
+    implementation("org.bouncycastle:bcprov-jdk18on:1.87")
+    implementation("org.bouncycastle:bcpg-jdk18on:1.87")
     // ── Jetpack Compose ─────────────────────────────────────────────────
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))
     implementation("androidx.compose.ui:ui")

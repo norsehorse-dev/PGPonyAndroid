@@ -408,7 +408,7 @@ object KeyToCard {
         val pub = key.publicKey
         val s2k = org.bouncycastle.bcpg.S2K.gnuDummyS2K(org.bouncycastle.bcpg.S2K.GNUDummyParams.divertToCard())
         val serial = byteArrayOf(cardAid.size.toByte()) + cardAid
-        val packet = if (pub.isMasterKey) {
+        val packet = if (com.pgpony.android.crypto.BcPqcCompat.isMasterKey(pub)) {
             org.bouncycastle.bcpg.SecretKeyPacket(
                 pub.publicKeyPacket, org.bouncycastle.bcpg.SymmetricKeyAlgorithmTags.NULL,
                 org.bouncycastle.bcpg.SecretKeyPacket.USAGE_CHECKSUM, s2k, null, serial

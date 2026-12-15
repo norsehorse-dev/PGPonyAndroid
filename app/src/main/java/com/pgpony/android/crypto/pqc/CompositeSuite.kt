@@ -26,7 +26,7 @@
 
 package com.pgpony.android.crypto.pqc
 
-import org.bouncycastle.pqc.crypto.mlkem.MLKEMParameters
+import org.bouncycastle.crypto.params.MLKEMParameters
 
 /**
  * The ECDH half of a composite: native-curve X25519 or X448. [oidTail] is
