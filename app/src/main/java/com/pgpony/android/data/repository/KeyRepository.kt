@@ -4444,6 +4444,54 @@ class KeyRepository(
         return com.pgpony.android.crypto.OfflineStub.primaryKind(ring) == com.pgpony.android.crypto.OfflineStub.Kind.CARD
     }
 
+    /**
+     * 4.8.5: the secret ring an Add Subkey signed on the card builds on. The
+     * stored ring when there is one (the divert-to-card stubs after Move to
+     * security key), else an all-stub ring made from the public ring: a key
+     * generated on the card, or one linked from a card scan, has no secret
+     * ring here. Its primary stub is what marks the primary as on the card;
+     * the new subkey's secret goes into this ring when the edit is stored.
+     * Null when the key has no card to sign its binding or no usable public
+     * ring to build on.
+     */
+    fun cardSubkeyAddRing(entity: PGPKeyEntity): PGPSecretKeyRing? {
+        if (!entity.isCardBacked || !entity.primaryOnCard) return null
+        loadSecretKeyRing(entity.fingerprint)?.let { return it }
+        val inputs = cardStubRingInputs(entity) ?: return null
+        return runCatching {
+            com.pgpony.android.crypto.card.KeyToCard.cardStubRing(
+                inputs.publicRing, inputs.aid, inputs.cardFingerprints
+            )
+        }.getOrNull()
+    }
+
+    /**
+     * 4.8.5: whether Add Subkey signed on the card has a ring to build on.
+     * Same conditions as [cardSubkeyAddRing] without encoding and reparsing an
+     * all-stub ring just to answer a boolean.
+     */
+    fun cardCanAddSubkey(entity: PGPKeyEntity): Boolean {
+        if (!primarySignsOnCard(entity)) return false
+        if (loadSecretKeyRing(entity.fingerprint) != null) return true
+        return cardStubRingInputs(entity) != null
+    }
+
+    private class CardStubRingInputs(
+        val publicRing: PGPPublicKeyRing,
+        val aid: ByteArray,
+        val cardFingerprints: Set<String>
+    )
+
+    private fun cardStubRingInputs(entity: PGPKeyEntity): CardStubRingInputs? {
+        if (!entity.isCardBacked || !entity.primaryOnCard) return null
+        val aid = entity.cardAid?.let {
+            runCatching { com.pgpony.android.crypto.card.KeyToCard.hexToBytes(it) }.getOrNull()
+        } ?: return null
+        val pub = runCatching { loadPublicKeyRing(entity.fingerprint) }.getOrNull() ?: return null
+        val cards = listOfNotNull(entity.cardSigFingerprint, entity.cardDecFingerprint, entity.cardAuthFingerprint).toSet()
+        return CardStubRingInputs(pub, aid, cards)
+    }
+
     /** 4.8.0 (#71): store a User ID add, revoke or make-primary signed on the card. */
     suspend fun persistCardUserIdEdit(
         fingerprint: String,

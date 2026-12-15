@@ -184,6 +184,82 @@ class CardPrimaryEditTest {
     }
 
     @Test
+    fun `a card-generated key with no stored secret ring builds the stub ring from its public ring`() {
+        // 4.8.5: a key generated on the card stores only its public ring. Add
+        // Subkey builds an all-stub ring from it, signs the binding on the card
+        // and keeps the new subkey's secret, protected, on the phone.
+        val gen = PGPCryptoService.shared.generateKeyPair(
+            "Card Generated", "cardgen@pgpony.app", KeyAlgorithm.ED25519_CV25519, passphrase = null
+        )
+        val secret = PGPSecretKeyRing(ByteArrayInputStream(gen.privateKeyData), JcaKeyFingerprintCalculator())
+        val public = PGPPublicKeyRing(ByteArrayInputStream(gen.publicKeyData), JcaKeyFingerprintCalculator())
+        val primaryPrivate = SecretKeyUnlock.extract(secret.secretKey, null)!!
+        fun fpHex(pub: PGPPublicKey): String = pub.fingerprint.joinToString("") { "%02X".format(it) }
+        val allFps = public.publicKeys.asSequence().map { fpHex(it) }.toSet()
+
+        val stubs = KeyToCard.cardStubRing(public, aid, allFps)
+        assertTrue("every key starts as a card stub", OfflineStub.allStubs(stubs))
+        assertEquals(OfflineStub.Kind.CARD, OfflineStub.primaryKind(stubs))
+        assertEquals(
+            "the stub ring holds the same key IDs as the public ring",
+            public.publicKeys.asSequence().map { it.keyID }.toSet(),
+            stubs.secretKeys.asSequence().map { it.keyID }.toSet()
+        )
+        // 4.8.5: building through PGPSecretKeyRing(List) keeps the primary's
+        // User IDs and self-certifications, unlike raw PGPSecretKey.encoded.
+        val reparsedStubs = reparse(stubs)
+        assertEquals(
+            "the stub ring keeps the primary's User IDs",
+            public.publicKey.userIDs.asSequence().toList(),
+            reparsedStubs.publicKey.userIDs.asSequence().toList()
+        )
+        assertTrue(
+            "the stub ring keeps the primary's self-certifications",
+            reparsedStubs.publicKey.signatures.asSequence().any { it.signatureType == PGPSignature.POSITIVE_CERTIFICATION }
+        )
+
+        // 4.8.5: a subkey that is not one of the card's keys is left out of
+        // the stub ring (e.g. one imported from a keyserver).
+        val primaryOnly = KeyToCard.cardStubRing(public, aid, setOf(fpHex(public.publicKey)))
+        assertEquals(
+            "only the primary (and recorded card slots) are stubbed",
+            setOf(public.publicKey.keyID),
+            primaryOnly.secretKeys.asSequence().map { it.keyID }.toSet()
+        )
+        assertTrue("the primary-only stub ring is all card stubs", OfflineStub.allStubs(primaryOnly))
+
+        val card = FakeCardBuilder(primaryPrivate, public.publicKey.algorithm)
+        val signer = PrimarySigner.external(public.publicKey, card)
+        val edit = ClassicalSubkeyGen.addSubkeyWith(
+            signer, stubs, public,
+            ClassicalSubkeyGen.ClassicalSubkeyType.ED25519_AUTH, passphrase = NEW_PASSPHRASE
+        )
+        assertTrue("the binding is signed on the card", card.calls >= 1)
+        assertFalse("the card path must not hand Bouncy Castle a secret", card.gotSecretMaterial)
+
+        val pub = reparse(edit.publicRing)
+        val oldIds = public.publicKeys.asSequence().map { it.keyID }.toSet()
+        val sub = pub.publicKeys.asSequence().single { it.keyID !in oldIds }
+        val binding = newestBinding(sub)
+        binding.init(BcPGPContentVerifierBuilderProvider(), pub.publicKey)
+        assertTrue("the 0x18 binding verifies with the primary public key", binding.verifyCertification(pub.publicKey, sub))
+
+        val stored = reparse(edit.secretRing!!)
+        val primary = stored.secretKey
+        assertTrue("the primary stays a divert-to-card stub", OfflineStub.isCardStub(primary))
+        for (old in stubs.secretKeys) {
+            val now = stored.getSecretKey(old.keyID)
+            assertNotNull(now)
+            assertTrue("existing key ${java.lang.Long.toHexString(old.keyID)} stays a card stub", OfflineStub.isCardStub(now))
+        }
+        val newSecret = stored.getSecretKey(sub.keyID)
+        assertNotNull("the new subkey's secret is on the phone", newSecret)
+        assertFalse(OfflineStub.isStub(newSecret))
+        assertNotNull("it unlocks with the chosen passphrase", SecretKeyUnlock.extract(newSecret, NEW_PASSPHRASE.toCharArray()))
+        assertFalse("the ring is no longer all stubs", OfflineStub.allStubs(stored))
+    }
+
+    @Test
     fun `a signing subkey gets its back-signature from the new subkey`() {
         val f = fixture()
         val edit = ClassicalSubkeyGen.addSubkeyWith(

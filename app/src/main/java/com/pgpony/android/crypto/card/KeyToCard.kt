@@ -403,9 +403,18 @@ object KeyToCard {
      * 1 to 16 octets) prefixed by its length where the secret was. Exported,
      * it goes back into gpg as `ssb>` (or `sec>`).
      */
-    fun divertToCardStub(key: org.bouncycastle.openpgp.PGPSecretKey, cardAid: ByteArray): org.bouncycastle.openpgp.PGPSecretKey {
+    fun divertToCardStub(key: org.bouncycastle.openpgp.PGPSecretKey, cardAid: ByteArray): org.bouncycastle.openpgp.PGPSecretKey =
+        cardStubFor(key.publicKey, cardAid)
+
+    /**
+     * 4.8.5: the divert-to-card stub of [pub], made from the public key alone.
+     * A key generated on a card (or linked from a card scan) has no secret
+     * ring on the phone; Add Subkey builds one from the public ring with this
+     * so the new subkey's secret has a ring to go into and the primary's stub
+     * keeps saying its secret is on the card.
+     */
+    fun cardStubFor(pub: org.bouncycastle.openpgp.PGPPublicKey, cardAid: ByteArray): org.bouncycastle.openpgp.PGPSecretKey {
         require(cardAid.size in 1..16) { "card serial must be 1 to 16 octets" }
-        val pub = key.publicKey
         val s2k = org.bouncycastle.bcpg.S2K.gnuDummyS2K(org.bouncycastle.bcpg.S2K.GNUDummyParams.divertToCard())
         val serial = byteArrayOf(cardAid.size.toByte()) + cardAid
         val packet = if (com.pgpony.android.crypto.BcPqcCompat.isMasterKey(pub)) {
@@ -421,6 +430,35 @@ object KeyToCard {
         }
         return org.bouncycastle.openpgp.PGPSecretKey(packet, pub)
     }
+
+    /**
+     * 4.8.5: a secret ring holding divert-to-card stubs for the keys of
+     * [publicRing] that are on the card: the primary, plus any subkey whose
+     * fingerprint is in [cardFingerprints] (the card's recorded slots). Other
+     * subkeys (imported from a keyserver, or kept on a computer) are left out
+     * of the ring, so they are not reported as ON_CARD and can still be
+     * removed. Built through the list constructor so each stub keeps its
+     * public key's User IDs, self-certifications and subkey bindings; writing
+     * only PGPSecretKey.encoded would drop them.
+     */
+    fun cardStubRing(
+        publicRing: org.bouncycastle.openpgp.PGPPublicKeyRing,
+        cardAid: ByteArray,
+        cardFingerprints: Set<String>
+    ): org.bouncycastle.openpgp.PGPSecretKeyRing {
+        val cards = cardFingerprints.map { it.filterNot(Char::isWhitespace).uppercase() }.toSet()
+        val primaryKeyId = publicRing.publicKey.keyID
+        val keys = publicRing.publicKeys.asSequence()
+            .filter { pub ->
+                pub.keyID == primaryKeyId || fpHex(pub) in cards
+            }
+            .map { cardStubFor(it, cardAid) }
+            .toList()
+        return org.bouncycastle.openpgp.PGPSecretKeyRing(keys)
+    }
+
+    private fun fpHex(pub: org.bouncycastle.openpgp.PGPPublicKey): String =
+        pub.fingerprint.joinToString("") { String.format("%02X", it) }
 
     /** Hex (as CardInfo.aidHex carries it) to octets. */
     fun hexToBytes(hex: String): ByteArray {
