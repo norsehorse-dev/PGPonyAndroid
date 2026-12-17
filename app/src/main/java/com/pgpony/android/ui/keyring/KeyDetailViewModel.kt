@@ -96,11 +96,10 @@ data class UserIdActionRequest(
  * the read-only Subkey section. Parsed at load time from the same
  * `repo.loadPublicKeyRing` call [deriveUserIds] already makes, so the
  * ring bytes stay the single source of truth rather than a second,
- * possibly-stale copy. [isCardBacked] is inherited from the parent
- * entity rather than tracked per subkey: PGPony's card model keeps the
- * primary in a vault and puts only the subkeys' private material on
- * the card (see KeyRepository's card-linking comment), so every
- * subkey of a card-backed key is itself card-backed.
+ * possibly-stale copy. [isCardBacked] is set per subkey from its own
+ * [secretLocation] (SubkeyRows.withStatus): only a subkey whose secret is
+ * on the card carries the card badge; a subkey that was moved to another
+ * device or generated on the phone does not, even under a card-linked key.
  */
 data class SubkeyDisplayInfo(
     val fingerprint: String,
@@ -203,8 +202,10 @@ data class KeyDetailUiState(
      *  on the phone, so the edits it signs ask for the card and its PIN
      *  (KeyRepository.primarySignsOnCard). */
     val cardPrimaryEdits: Boolean = false,
-    /** 4.8.0 (#71): with [cardPrimaryEdits], a secret ring (the stubs) is
-     *  stored, which a new subkey's secret goes into. */
+    /** 4.8.0 (#71): with [cardPrimaryEdits], a new subkey can be signed on
+     *  the card: the secret ring (the stubs), or 4.8.5 an all-stub ring made
+     *  from the public ring when the key has none here (generated on the
+     *  card), takes the new subkey's secret. */
     val cardPrimaryCanAddSubkey: Boolean = false,
     /** 4.8.0 (#71): the subkey the revoke sheet is open for is the key's last
      *  usable encryption subkey (asked before the card is tapped). */
@@ -1960,8 +1961,7 @@ PGPonyApp.instance.getString(R.string.kd_vm_upload_verify_skipped)
         withContext(Dispatchers.IO) { runCatching { repo.primarySignsOnCard(entity) }.getOrDefault(false) }
 
     private suspend fun cardPrimaryCanAddSubkeyFor(entity: PGPKeyEntity): Boolean =
-        cardPrimaryEditsFor(entity) &&
-            withContext(Dispatchers.IO) { runCatching { repo.loadSecretKeyRing(entity.fingerprint) != null }.getOrDefault(false) }
+        withContext(Dispatchers.IO) { runCatching { repo.cardCanAddSubkey(entity) }.getOrDefault(false) }
 
     /** A card edit's failure: a wrong PIN with the tries left, else the
      *  localized message, else [fallbackRes]. */

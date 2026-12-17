@@ -9,6 +9,7 @@ package com.pgpony.android.ui.keyring
 import com.pgpony.android.crypto.ClassicalSubkeyGen
 import com.pgpony.android.crypto.KeyAlgorithm
 import com.pgpony.android.crypto.PGPCryptoService
+import com.pgpony.android.crypto.SubkeyAdmission
 import com.pgpony.android.crypto.SubkeyCapability
 import com.pgpony.android.crypto.pqc.CompositeKeyGen
 import com.pgpony.android.crypto.pqc.V4Algo35Carry
@@ -71,6 +72,41 @@ class SubkeyRowsTest {
         val rows = SubkeyRows.fromCertificate(k.publicKeyData, false)!!
         assertTrue(rows.any { it.algorithmLabel == "ML-KEM-768 + X25519" })
         rows.forEach { assertEquals(64, it.fingerprint.length) }
+    }
+
+    @Test
+    fun `the on-card badge follows the subkey's own secret, not its key's card link`() {
+        val fp = "AB".repeat(20)
+        fun row() = SubkeyDisplayInfo(
+            fingerprint = fp, keyId = fp.takeLast(16), algorithmLabel = "X25519",
+            capabilities = SubkeyCapability.Encrypt.flag, createdAt = 0L, expiresAt = null,
+            isRevoked = false, isCardBacked = true
+        )
+        // A subkey made on the phone under a card-primary key: secret here, no badge.
+        val phone = SubkeyRows.withStatus(
+            listOf(row()), null, isKeyPair = true, isCardBacked = true,
+            cardFingerprints = setOf("CD".repeat(20)),
+            held = mapOf(fp to SubkeyAdmission.SecretLocation.ON_DEVICE)
+        ).single()
+        assertEquals(SubkeyAdmission.SecretLocation.ON_DEVICE, phone.secretLocation)
+        assertFalse(phone.isCardBacked)
+
+        // A subkey brought in from a keyserver, secret on a computer: not present here, no badge,
+        // even when the key's card slot fingerprints are missing.
+        val imported = SubkeyRows.withStatus(
+            listOf(row()), null, isKeyPair = true, isCardBacked = true,
+            cardFingerprints = emptySet(), held = emptyMap()
+        ).single()
+        assertEquals(SubkeyAdmission.SecretLocation.NOT_PRESENT, imported.secretLocation)
+        assertFalse(imported.isCardBacked)
+
+        // A subkey whose secret really is in a card slot keeps the badge.
+        val card = SubkeyRows.withStatus(
+            listOf(row()), null, isKeyPair = false, isCardBacked = true,
+            cardFingerprints = setOf(fp), held = emptyMap()
+        ).single()
+        assertEquals(SubkeyAdmission.SecretLocation.ON_CARD, card.secretLocation)
+        assertTrue(card.isCardBacked)
     }
 
     @Test

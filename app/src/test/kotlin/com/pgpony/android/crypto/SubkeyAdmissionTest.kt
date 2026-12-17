@@ -302,9 +302,11 @@ class SubkeyAdmissionTest {
         val none = emptySet<String>()
         // A public key shows no location.
         assertNull(SubkeyAdmission.locationFor(fp, isKeyPair = false, isCardBacked = false, cardFingerprints = none, held = emptyMap()))
-        // Card-backed: on the card when it is one of the card's keys, or the card's keys are not recorded.
+        // Card-backed: a recorded card slot makes it ON_CARD. 4.8.5: an empty
+        // card fingerprint set means the slots are unknown, not that every
+        // subkey (e.g. one imported from a keyserver) is on the card.
         assertEquals(
-            SubkeyAdmission.SecretLocation.ON_CARD,
+            SubkeyAdmission.SecretLocation.NOT_PRESENT,
             SubkeyAdmission.locationFor(fp, isKeyPair = false, isCardBacked = true, cardFingerprints = none, held = emptyMap())
         )
         assertEquals(
@@ -321,6 +323,16 @@ class SubkeyAdmissionTest {
             SubkeyAdmission.locationFor(fp, true, false, none, mapOf(fp to SubkeyAdmission.SecretLocation.OFFLINE_STUB))
         )
         assertEquals(SubkeyAdmission.SecretLocation.NOT_PRESENT, SubkeyAdmission.locationFor(fp, true, false, none, emptyMap()))
+        // 4.8.5: the secret packet itself wins over the card slot fingerprints,
+        // and an empty card set never turns a ring-backed subkey into ON_CARD.
+        assertEquals(
+            SubkeyAdmission.SecretLocation.ON_DEVICE,
+            SubkeyAdmission.locationFor(fp, true, true, setOf(fp), mapOf(fp to SubkeyAdmission.SecretLocation.ON_DEVICE))
+        )
+        assertEquals(
+            SubkeyAdmission.SecretLocation.OFFLINE_STUB,
+            SubkeyAdmission.locationFor(fp, true, true, none, mapOf(fp to SubkeyAdmission.SecretLocation.OFFLINE_STUB))
+        )
 
         // From the packets: real material, a 1001 stub, a 1002 stub, a public subkey.
         val stubRing = secret("stub-sub-secret.pgp")

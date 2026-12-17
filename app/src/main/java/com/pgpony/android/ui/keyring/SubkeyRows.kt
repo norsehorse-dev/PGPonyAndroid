@@ -103,8 +103,13 @@ internal object SubkeyRows {
             val issue: SubkeyAdmission.Issue? = if (rawPublic != null) {
                 runCatching { SubkeyAdmission.issueIn(rawPublic, report, row.fingerprint, nowMs) }.getOrNull()
             } else null
+            val location = SubkeyAdmission.locationFor(row.fingerprint, isKeyPair, isCardBacked, cardFingerprints, held)
             row.copy(
-                secretLocation = SubkeyAdmission.locationFor(row.fingerprint, isKeyPair, isCardBacked, cardFingerprints, held),
+                secretLocation = location,
+                // 4.8.5: the "On card" badge follows this subkey's own secret,
+                // not its parent key's card link. A subkey made on the phone or
+                // brought in from a keyserver is not on the card.
+                isCardBacked = location == SubkeyAdmission.SecretLocation.ON_CARD,
                 issue = issue,
                 // 4.8.1 (#120): the date comes from the same binding as the
                 // Expired label, so the two never disagree.

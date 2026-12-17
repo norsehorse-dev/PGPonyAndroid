@@ -1327,8 +1327,14 @@ fun SubkeysSection(
                     val canChangeExpiry = onChangeSubkeyExpiry != null && sub.expiryEditable && !sub.isRevoked &&
                         ((sub.capabilities and 0x02) == 0 ||
                             (!cardPrimary && sub.secretLocation == com.pgpony.android.crypto.SubkeyAdmission.SecretLocation.ON_DEVICE))
-                    if (canManageSubkeys && (!sub.isCardBacked || cardPrimary) &&
-                        (onRemoveSubkey != null || (onRevokeSubkey != null && !sub.isRevoked) || canChangeExpiry)
+                    // 4.8.5: Remove is offered per subkey; its secret must be on
+                    // this phone (or an offline stub), never on the card.
+                    val removableLocation =
+                        sub.secretLocation == com.pgpony.android.crypto.SubkeyAdmission.SecretLocation.ON_DEVICE ||
+                            sub.secretLocation == com.pgpony.android.crypto.SubkeyAdmission.SecretLocation.OFFLINE_STUB
+                    val removeAction: ((SubkeyDisplayInfo) -> Unit)? = onRemoveSubkey?.takeIf { removableLocation }
+                    if (canManageSubkeys &&
+                        (removeAction != null || (onRevokeSubkey != null && !sub.isRevoked) || canChangeExpiry)
                     ) {
                         Spacer(modifier = Modifier.weight(1f))
                         var menuOpen by remember { mutableStateOf(false) }
@@ -1361,12 +1367,12 @@ fun SubkeysSection(
                                         }
                                     )
                                 }
-                                if (onRemoveSubkey != null) {
+                                if (removeAction != null) {
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.key_detail_subkey_remove_action)) },
                                         onClick = {
                                             menuOpen = false
-                                            onRemoveSubkey(sub)
+                                            removeAction(sub)
                                         }
                                     )
                                 }

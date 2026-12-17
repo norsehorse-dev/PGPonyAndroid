@@ -1194,11 +1194,19 @@ fun KeyDetailScreen(
                             onFailure = { viewModel.onCardAddSubkeyFailure(it) },
                             onDone = { viewModel.onCardSubkeyAdded(it) }
                         ) { signer, pub, sec ->
+                            // 4.8.5: a key generated on the card (or linked from
+                            // a scan) has no secret ring on the phone. Build the
+                            // all-stub ring from its public ring so the new
+                            // subkey's secret has a ring to go into.
+                            val secretRing = sec
+                                ?: com.pgpony.android.PGPonyApp.instance.keyRepository
+                                    .cardSubkeyAddRing(keyForAddSubkey)
+                                ?: throw com.pgpony.android.crypto.ClassicalSubkeyGen.SubkeyAddError(
+                                    "No security key is linked to this key"
+                                )
                             com.pgpony.android.crypto.ClassicalSubkeyGen.addSubkeyWith(
                                 signer = signer,
-                                secretRing = sec ?: throw com.pgpony.android.crypto.ClassicalSubkeyGen.SubkeyAddError(
-                                    "Secret key ring could not be loaded for ${pub.publicKey.keyID}"
-                                ),
+                                secretRing = secretRing,
                                 publicRing = pub,
                                 type = type,
                                 passphrase = passphrase,
@@ -2409,7 +2417,10 @@ private fun LoadedBody(
                     onAddSubkey = onAddSubkey,
                     canManageSubkeys = softwareSubkeyEdits || state.cardPrimaryEdits,
                     onRevokeSubkey = onRevokeSubkey,
-                    onRemoveSubkey = if (hideDestructiveActions || !softwareSubkeyEdits) null else onRemoveSubkey,
+                    // 4.8.5: Remove is offered per subkey (SubkeysSection) when
+                    // its secret is not on a card; a card-primary key can have
+                    // phone-made subkeys now, though the primary is on the card.
+                    onRemoveSubkey = if (hideDestructiveActions || !key.isKeyPair) null else onRemoveSubkey,
                     onChangeSubkeyExpiry = onChangeSubkeyExpiry,
                     onCopyKeyId = onCopyKeyId,
                     primaryOnCard = key.primaryOnCard,
