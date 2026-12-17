@@ -1327,7 +1327,7 @@ fun SubkeysSection(
                     val canChangeExpiry = onChangeSubkeyExpiry != null && sub.expiryEditable && !sub.isRevoked &&
                         ((sub.capabilities and 0x02) == 0 ||
                             (!cardPrimary && sub.secretLocation == com.pgpony.android.crypto.SubkeyAdmission.SecretLocation.ON_DEVICE))
-                    // 4.8.5: Remove is offered per subkey; its secret must be on
+                    // 4.8.6: Remove is offered per subkey; its secret must be on
                     // this phone (or an offline stub), never on the card.
                     val removableLocation =
                         sub.secretLocation == com.pgpony.android.crypto.SubkeyAdmission.SecretLocation.ON_DEVICE ||

@@ -397,7 +397,7 @@ object SubkeyAdmission {
      * public key that is not card-backed (only the "why not usable" part is
      * shown then).
      *
-     * 4.8.5: the secret ring's own packet decides first when it speaks for
+     * 4.8.6: the secret ring's own packet decides first when it speaks for
      * this subkey: real material here is ON_DEVICE, a GNU 1001 stub is
      * OFFLINE_STUB and a divert-to-card 1002 stub is ON_CARD, even when the
      * card's recorded slot fingerprints say otherwise (a new subkey added on

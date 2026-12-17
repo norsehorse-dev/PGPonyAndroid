@@ -203,7 +203,7 @@ data class KeyDetailUiState(
      *  (KeyRepository.primarySignsOnCard). */
     val cardPrimaryEdits: Boolean = false,
     /** 4.8.0 (#71): with [cardPrimaryEdits], a new subkey can be signed on
-     *  the card: the secret ring (the stubs), or 4.8.5 an all-stub ring made
+     *  the card: the secret ring (the stubs), or 4.8.6 an all-stub ring made
      *  from the public ring when the key has none here (generated on the
      *  card), takes the new subkey's secret. */
     val cardPrimaryCanAddSubkey: Boolean = false,

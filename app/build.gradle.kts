@@ -334,8 +334,11 @@ android {
         // 4.8.4: the #116 fix as it should have been: the raw key a message names is found before
         // any ring counts as addressed, and v4 ML-KEM-768 recipients go on their own channel when
         // encrypting. versionCode 484.
-        versionCode = 485
-        versionName = "4.8.5"
+        // 4.8.6: a message to a security key and to a key on the phone opens with the key on the
+        // phone (the card stays selectable), and a security key is offered for a message that also
+        // has an ML-KEM recipient. PR #146: subkeys on card-primary keys. versionCode 486.
+        versionCode = 486
+        versionName = "4.8.6"
         // 4.8.0 RC8 (#114): see gitCommit above.
         buildConfigField("String", "GIT_COMMIT", "\"$gitCommit\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

@@ -185,7 +185,7 @@ class CardPrimaryEditTest {
 
     @Test
     fun `a card-generated key with no stored secret ring builds the stub ring from its public ring`() {
-        // 4.8.5: a key generated on the card stores only its public ring. Add
+        // 4.8.6: a key generated on the card stores only its public ring. Add
         // Subkey builds an all-stub ring from it, signs the binding on the card
         // and keeps the new subkey's secret, protected, on the phone.
         val gen = PGPCryptoService.shared.generateKeyPair(
@@ -205,7 +205,7 @@ class CardPrimaryEditTest {
             public.publicKeys.asSequence().map { it.keyID }.toSet(),
             stubs.secretKeys.asSequence().map { it.keyID }.toSet()
         )
-        // 4.8.5: building through PGPSecretKeyRing(List) keeps the primary's
+        // 4.8.6: building through PGPSecretKeyRing(List) keeps the primary's
         // User IDs and self-certifications, unlike raw PGPSecretKey.encoded.
         val reparsedStubs = reparse(stubs)
         assertEquals(
@@ -218,7 +218,7 @@ class CardPrimaryEditTest {
             reparsedStubs.publicKey.signatures.asSequence().any { it.signatureType == PGPSignature.POSITIVE_CERTIFICATION }
         )
 
-        // 4.8.5: a subkey that is not one of the card's keys is left out of
+        // 4.8.6: a subkey that is not one of the card's keys is left out of
         // the stub ring (e.g. one imported from a keyserver).
         val primaryOnly = KeyToCard.cardStubRing(public, aid, setOf(fpHex(public.publicKey)))
         assertEquals(

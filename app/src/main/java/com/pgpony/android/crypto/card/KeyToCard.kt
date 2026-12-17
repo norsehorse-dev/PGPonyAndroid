@@ -407,7 +407,7 @@ object KeyToCard {
         cardStubFor(key.publicKey, cardAid)
 
     /**
-     * 4.8.5: the divert-to-card stub of [pub], made from the public key alone.
+     * 4.8.6: the divert-to-card stub of [pub], made from the public key alone.
      * A key generated on a card (or linked from a card scan) has no secret
      * ring on the phone; Add Subkey builds one from the public ring with this
      * so the new subkey's secret has a ring to go into and the primary's stub
@@ -432,7 +432,7 @@ object KeyToCard {
     }
 
     /**
-     * 4.8.5: a secret ring holding divert-to-card stubs for the keys of
+     * 4.8.6: a secret ring holding divert-to-card stubs for the keys of
      * [publicRing] that are on the card: the primary, plus any subkey whose
      * fingerprint is in [cardFingerprints] (the card's recorded slots). Other
      * subkeys (imported from a keyserver, or kept on a computer) are left out

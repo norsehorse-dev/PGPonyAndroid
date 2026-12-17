@@ -3910,6 +3910,74 @@ private fun VerifyFilePickRow(label: String, filename: String?, onPick: () -> Un
     }
 }
 
+/**
+ * The "Decrypt with" label, the button naming the selected key, and the
+ * searchable picker it opens. 4.8.6 (item 1): its own function, since the
+ * Decrypt screen now shows it in two places: the normal flow, and the PIN and
+ * tap flow when the message also names a key held on the phone.
+ */
+@Composable
+private fun DecryptKeySelector(
+    state: DecryptUiState,
+    viewModel: EncryptDecryptViewModel,
+    showPicker: Boolean,
+    onShowPicker: (Boolean) -> Unit
+) {
+    Text(stringResource(R.string.decrypt_with_key_label), style = MaterialTheme.typography.labelLarge)
+    Spacer(modifier = Modifier.height(4.dp))
+    if (state.availableKeys.isEmpty()) {
+        Text(
+            stringResource(R.string.decrypt_no_key_pairs),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    } else {
+        // Phase AU-1: the key list is collapsed into a single selector
+        // that opens a searchable picker (hardware keys pinned
+        // first). The selected key's name + short fingerprint show
+        // on the button, with the NFC badge when it's card-backed.
+        val selectedKey = state.availableKeys
+            .firstOrNull { it.fingerprint == state.selectedKeyFingerprint }
+        OutlinedButton(
+            onClick = { onShowPicker(true) },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            if (selectedKey?.isCardBacked == true) {
+                Icon(
+                    Icons.Filled.Nfc,
+                    contentDescription = stringResource(R.string.decrypt_card_key_indicator),
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+            }
+            Text(
+                selectedKey?.let {
+                    stringResource(
+                        R.string.decrypt_key_row_format,
+                        it.userName.ifBlank { it.userEmail },
+                        it.shortFingerprint
+                    )
+                } ?: stringResource(R.string.decrypt_picker_choose),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f)
+            )
+            Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
+        }
+    }
+    if (showPicker) {
+        DecryptKeyPickerSheet(
+            keys = state.availableKeys,
+            selectedFingerprint = state.selectedKeyFingerprint,
+            onSelect = { fp ->
+                viewModel.selectDecryptKey(fp)
+                onShowPicker(false)
+            },
+            onDismiss = { onShowPicker(false) }
+        )
+    }
+}
+
 @Composable
 private fun DecryptFileSection(state: DecryptUiState, viewModel: EncryptDecryptViewModel) {
     val context = LocalContext.current
@@ -4279,6 +4347,13 @@ fun DecryptScreen(viewModel: EncryptDecryptViewModel) {
             // so swap the key picker + passphrase field for a note and a PIN
             // field. The Decrypt button (below) runs the NFC PIN+tap flow.
             if (state.isCardMessage) {
+                // 4.8.6 (item 1): the message also names a key on this phone,
+                // and the security key was picked over it. The picker stays, so
+                // the choice can be changed back.
+                if (state.phoneRecipientFingerprint != null) {
+                    DecryptKeySelector(state, viewModel, showDecryptKeyPicker) { showDecryptKeyPicker = it }
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         Icons.Filled.Nfc,
@@ -4344,59 +4419,7 @@ fun DecryptScreen(viewModel: EncryptDecryptViewModel) {
                 Spacer(modifier = Modifier.height(12.dp))
             } else {
                 // Key selector
-                Text(stringResource(R.string.decrypt_with_key_label), style = MaterialTheme.typography.labelLarge)
-                Spacer(modifier = Modifier.height(4.dp))
-                if (state.availableKeys.isEmpty()) {
-                    Text(
-                        stringResource(R.string.decrypt_no_key_pairs),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                } else {
-                    // Phase AU-1 — collapse the key list into a single selector
-                    // that opens a searchable picker (hardware keys pinned
-                    // first). The selected key's name + short fingerprint show
-                    // on the button, with the NFC badge when it's card-backed.
-                    val selectedKey = state.availableKeys
-                        .firstOrNull { it.fingerprint == state.selectedKeyFingerprint }
-                    OutlinedButton(
-                        onClick = { showDecryptKeyPicker = true },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        if (selectedKey?.isCardBacked == true) {
-                            Icon(
-                                Icons.Filled.Nfc,
-                                contentDescription = stringResource(R.string.decrypt_card_key_indicator),
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                        }
-                        Text(
-                            selectedKey?.let {
-                                stringResource(
-                                    R.string.decrypt_key_row_format,
-                                    it.userName.ifBlank { it.userEmail },
-                                    it.shortFingerprint
-                                )
-                            } ?: stringResource(R.string.decrypt_picker_choose),
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
-                    }
-                }
-                if (showDecryptKeyPicker) {
-                    DecryptKeyPickerSheet(
-                        keys = state.availableKeys,
-                        selectedFingerprint = state.selectedKeyFingerprint,
-                        onSelect = { fp ->
-                            viewModel.selectDecryptKey(fp)
-                            showDecryptKeyPicker = false
-                        },
-                        onDismiss = { showDecryptKeyPicker = false }
-                    )
-                }
+                DecryptKeySelector(state, viewModel, showDecryptKeyPicker) { showDecryptKeyPicker = it }
                 Spacer(modifier = Modifier.height(12.dp))
 
                 // Passphrase

@@ -3058,9 +3058,15 @@ class PGPCryptoService private constructor() {
             } else {
                 ByteArrayInputStream(encryptedData)
             }
-            val encData = findEncryptedData(JcaPGPObjectFactory(input)) ?: return emptyList()
+            // 4.8.6 (item 2): a session key for a composite ML-KEM recipient
+            // is passed over and the classical recipients beside it are
+            // reported. Up to 4.8.5 one such packet emptied the whole list, so
+            // a message to a security key and an ML-KEM key named nobody. A
+            // message to composite recipients only still gives an empty list.
+            val encData = findEncryptedData(JcaPGPObjectFactory(input), refuseComposite = false)
+                ?: return emptyList()
             val ids = mutableListOf<Long>()
-            for (obj in encData.encryptedDataObjects) {
+            for (obj in BcPqcCompat.classicalSessionKeys(encData)) {
                 if (obj is PGPPublicKeyEncryptedData) ids.add(obj.keyID)
             }
             ids
@@ -3176,15 +3182,23 @@ class PGPCryptoService private constructor() {
     fun inspectEncryptedMessage(input: java.io.InputStream): MessageEncryptionInfo {
         return try {
             val decoder = org.bouncycastle.openpgp.PGPUtil.getDecoderStream(input)
-            val encData = findEncryptedData(JcaPGPObjectFactory(decoder))
+            // 4.8.6 (item 2): as in recipientKeyIDs, the classical recipients
+            // of a message that also has a composite ML-KEM one are reported.
+            val encData = findEncryptedData(JcaPGPObjectFactory(decoder), refuseComposite = false)
                 ?: return MessageEncryptionInfo(emptyList(), false)
             val ids = mutableListOf<Long>()
             var hasPbe = false
-            for (obj in encData.encryptedDataObjects) {
+            for (obj in BcPqcCompat.classicalSessionKeys(encData)) {
                 when (obj) {
                     is PGPPublicKeyEncryptedData -> ids.add(obj.keyID)
                     is PGPPBEEncryptedData -> hasPbe = true
                 }
+            }
+            // Composite recipients and nobody else this can name: the answer
+            // 4.8.5 gave, so a password beside them does not turn the Decrypt
+            // tab into the password-only form with no key picker.
+            if (ids.isEmpty() && BcPqcCompat.hasCompositePkesk(encData)) {
+                return MessageEncryptionInfo(emptyList(), false)
             }
             MessageEncryptionInfo(ids, hasPbe)
         } catch (e: Exception) {
@@ -4093,11 +4107,21 @@ class PGPCryptoService private constructor() {
         return null
     }
 
-    /** Find encrypted data in a PGP object factory. */
-    private fun findEncryptedData(factory: JcaPGPObjectFactory): PGPEncryptedDataList? {
+    /**
+     * Find encrypted data in a PGP object factory. [refuseComposite] is left
+     * on by every decrypt (see BcPqcCompat). 4.8.6 (item 2): the two readers
+     * that only report who a message is for turn it off and skip the composite
+     * session keys themselves.
+     */
+    private fun findEncryptedData(
+        factory: JcaPGPObjectFactory,
+        refuseComposite: Boolean = true
+    ): PGPEncryptedDataList? {
         var obj = factory.nextObject()
         while (obj != null) {
-            if (obj is PGPEncryptedDataList) return BcPqcCompat.refuseCompositePkesk(obj)
+            if (obj is PGPEncryptedDataList) {
+                return if (refuseComposite) BcPqcCompat.refuseCompositePkesk(obj) else obj
+            }
             // 4.6.0: a message that opens with signed or literal content is not
             // encrypted. Stop there: reading past an unconsumed (possibly
             // indefinite-length) compressed packet only yields a parse error.

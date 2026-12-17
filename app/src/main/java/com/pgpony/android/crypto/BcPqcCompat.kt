@@ -35,6 +35,14 @@
 // is given the classical ones. On 1.87 the list comes back with the composite
 // PKESK in it. [refuseCompositePkesk] gives the old answer.
 //
+// 4.8.6 (item 2): the old answer is right for a decrypt, which has the
+// composite decryptors and the stripper around it. It is wrong for the paths
+// that only ask who a message is for, or that open it with a security key: for
+// those it turned a message to a card key and an ML-KEM key into "no
+// recipients", so the card was never offered and its own decrypt stopped with
+// the IOException. Those paths read the list as 1.87 gives it and leave the
+// composite PKESK out with [classicalSessionKeys].
+//
 // Two answers about a single key changed as well. 1.87 calls an ML-KEM key
 // (35 or 36) an encryption key; 1.85 did not know the algorithm and said no,
 // and the engine lists those keys itself beside the ones Bouncy Castle
@@ -47,6 +55,7 @@
 package com.pgpony.android.crypto
 
 import org.bouncycastle.bcpg.PublicSubkeyPacket
+import org.bouncycastle.openpgp.PGPEncryptedData
 import org.bouncycastle.openpgp.PGPEncryptedDataList
 import org.bouncycastle.openpgp.PGPPublicKeyEncryptedData
 import org.bouncycastle.openpgp.PGPPublicKey
@@ -127,6 +136,25 @@ object BcPqcCompat {
      * recipient (algorithm 35 or 36): then the [IOException] Bouncy Castle 1.85
      * threw while reading that packet.
      */
+    /** True for a session key for a composite ML-KEM recipient (algorithm 35 or 36). */
+    fun isCompositePkesk(obj: Any?): Boolean =
+        obj is PGPPublicKeyEncryptedData &&
+            (obj.algorithm == ALGO_MLKEM768_X25519 || obj.algorithm == ALGO_MLKEM1024_X448)
+
+    /** True when [list] holds a session key for a composite ML-KEM recipient. */
+    fun hasCompositePkesk(list: PGPEncryptedDataList): Boolean =
+        list.encryptedDataObjects.asSequence().any { isCompositePkesk(it) }
+
+    /**
+     * 4.8.6 (item 2): the session keys of [list] that a classical key, a
+     * security key or a password can open, in message order: everything but
+     * the composite ML-KEM ones. For the callers that read who a message is
+     * for, and for the card decrypt. A decrypt on the phone keeps
+     * [refuseCompositePkesk].
+     */
+    fun classicalSessionKeys(list: PGPEncryptedDataList): List<PGPEncryptedData> =
+        list.encryptedDataObjects.asSequence().filter { !isCompositePkesk(it) }.toList()
+
     fun refuseCompositePkesk(list: PGPEncryptedDataList): PGPEncryptedDataList {
         for (obj in list.encryptedDataObjects) {
             if (obj is PGPPublicKeyEncryptedData &&

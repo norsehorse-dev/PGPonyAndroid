@@ -3310,7 +3310,7 @@ class KeyRepository(
                     dao.getByFingerprint(fingerprint)?.let { dao.update(it.copy(algorithm = algo)) }
                 }
             }
-            // 4.8.5: removing the last phone secret on a card-backed key makes it
+            // 4.8.6: removing the last phone secret on a card-backed key makes it
             // a card-backed key again, including this algo-35 branch.
             if (entity.isCardBacked) {
                 val still = hasPhoneSecretMaterial(fingerprint)
@@ -3326,7 +3326,7 @@ class KeyRepository(
         val target = secRing.publicKeys.asSequence()
             .firstOrNull { !com.pgpony.android.crypto.BcPqcCompat.isMasterKey(it) && subkeyFpHex(it) == targetHex }
             ?: throw KeyRepoError.InvalidSubkey("Subkey $targetHex not found on this key")
-        // 4.8.5: a subkey whose secret lives on a card (a divert-to-card stub)
+        // 4.8.6: a subkey whose secret lives on a card (a divert-to-card stub)
         // cannot be removed here; the card still holds it. A subkey made on
         // the phone under a card-primary key can.
         val targetSecret = secRing.getSecretKey(target.keyID)
@@ -3343,7 +3343,7 @@ class KeyRepository(
         val updatedPub = PGPPublicKeyRing(updatedSec.publicKeys.asSequence().toList())
         storeEditedPrivateKey(fingerprint, updatedSec.encoded) // 4.6.0 (item 19)
         storeEditedPublicKey(fingerprint, updatedPub.encoded, dropSubkeys = setOf(targetHex))
-        // 4.8.5: removing the last phone-held secret from a card-backed key
+        // 4.8.6: removing the last phone-held secret from a card-backed key
         // leaves only card stubs, so it is a card-backed key again (isKeyPair
         // false), as when every secret moved to the card. Read the stored
         // packets: the BC ring can lack an algo-35 secret re-carried on store.
@@ -3357,7 +3357,7 @@ class KeyRepository(
     }
 
     /**
-     * 4.8.5: true when the stored private-key packets still hold real secret
+     * 4.8.6: true when the stored private-key packets still hold real secret
      * material (not only GNU stubs). Packet-based, so composite and algo-35
      * keys Bouncy Castle cannot parse are covered too.
      */
@@ -4480,7 +4480,7 @@ class KeyRepository(
     }
 
     /**
-     * 4.8.5: the secret ring an Add Subkey signed on the card builds on. The
+     * 4.8.6: the secret ring an Add Subkey signed on the card builds on. The
      * stored ring when there is one (the divert-to-card stubs after Move to
      * security key), else an all-stub ring made from the public ring: a key
      * generated on the card, or one linked from a card scan, has no secret
@@ -4501,7 +4501,7 @@ class KeyRepository(
     }
 
     /**
-     * 4.8.5: whether Add Subkey signed on the card has a ring to build on.
+     * 4.8.6: whether Add Subkey signed on the card has a ring to build on.
      * Same conditions as [cardSubkeyAddRing] without encoding and reparsing an
      * all-stub ring just to answer a boolean.
      */

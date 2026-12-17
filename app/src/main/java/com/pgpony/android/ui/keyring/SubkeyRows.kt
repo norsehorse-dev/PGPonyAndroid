@@ -106,7 +106,7 @@ internal object SubkeyRows {
             val location = SubkeyAdmission.locationFor(row.fingerprint, isKeyPair, isCardBacked, cardFingerprints, held)
             row.copy(
                 secretLocation = location,
-                // 4.8.5: the "On card" badge follows this subkey's own secret,
+                // 4.8.6: the "On card" badge follows this subkey's own secret,
                 // not its parent key's card link. A subkey made on the phone or
                 // brought in from a keyserver is not on the card.
                 isCardBacked = location == SubkeyAdmission.SecretLocation.ON_CARD,

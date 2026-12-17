@@ -62,8 +62,11 @@ object PassDecryptCoordinator {
             val factory = JcaPGPObjectFactory(decoder)
             var obj = factory.nextObject()
             while (obj != null && obj !is PGPEncryptedDataList) obj = factory.nextObject()
-            val encList = (obj as? PGPEncryptedDataList)?.let { com.pgpony.android.crypto.BcPqcCompat.refuseCompositePkesk(it) } ?: return emptyList()
-            encList.encryptedDataObjects.asSequence()
+            // 4.8.6 (item 2): an entry also encrypted to a composite ML-KEM key
+            // still names its classical recipients, so a security key among
+            // them is offered.
+            val encList = (obj as? PGPEncryptedDataList) ?: return emptyList()
+            com.pgpony.android.crypto.BcPqcCompat.classicalSessionKeys(encList).asSequence()
                 .filterIsInstance<PGPPublicKeyEncryptedData>()
                 .map { it.keyID }
                 .toList()

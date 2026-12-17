@@ -83,10 +83,11 @@ class CardDecryptService private constructor() {
         // "isn't encrypted to this card's key" - which, for a card that could
         // in fact open it, was simply false. The software path grew this fix
         // in 4.0.5 (PGPCryptoService.resolvePkesk); this is its card twin.
-        val pkesks = encList.encryptedDataObjects
-            .asSequence()
-            .filterIsInstance<PGPPublicKeyEncryptedData>()
-            .toList()
+        // 4.8.6 (item 2): a session key for a composite ML-KEM recipient is
+        // not one a card can open, so it is left out. Up to 4.8.5 its presence
+        // stopped the whole decrypt, and a message to a card key and an ML-KEM
+        // key never reached the card.
+        val pkesks = sessionKeysForCard(encList)
 
         var pked: PGPPublicKeyEncryptedData? = null
         var encKey: PGPPublicKey? = null
@@ -339,10 +340,26 @@ class CardDecryptService private constructor() {
     private fun findEncryptedData(factory: JcaPGPObjectFactory): PGPEncryptedDataList? {
         var obj = factory.nextObject()
         while (obj != null) {
-            if (obj is PGPEncryptedDataList) return com.pgpony.android.crypto.BcPqcCompat.refuseCompositePkesk(obj)
+            if (obj is PGPEncryptedDataList) return obj
             obj = factory.nextObject()
         }
         return null
+    }
+
+    /** The public-key session keys of [encList] a card can be asked about. */
+    private fun sessionKeysForCard(encList: PGPEncryptedDataList): List<PGPPublicKeyEncryptedData> =
+        com.pgpony.android.crypto.BcPqcCompat.classicalSessionKeys(encList)
+            .filterIsInstance<PGPPublicKeyEncryptedData>()
+
+    /**
+     * 4.8.6 (item 2): the key IDs [encrypted] gives the card to choose from,
+     * read the way [decryptBytes] reads them. Null when there is no encrypted
+     * data. For tests: the choice itself needs a card.
+     */
+    internal fun cardRecipientKeyIds(encrypted: ByteArray): List<Long>? {
+        val decoder = PGPUtil.getDecoderStream(ByteArrayInputStream(encrypted))
+        val encList = findEncryptedData(JcaPGPObjectFactory(decoder)) ?: return null
+        return sessionKeysForCard(encList).map { it.keyID }
     }
 
     /**

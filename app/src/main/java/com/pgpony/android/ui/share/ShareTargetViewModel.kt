@@ -254,6 +254,24 @@ class ShareTargetViewModel(
             // 4.8.1 (#117): the stored ring decides, not the cached armor, which
             // a key paired from a card may not carry.
             val cardKeys = keys.filter { it.isCardBacked && it.cardDecFingerprint != null }
+            // 4.8.6 (item 1): a message that also names a key held on the phone
+            // is opened with that key, with no tap. The card is asked for only
+            // when it is the one recipient the user has.
+            val phonePairs = keys.filter { it.isKeyPair && !it.isCardBacked }
+            val onPhone = ids.isNotEmpty() && (
+                phonePairs.any { entity ->
+                    val ring = repository.loadPublicKeyRing(entity.fingerprint)
+                    ring != null && com.pgpony.android.crypto.DecryptKeyRouting.phoneHolds(
+                        ring, repository.loadSecretKeyRing(entity.fingerprint), ids
+                    )
+                } ||
+                    // Item 2: an ML-KEM recipient held on the phone is named in a
+                    // composite session-key packet, not by a key ID a ring holds.
+                    com.pgpony.android.crypto.pqc.CompositeDecryptor.addressedRawRings(
+                        bytes, phonePairs.mapNotNull { repository.loadCompositePrivateRing(it.fingerprint) }
+                    ).isNotEmpty()
+                )
+            if (onPhone) return@withContext null
             val byId = if (ids.isEmpty()) null else cardKeys.firstOrNull { entity ->
                 val ring = repository.loadPublicKeyRing(entity.fingerprint)
                 ring != null && ringContainsAnyKeyId(ring, ids)

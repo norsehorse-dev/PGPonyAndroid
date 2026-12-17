@@ -366,6 +366,11 @@ data class DecryptUiState(
     val isCardMessage: Boolean = false,
     val cardMessageKeyFingerprint: String? = null,
     val cardMessageKeyName: String? = null,
+    // 4.8.6 (item 1): the message also names a key whose secret is on this
+    // phone. That key is the one selected at first, and while this is set the
+    // "Decrypt with" picker stays on screen in the PIN + tap flow too, so a
+    // user who picked the security key there can go back.
+    val phoneRecipientFingerprint: String? = null,
     // ── 4.1.0: hidden-recipient (`gpg -R`) fallback ────────────────────
     //
     // A wildcard PKESK names nobody, so detectCardRecipient cannot route the
@@ -3553,6 +3558,7 @@ class EncryptDecryptViewModel(private val repo: KeyRepository) : ViewModel() {
                     isCardMessage = false,
                     cardMessageKeyFingerprint = null,
                     cardMessageKeyName = null,
+                    phoneRecipientFingerprint = null,
                     isPasswordMessage = false,
                     isHiddenRecipientMessage = false,
                     hiddenRecipientCardFingerprint = null,
@@ -3564,8 +3570,12 @@ class EncryptDecryptViewModel(private val repo: KeyRepository) : ViewModel() {
         viewModelScope.launch {
             // Snapshot the picker's software keys here, on the main thread,
             // so the detection below never reads live UI state off-dispatcher.
+            // 4.8.6: every key with secret material on the phone, a key
+            // linked to a security key included. Such a key can hold a subkey
+            // of its own on the phone (made here under a card primary, #146);
+            // phoneRecipient passes over the subkeys that are on the card.
             val softwareCandidates = _decryptState.value.availableKeys
-                .filter { !it.isCardBacked }
+                .filter { it.isKeyPair }
 
             // 4.1.0, issue #10 (AraafRoyall) — OFF THE MAIN THREAD.
             //
@@ -3590,12 +3600,16 @@ class EncryptDecryptViewModel(private val repo: KeyRepository) : ViewModel() {
 
             // Only publish if the input still matches what we inspected.
             if (_decryptState.value.inputText == text) {
-                val match = cardMatch
+                // 4.8.6 (item 1): a key on the phone opens the message when it
+                // is a recipient; the card is the default only without one.
+                val route = com.pgpony.android.crypto.DecryptKeyRouting.route(softwareMatchFp, cardMatch?.fingerprint)
+                val match = cardMatch?.takeIf { route.useCard }
                 val hiddenFallback = d.hiddenCard
                 _decryptState.value = _decryptState.value.copy(
                     isCardMessage = match != null,
                     cardMessageKeyFingerprint = match?.fingerprint,
                     cardMessageKeyName = match?.let { it.userName.ifBlank { it.userEmail } },
+                    phoneRecipientFingerprint = softwareMatchFp,
                     // 4.1.0 — armed, not fired. See [offerCardForHiddenRecipient].
                     isHiddenRecipientMessage = hidden,
                     hiddenRecipientCardFingerprint = hiddenFallback?.fingerprint,
@@ -3604,11 +3618,10 @@ class EncryptDecryptViewModel(private val repo: KeyRepository) : ViewModel() {
                     // Phase A1: a password-encrypted message has no recipient,
                     // so this is independent of card/software matching.
                     isPasswordMessage = isPassword,
-                    // Snap the picker selection: a card recipient → its
-                    // fingerprint; else a software recipient when found; else
-                    // leave the existing (most-used default) selection.
-                    selectedKeyFingerprint = match?.fingerprint
-                        ?: softwareMatchFp
+                    // Snap the picker selection: a recipient held on the
+                    // phone; else a card recipient; else leave the existing
+                    // (most-used default) selection.
+                    selectedKeyFingerprint = route.selectFingerprint
                         ?: _decryptState.value.selectedKeyFingerprint
                 )
             }
@@ -3669,11 +3682,9 @@ class EncryptDecryptViewModel(private val repo: KeyRepository) : ViewModel() {
                     val ring = repo.loadPublicKeyRing(entity.fingerprint)
                     ring != null && ringContainsAnyKeyId(ring, recipientIds)
                 }
-                if (cardMatch == null) {
-                    softwareMatchFp = softwareCandidates.firstOrNull { entity ->
-                        val ring = repo.loadPublicKeyRing(entity.fingerprint)
-                        ring != null && ringContainsAnyKeyId(ring, recipientIds)
-                    }?.fingerprint
+                // 4.8.6 (item 1): looked for whether or not a card matched.
+                softwareMatchFp = phoneRecipient(softwareCandidates, recipientIds) {
+                    effectiveDecryptInput(text).toByteArray(Charsets.UTF_8)
                 }
             }
             // Hidden recipient with no addressed match: remember a card that
@@ -3697,6 +3708,62 @@ class EncryptDecryptViewModel(private val repo: KeyRepository) : ViewModel() {
     } catch (e: Exception) {
         CardDetection()
     }
+
+    /**
+     * 4.8.6 (item 1): the first of [softwareCandidates] the message names and
+     * whose secret for that key is on the phone, or null. A key pair imported
+     * with its subkeys on a card (sec + ssb>) names the recipient but holds
+     * nothing to open it with, so it is passed over. Blocking ring loads; call
+     * off the main thread.
+     */
+    private fun phoneRecipient(
+        softwareCandidates: List<PGPKeyEntity>,
+        recipientIds: List<Long>,
+        // Item 2: the start of the message, binary or armored, read only when
+        // no ring matched. Enough of it to hold the session-key packets.
+        messageHead: () -> ByteArray?
+    ): String? {
+        softwareCandidates.firstOrNull { entity ->
+            val ring = repo.loadPublicKeyRing(entity.fingerprint)
+            ring != null && com.pgpony.android.crypto.DecryptKeyRouting.phoneHolds(
+                ring, repo.loadSecretKeyRing(entity.fingerprint), recipientIds
+            )
+        }?.let { return it.fingerprint }
+        // 4.8.6 (item 2): a recipient that is an ML-DSA key's ML-KEM subkey or
+        // a v4 key's ML-KEM-768 subkey is not in any Bouncy Castle ring. The
+        // message names it in a composite session-key packet, read from the
+        // raw key as the OpenPGP API's decrypt does (4.8.3, #116). Without
+        // this, a message to a security key and to such a key held on the
+        // phone would now go to the card.
+        val head = runCatching { messageHead() }.getOrNull() ?: return null
+        val raw = softwareCandidates.mapNotNull { entity ->
+            repo.loadCompositePrivateRing(entity.fingerprint)?.let { entity to it }
+        }
+        return runCatching {
+            com.pgpony.android.crypto.pqc.CompositeDecryptor.addressedRawRings(head, raw.map { it.second })
+        }.getOrNull()?.firstOrNull()?.let { raw[it].first.fingerprint }
+    }
+
+    /** Room for the session-key packets of a message with dozens of recipients. */
+    private val messageHeadBytes = 64 * 1024
+
+    /**
+     * The first [messageHeadBytes] of the picked file as binary packets,
+     * dearmored when it is armored. The session-key packets are at the front,
+     * so this is enough to read who the message is for.
+     */
+    private fun messageHead(uri: android.net.Uri): ByteArray? =
+        PGPonyApp.instance.contentResolver.openInputStream(uri)?.use { input ->
+            val decoder = org.bouncycastle.openpgp.PGPUtil.getDecoderStream(input)
+            val out = java.io.ByteArrayOutputStream()
+            val buffer = ByteArray(8192)
+            while (out.size() < messageHeadBytes) {
+                val n = decoder.read(buffer, 0, minOf(buffer.size, messageHeadBytes - out.size()))
+                if (n < 0) break
+                out.write(buffer, 0, n)
+            }
+            out.toByteArray()
+        }
 
     /**
      * 4.7.2 RC6: the card offered after a hidden-recipient message defeats the
@@ -3868,7 +3935,11 @@ class EncryptDecryptViewModel(private val repo: KeyRepository) : ViewModel() {
 
     fun selectDecryptKey(fingerprint: String) {
         val key = _decryptState.value.availableKeys.firstOrNull { it.fingerprint == fingerprint }
-        if (key != null && key.isCardBacked) {
+        // 4.8.6: a key linked to a security key whose subkey for this message
+        // is on the phone opens it on the phone, so picking it does not ask
+        // for the card.
+        val heldOnPhone = fingerprint == _decryptState.value.phoneRecipientFingerprint
+        if (key != null && key.isCardBacked && !heldOnPhone) {
             // Card key picked manually: flip to the PIN + tap path by setting
             // the same card-message state that auto-detection would, so the
             // existing card decrypt UI + NFC flow take over. (Decrypt only
@@ -4644,6 +4715,7 @@ class EncryptDecryptViewModel(private val repo: KeyRepository) : ViewModel() {
             isCardMessage = false,
             cardMessageKeyFingerprint = null,
             cardMessageKeyName = null,
+            phoneRecipientFingerprint = null,
             decryptedFilename = null,
             decryptedFileBytes = null,
             decryptedFileText = null,
@@ -4776,10 +4848,13 @@ class EncryptDecryptViewModel(private val repo: KeyRepository) : ViewModel() {
      */
     private fun detectCardRecipientFileStreaming(uri: android.net.Uri) {
         viewModelScope.launch {
+            // 4.8.6 (item 1): the keys with secrets on the phone, read on the main thread.
+            val softwareCandidates = _decryptState.value.availableKeys.filter { it.isKeyPair }
+            var phoneFp: String? = null
             var isPassword = false
             var hidden = false
             var hiddenCard: PGPKeyEntity? = null
-            val match: PGPKeyEntity? = try {
+            val cardMatch: PGPKeyEntity? = try {
                 val info = withContext(Dispatchers.IO) {
                     PGPonyApp.instance.contentResolver.openInputStream(uri)?.use { input ->
                         crypto.inspectEncryptedMessage(input)
@@ -4794,6 +4869,7 @@ class EncryptDecryptViewModel(private val repo: KeyRepository) : ViewModel() {
                     null
                 } else {
                     withContext(Dispatchers.IO) {
+                        phoneFp = phoneRecipient(softwareCandidates, recipientIds) { messageHead(uri) }
                         val cardEntities = repo.getAllKeys().filter {
                             it.isCardBacked && it.armoredPublicKey != null
                         }
@@ -4811,13 +4887,20 @@ class EncryptDecryptViewModel(private val repo: KeyRepository) : ViewModel() {
                 isPassword = false
                 hidden = false
                 hiddenCard = null
+                phoneFp = null
                 null
             }
             if (_decryptState.value.selectedFileUri == uri) {
+                // 4.8.6 (item 1): as in the text detector, a key on the phone first.
+                val route = com.pgpony.android.crypto.DecryptKeyRouting.route(phoneFp, cardMatch?.fingerprint)
+                val match = cardMatch?.takeIf { route.useCard }
                 _decryptState.value = _decryptState.value.copy(
                     isCardMessage = match != null,
                     cardMessageKeyFingerprint = match?.fingerprint,
                     cardMessageKeyName = match?.let { it.userName.ifBlank { it.userEmail } },
+                    phoneRecipientFingerprint = phoneFp,
+                    selectedKeyFingerprint = route.selectFingerprint
+                        ?: _decryptState.value.selectedKeyFingerprint,
                     isHiddenRecipientMessage = hidden,
                     hiddenRecipientCardFingerprint = hiddenCard?.fingerprint,
                     hiddenRecipientCardName = hiddenCard?.let { it.userName.ifBlank { it.userEmail } },
@@ -4838,10 +4921,13 @@ class EncryptDecryptViewModel(private val repo: KeyRepository) : ViewModel() {
             // [detectCardRecipient]. Same blocking ring loads, same reason.
             // A picked file can be large, so the inspection itself is worth
             // moving too, not just the key lookups.
+            // 4.8.6 (item 1): the keys with secrets on the phone, read on the main thread.
+            val softwareCandidates = _decryptState.value.availableKeys.filter { it.isKeyPair }
+            var phoneFp: String? = null
             var isPassword = false
             var hidden = false
             var hiddenCard: PGPKeyEntity? = null
-            val match: PGPKeyEntity? = withContext(Dispatchers.IO) {
+            val cardMatch: PGPKeyEntity? = withContext(Dispatchers.IO) {
                 try {
                     val info = crypto.inspectEncryptedMessage(bytes)
                     isPassword = info.isSymmetricOnly
@@ -4850,6 +4936,7 @@ class EncryptDecryptViewModel(private val repo: KeyRepository) : ViewModel() {
                     val found = if (recipientIds.isEmpty()) {
                         null
                     } else {
+                        phoneFp = phoneRecipient(softwareCandidates, recipientIds) { bytes }
                         val cardEntities = repo.getAllKeys().filter {
                             it.isCardBacked && it.armoredPublicKey != null
                         }
@@ -4864,15 +4951,22 @@ class EncryptDecryptViewModel(private val repo: KeyRepository) : ViewModel() {
                     isPassword = false
                     hidden = false
                     hiddenCard = null
+                    phoneFp = null
                     null
                 }
             }
             // Only publish if this file is still the selected one.
             if (_decryptState.value.selectedFileBytes === bytes) {
+                // 4.8.6 (item 1): as in the text detector, a key on the phone first.
+                val route = com.pgpony.android.crypto.DecryptKeyRouting.route(phoneFp, cardMatch?.fingerprint)
+                val match = cardMatch?.takeIf { route.useCard }
                 _decryptState.value = _decryptState.value.copy(
                     isCardMessage = match != null,
                     cardMessageKeyFingerprint = match?.fingerprint,
                     cardMessageKeyName = match?.let { it.userName.ifBlank { it.userEmail } },
+                    phoneRecipientFingerprint = phoneFp,
+                    selectedKeyFingerprint = route.selectFingerprint
+                        ?: _decryptState.value.selectedKeyFingerprint,
                     isHiddenRecipientMessage = hidden,
                     hiddenRecipientCardFingerprint = hiddenCard?.fingerprint,
                     hiddenRecipientCardName = hiddenCard?.let { it.userName.ifBlank { it.userEmail } },
@@ -5098,6 +5192,7 @@ class EncryptDecryptViewModel(private val repo: KeyRepository) : ViewModel() {
             isCardMessage = false,
             cardMessageKeyFingerprint = null,
             cardMessageKeyName = null,
+            phoneRecipientFingerprint = null,
             // Phase A1 — drop password-message detection too.
             isPasswordMessage = false
         )
