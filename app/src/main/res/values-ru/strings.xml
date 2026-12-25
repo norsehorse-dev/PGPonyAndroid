@@ -536,7 +536,7 @@
     <string name="encdec_error_signing_failed_format">Не удалось подписать: %1$s</string>
     <string name="encdec_error_encryption_failed_format">Не удалось зашифровать: %1$s</string>
     <string name="encdec_error_decryption_failed_format">Не удалось расшифровать: %1$s</string>
-    <string name="encdec_error_detached_signature">Похоже, это отдельная отсоединённая подпись. Вставьте рядом с ней подписанное содержимое для проверки или используйте проверку файла (появится в следующем обновлении).</string>
+    <string name="encdec_error_detached_signature">Похоже, это отдельная отсоединённая подпись. Вставьте рядом с ней подписанное содержимое для проверки или используйте проверку файла.</string>
     <string name="encdec_error_not_pgp_message">Не удалось распознать это как сообщение PGP. Убедитесь, что вы вставили весь блок целиком, включая строки-маркеры BEGIN и END.</string>
     <string name="encdec_error_signer_not_in_keyring">Не удалось проверить подпись — ключа подписавшего может не быть в вашей связке ключей</string>
     <string name="encdec_error_keyserver_network">Ошибка сети при обращении к keys.openpgp.org</string>

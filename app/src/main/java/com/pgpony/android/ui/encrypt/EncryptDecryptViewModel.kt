@@ -52,6 +52,7 @@ import com.pgpony.android.crypto.SignerEvaluator
 import com.pgpony.android.crypto.SignerStatus
 import com.pgpony.android.data.KeyDeduplicationService
 import com.pgpony.android.crypto.PGPCryptoService
+import com.pgpony.android.crypto.PastedSignature
 import com.pgpony.android.crypto.SignedInputType
 import com.pgpony.android.crypto.SigningError
 import com.pgpony.android.crypto.SigningService
@@ -3990,7 +3991,9 @@ class EncryptDecryptViewModel(private val repo: KeyRepository) : ViewModel() {
             SignedInputType.CLEAR_SIGNED       -> verifyClearSignedPath(s)
             SignedInputType.ENCRYPTED          -> decryptAndVerifyPath(s)
             SignedInputType.DETACHED_SIGNATURE -> {
-                _decryptState.value = s.copy(
+                // 4.8.6 RC2 (#148): text with its signature block under it.
+                val pasted = PastedSignature.split(s.inputText)
+                if (pasted != null) verifyPastedSignature(pasted) else _decryptState.value = s.copy(
                     errorMessage = PGPonyApp.instance.getString(R.string.encdec_error_detached_signature)
                 )
             }
@@ -4159,32 +4162,79 @@ class EncryptDecryptViewModel(private val repo: KeyRepository) : ViewModel() {
                 }
             }
 
-            val outputText = when (result) {
-                is VerificationResult.Verified      -> result.signedContent.orEmpty()
-                is VerificationResult.Invalid       -> result.signedContent.orEmpty()
-                is VerificationResult.UnknownSigner -> result.signedContent.orEmpty()
-                is VerificationResult.Unsigned      -> result.content
-            }
-            val pendingFp = (result as? VerificationResult.UnknownSigner)?.claimedFingerprint
-
-            _decryptState.value = _decryptState.value.copy(
-                outputText = outputText,
-                isProcessing = false,
-                verificationResult = withSignerTrust(result),
-                pendingUnknownClaimedFingerprint = pendingFp,
-                // For clear-signed there's no signer-keyID-via-decrypt path
-                // to surface; the verificationResult holds everything.
-                signatureVerified = result is VerificationResult.Verified,
-                signerKeyID = when (result) {
-                    is VerificationResult.Verified      -> result.signerKeyID
-                    is VerificationResult.UnknownSigner -> result.signerKeyID
-                    is VerificationResult.Invalid       -> result.signerKeyID
-                    else                                 -> null
-                },
-                errorMessage = null
-            )
-            _events.tryEmit(Event.DecryptSuccess)
+            publishVerifiedText(result)
         }
+    }
+
+    /**
+     * 4.8.6 RC2 (#148): verify pasted text with the detached signature block
+     * under it, as "Verify a file" does with two files. Shown like the result
+     * of a clear-signed message.
+     */
+    private fun verifyPastedSignature(pasted: PastedSignature) {
+        viewModelScope.launch {
+            _decryptState.value = _decryptState.value.copy(isProcessing = true, errorMessage = null)
+            val sig = pasted.signature.toByteArray(Charsets.UTF_8)
+            val composite = try {
+                CompositeDocumentVerifier.isCompositeSignature(CompositeDocumentVerifier.rawSignaturePacket(sig))
+            } catch (e: com.pgpony.android.crypto.pqc.CompositeSigPacket.DamagedArmorException) {
+                publishVerifiedText(
+                    VerificationResult.Invalid(
+                        reason = PGPonyApp.instance.getString(R.string.verify_error_signature_damaged),
+                        signerKeyID = null,
+                        signedContent = pasted.text
+                    )
+                )
+                return@launch
+            } catch (_: Exception) {
+                false
+            }
+            val result = if (composite) {
+                val certs = compositeSignerCerts()
+                withContext(Dispatchers.Default) {
+                    pasted.verify { data ->
+                        compositeVerificationResult(
+                            CompositeSignerGate.verifyDetached(certs.map { it.second }, sig, data), certs, null
+                        )
+                    }
+                }
+            } else {
+                val rings = loadDetachedVerifyRings()
+                withContext(Dispatchers.Default) {
+                    pasted.verify { data -> verify.verifyDetached(pasted.signature, data, rings) }
+                }
+            }
+            publishVerifiedText(result)
+        }
+    }
+
+    /** The result of a verify-only run (nothing was decrypted): the signed text and its banner. */
+    private suspend fun publishVerifiedText(result: VerificationResult) {
+        val outputText = when (result) {
+            is VerificationResult.Verified      -> result.signedContent.orEmpty()
+            is VerificationResult.Invalid       -> result.signedContent.orEmpty()
+            is VerificationResult.UnknownSigner -> result.signedContent.orEmpty()
+            is VerificationResult.Unsigned      -> result.content
+        }
+        val pendingFp = (result as? VerificationResult.UnknownSigner)?.claimedFingerprint
+
+        _decryptState.value = _decryptState.value.copy(
+            outputText = outputText,
+            isProcessing = false,
+            verificationResult = withSignerTrust(result),
+            pendingUnknownClaimedFingerprint = pendingFp,
+            // For clear-signed there's no signer-keyID-via-decrypt path
+            // to surface; the verificationResult holds everything.
+            signatureVerified = result is VerificationResult.Verified,
+            signerKeyID = when (result) {
+                is VerificationResult.Verified      -> result.signerKeyID
+                is VerificationResult.UnknownSigner -> result.signerKeyID
+                is VerificationResult.Invalid       -> result.signerKeyID
+                else                                 -> null
+            },
+            errorMessage = null
+        )
+        _events.tryEmit(Event.DecryptSuccess)
     }
 
     /**
@@ -5241,6 +5291,12 @@ class EncryptDecryptViewModel(private val repo: KeyRepository) : ViewModel() {
                 when (verify.detectInputType(asText)) {
                     SignedInputType.CLEAR_SIGNED -> { verifyClearSignedFile(asText); return }
                     SignedInputType.DETACHED_SIGNATURE -> {
+                        // 4.8.6 RC2 (#148): as for pasted text.
+                        val signedText = PastedSignature.split(asText)
+                        if (signedText != null) {
+                            verifyPastedSignature(signedText)
+                            return
+                        }
                         _decryptState.value = _decryptState.value.copy(
                             errorMessage = PGPonyApp.instance.getString(R.string.encdec_error_detached_signature)
                         )

@@ -357,11 +357,11 @@ class PGPonyOpenPgpService : Service() {
             // P2a-2 — the send path.
             OpenPgpApi.ACTION_ENCRYPT -> encryptOp(data, input, output, withSignature = false, callingPackage = callingPackage)
             OpenPgpApi.ACTION_SIGN_AND_ENCRYPT -> encryptOp(data, input, output, withSignature = true, callingPackage = callingPackage)
-            OpenPgpApi.ACTION_CLEARTEXT_SIGN -> cleartextSign(data, input, output)
+            OpenPgpApi.ACTION_CLEARTEXT_SIGN -> cleartextSign(data, input, output, callingPackage)
             // ACTION_SIGN is the deprecated alias for cleartext sign
             // (see OpenPgpApi.java) — same handler.
-            OpenPgpApi.ACTION_SIGN -> cleartextSign(data, input, output)
-            OpenPgpApi.ACTION_DETACHED_SIGN -> detachedSign(data, input)
+            OpenPgpApi.ACTION_SIGN -> cleartextSign(data, input, output, callingPackage)
+            OpenPgpApi.ACTION_DETACHED_SIGN -> detachedSign(data, input, callingPackage)
 
             // P2a-2 Fix1 — recipient crypto-capability probe. Without
             // this, Thunderbird's compose lock says "recipients don't
@@ -371,9 +371,9 @@ class PGPonyOpenPgpService : Service() {
 
             // P2b-1 — the receive path.
             OpenPgpApi.ACTION_DECRYPT_VERIFY ->
-                withSignerLookup(decryptVerify(data, input, output, metadataOnly = false), data)
+                withSignerLookup(decryptVerify(data, input, output, metadataOnly = false, callingPackage = callingPackage), data)
             OpenPgpApi.ACTION_DECRYPT_METADATA ->
-                withSignerLookup(decryptVerify(data, input, output, metadataOnly = true), data)
+                withSignerLookup(decryptVerify(data, input, output, metadataOnly = true, callingPackage = callingPackage), data)
 
             // P2b-2 — public-key export (clients' "show/fetch signer key").
             OpenPgpApi.ACTION_GET_KEY -> getKey(data, output)
@@ -888,7 +888,7 @@ class PGPonyOpenPgpService : Service() {
         var signKeyLabel = ""
         var compositeSign: SignResolve.Composite? = null
         if (withSignature) {
-            when (val resolved = resolveSigningMaterial(data, rings.values)) {
+            when (val resolved = resolveSigningMaterial(data, callingPackage, rings.values)) {
                 is SignResolve.Fail -> return resolved.response
                 is SignResolve.Composite -> {
                     if (!allowExpiredKeys() && resolved.entity.isExpired) {
@@ -1059,11 +1059,12 @@ class PGPonyOpenPgpService : Service() {
     private fun cleartextSign(
         data: Intent,
         input: ParcelFileDescriptor?,
-        output: ParcelFileDescriptor?
+        output: ParcelFileDescriptor?,
+        callingPackage: String
     ): Intent {
         val text = readAll(input)?.toString(Charsets.UTF_8)
             ?: return errorResult(OpenPgpError.GENERIC_ERROR, "No input data provided")
-        val resolved = resolveSigningMaterial(data)
+        val resolved = resolveSigningMaterial(data, callingPackage)
         if (resolved is SignResolve.Fail) return resolved.response
         run {
             val signerEntity = when (resolved) {
@@ -1138,12 +1139,12 @@ class PGPonyOpenPgpService : Service() {
      * from the hash the signature used (4.7.0, item 44, #84; it was a
      * fixed "pgp-sha256").
      */
-    private fun detachedSign(data: Intent, input: ParcelFileDescriptor?): Intent {
+    private fun detachedSign(data: Intent, input: ParcelFileDescriptor?, callingPackage: String): Intent {
         if (input == null) {
             return errorResult(OpenPgpError.GENERIC_ERROR, "No input data provided")
         }
         val armor = data.getBooleanExtra(OpenPgpApi.EXTRA_REQUEST_ASCII_ARMOR, false)
-        val resolved = resolveSigningMaterial(data)
+        val resolved = resolveSigningMaterial(data, callingPackage)
         if (resolved is SignResolve.Fail) return resolved.response
         run {
             val signerEntity = when (resolved) {
@@ -1395,7 +1396,8 @@ class PGPonyOpenPgpService : Service() {
         data: Intent,
         input: ParcelFileDescriptor?,
         output: ParcelFileDescriptor?,
-        metadataOnly: Boolean
+        metadataOnly: Boolean,
+        callingPackage: String
     ): Intent {
         val inputBytes = readAll(input)
             ?: return errorResult(OpenPgpError.GENERIC_ERROR, "No input data provided")
@@ -1552,6 +1554,13 @@ class PGPonyOpenPgpService : Service() {
         // pipe is single-use, so a failure there could not fall through to the
         // card - and the card is exactly what a `gpg -R` message addressed to
         // a hardware key needs. See PGPCryptoService.canOpenWithSecretKeys.
+        // 4.8.6 RC2: "Require for Decryption" covers linked apps too. Asked
+        // before a key on the phone is used at all, the hidden-recipient trial
+        // below included. A message only a security key can open never gets
+        // here with a match, and goes to the card path (PIN and tap).
+        if (compositeTarget != null || addressed.isNotEmpty() || (hiddenRecipient && ringsByEntity.isNotEmpty())) {
+            biometricRequiredResult(data, callingPackage, ProviderBiometricGrant.Purpose.DECRYPT)?.let { return it }
+        }
         val targeted = if (addressed.isEmpty() && hiddenRecipient && compositeTarget == null) {
             ringsByEntity.filter { (entity, ring) ->
                 val kid = runCatching {
@@ -2478,6 +2487,7 @@ class PGPonyOpenPgpService : Service() {
      */
     private fun resolveSigningMaterial(
         data: Intent,
+        callingPackage: String,
         recipientRings: Collection<org.bouncycastle.openpgp.PGPPublicKeyRing>? = null
     ): SignResolve {
         val keyId = data.getLongExtra(OpenPgpApi.EXTRA_SIGN_KEY_ID, 0L)
@@ -2516,6 +2526,12 @@ class PGPonyOpenPgpService : Service() {
             } catch (e: Exception) {
                 keyId
             }
+        }
+        // 4.8.6 RC2: "Require fingerprint to sign" covers linked apps too. A
+        // key on the phone asks first; a security key keeps its PIN and tap.
+        if (entity.algorithm.isCompositeSign || !entity.isCardBacked) {
+            biometricRequiredResult(data, callingPackage, ProviderBiometricGrant.Purpose.SIGN)
+                ?.let { return SignResolve.Fail(it) }
         }
         if (entity.algorithm.isCompositeSign) {
             // #55: composite ML-DSA primaries are not BouncyCastle rings; the
@@ -2577,6 +2593,51 @@ class PGPonyOpenPgpService : Service() {
             picked
         } else {
             base
+        }
+    }
+
+    /**
+     * 4.8.6 RC2: USER_INTERACTION_REQUIRED with a PendingIntent to
+     * ProviderBiometricActivity when the setting for [purpose] is on, the
+     * device can authenticate and [callingPackage] holds no current grant
+     * (ProviderBiometricGrant). Null when the request may go ahead. As on
+     * PGPony's own screens, a device with no fingerprint or screen lock set up
+     * is not blocked.
+     */
+    private fun biometricRequiredResult(
+        data: Intent,
+        callingPackage: String,
+        purpose: ProviderBiometricGrant.Purpose
+    ): Intent? {
+        val prefKey = when (purpose) {
+            ProviderBiometricGrant.Purpose.SIGN -> "biometric_sign"
+            ProviderBiometricGrant.Purpose.DECRYPT -> "biometric_decrypt"
+        }
+        // Read across processes, as allowExpiredKeys does: Settings writes it
+        // in the main process.
+        val required = applicationContext
+            .getSharedPreferences("pgpony_prefs", android.content.Context.MODE_MULTI_PROCESS)
+            .getBoolean(prefKey, false)
+        if (!required) return null
+        if (ProviderBiometricGrant.isGranted(callingPackage, purpose)) return null
+        if (com.pgpony.android.ui.keyring.BiometricGate.canAuthenticate(applicationContext) !=
+            com.pgpony.android.ui.keyring.BiometricAvailability.Available
+        ) return null
+        val promptIntent = Intent(this, ProviderBiometricActivity::class.java).apply {
+            putExtra(ProviderBiometricActivity.EXTRA_API_DATA, data)
+            putExtra(ProviderBiometricActivity.EXTRA_CALLING_PACKAGE, callingPackage)
+            putExtra(ProviderBiometricActivity.EXTRA_PURPOSE, purpose.name)
+            setData(android.net.Uri.parse("pgpony-api-biometric://${purpose.name}/${data.action}"))
+        }
+        val pendingIntent = PendingIntent.getActivity(
+            this,
+            9,
+            promptIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        return Intent().apply {
+            putExtra(OpenPgpApi.RESULT_CODE, OpenPgpApi.RESULT_CODE_USER_INTERACTION_REQUIRED)
+            putExtra(OpenPgpApi.RESULT_INTENT, pendingIntent)
         }
     }
 

@@ -1,7 +1,8 @@
 # PGPony 4.8.6
 
-A patch release for two decrypt bugs that involve a security key, with subkey management for keys whose primary is
-on a security key, contributed in #146. 4.8.6 carries versionCode 486 and installs in place over 4.8.5.
+A patch release: two decrypt bugs that involve a security key, fixes for ML-DSA keys, linked apps and shared files,
+stronger protection for new v6 keys, and subkey management for keys whose primary is on a security key, contributed
+in #146. 4.8.6 carries versionCode 486 and installs in place over 4.8.5.
 
 ## Decrypt
 
@@ -20,7 +21,35 @@ classical recipients of such a message are now read, in the Decrypt tab, for mai
 for Password Store entries, and the security key opens it. When the phone holds the ML-KEM key, that key opens
 the message, as above.
 
+A passphrase-only file or message shared into PGPony asks for its passphrase. The share screen went to "choose
+decryption key" instead, so such a file could only be opened from the Decrypt tab. It also opens with no key pair in
+the keyring.
+
+## Verify
+
+Text pasted into the Decrypt tab with its detached signature block under it is verified (#148). This is how signed
+canaries and statements are often published, and PGPony said it was a signature on its own. A paste does not keep
+the file's line endings or the blank lines before the signature, so PGPony tries the forms the file could have had.
+Any other difference in the text fails the check. A text file holding both parts works too.
+
+## Linked apps
+
+"Require fingerprint to sign" and "Require for Decryption" now apply to apps linked through the OpenPGP API, such as
+mail apps. They were only asked for on PGPony's own screens. A security key keeps its PIN and tap.
+
+A mail account on a second identity of an ML-DSA key gets that identity (#143). 4.8.5 fixed this for other keys, but
+PGPony still found ML-DSA keys by their first identity only, for signing and for encrypting to them.
+
 ## Keys
+
+A new v6 key with a passphrase is protected with AES-256 in OCB mode and Argon2id (#149), as a key already was after
+a passphrase change. New v6 keys were still protected with CFB and an iterated and salted S2K. This covers v6
+Ed25519 keys and the ML-KEM v6 keys built on them. v4 keys are unchanged. A v6 key made before 4.8.6 moves to the new
+protection when its passphrase is changed.
+
+An ML-DSA key whose primary is kept offline imports as a key pair. Files with only the subkeys' secrets, as Sequoia
+exports them, came in as a public key. A second file adds its subkey to the same key pair, and the edits that need
+the primary are not offered.
 
 Subkeys can be managed on a key whose primary is on a security key (#146, an outside contribution). A subkey can
 be added to such a key when the phone holds no secret keys for it, each subkey shows whether its secret is on the

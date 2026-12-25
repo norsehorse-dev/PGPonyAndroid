@@ -90,6 +90,15 @@ object CompositeKeyFacade {
         val signingFingerprint: ByteArray = fingerprint
     )
 
+    /**
+     * 4.8.6 RC2 (#143): the user IDs of the composite key [ring], in packet
+     * order. Empty when it is not a composite key or cannot be read.
+     */
+    fun userIdsOf(ring: ByteArray): List<String> = runCatching {
+        if (!isCompositePrimary(ring)) emptyList()
+        else walk(ring).filter { it.tag == 13 }.map { String(it.body, Charsets.UTF_8) }
+    }.getOrDefault(emptyList())
+
     /** True if the first key packet in [ring] is a composite signing key (algo 30/31). */
     fun isCompositePrimary(ring: ByteArray): Boolean {
         val packets = walk(ring)
@@ -356,15 +365,131 @@ object CompositeKeyFacade {
     private val CLASSICAL_ENCRYPTION_ALGS = setOf(1, 2, 16, 18, 25, 26)
     private val CLASSICAL_AUTH_ALGS = setOf(1, 3, 19, 22, 27)
 
-    /** True if [ring] carries secret material (a tag-5 secret primary packet). */
+    /**
+     * True if [ring] carries secret material: the composite primary's, or a
+     * subkey's. 4.8.6 RC2: a key whose primary is kept offline (sq exports the
+     * certificate with a public primary and secret subkeys) used to count as
+     * public only, because only a secret primary was looked for. A GNU stub
+     * carries no secret and does not count.
+     */
     fun hasSecret(ring: ByteArray): Boolean =
+        walk(ring).any { (it.tag == 5 || it.tag == 7) && !isStubBody(it.tag, it.body) }
+
+    /** 4.8.6 RC2: true if the primary's own secret is in [ring] (not a public
+     *  packet, not a stub). False for an offline primary. */
+    fun hasSecretPrimary(ring: ByteArray): Boolean {
+        val primary = walk(ring).firstOrNull { it.tag == 5 || it.tag == 6 } ?: return false
+        return primary.tag == 5 && !isStubBody(5, primary.body)
+    }
+
+    /**
+     * 4.8.6 RC2: the test [hasSecret] made before RC2, a tag-5 packet anywhere.
+     * Kept for the v4 interop key paths, which parse the base ring with Bouncy
+     * Castle as a secret ring only when its primary is a secret packet.
+     */
+    fun hasSecretPrimaryPacket(ring: ByteArray): Boolean =
         walk(ring).any { it.tag == 5 }
 
-    /** #26 (RC4): true if the composite primary's secret is passphrase-protected. */
+    /**
+     * #26 (RC4): true if the composite primary's secret is passphrase-protected.
+     * 4.8.6 RC2: with the primary offline, true if a secret subkey is protected,
+     * so unlocking asks for the passphrase the subkeys were exported with.
+     */
     fun isProtected(ring: ByteArray): Boolean {
-        val primary = walk(ring).firstOrNull { it.tag == 5 } ?: return false
-        return CompositeSecretProtection.isProtected(primary.body)
+        val pkts = walk(ring)
+        val primary = pkts.firstOrNull { it.tag == 5 || it.tag == 6 } ?: return false
+        if (primary.tag == 5 && !isStubBody(5, primary.body)) return CompositeSecretProtection.isProtected(primary.body)
+        return pkts.any { it.tag == 7 && !isStubBody(7, it.body) && CompositeSecretProtection.isProtected(it.body) }
     }
+
+    /** 4.8.6 RC2: a secret key packet that holds no secret (GNU S2K modes 1 and 2). */
+    private fun isStubBody(tag: Int, body: ByteArray): Boolean =
+        com.pgpony.android.crypto.SecretKeyCheck.protectionOf(tag, body) ==
+            com.pgpony.android.crypto.SecretKeyCheck.Protection.STUB
+
+    /**
+     * 4.8.6 RC2: [ring] with a composite primary that is a GNU stub (no secret
+     * here) written as the public key packet it stands for. sq writes an
+     * offline primary as a public packet; Sequoia and GnuPG can also write it
+     * as a stub. Every composite path reads a tag-5 primary as one whose secret
+     * is here (asking for a passphrase that could never open a stub), so one
+     * stored form is kept: the public packet. Anything else returns [ring].
+     */
+    fun offlinePrimaryAsPublic(ring: ByteArray): ByteArray {
+        val pkts = walk(ring)
+        val idx = pkts.indexOfFirst { it.tag == 5 || it.tag == 6 }
+        if (idx < 0 || pkts[idx].tag != 5 || !isStubBody(5, pkts[idx].body)) return ring
+        val out = ByteArrayOutputStream()
+        for ((k, pkt) in pkts.withIndex()) {
+            if (k == idx) out.write(packet(6, publicKeyBody(pkt.body))) else out.write(packet(pkt.tag, pkt.body))
+        }
+        return out.toByteArray()
+    }
+
+    /**
+     * 4.8.6 RC2: [stored] (a secret ring) with every key packet that has no
+     * secret there replaced by the secret packet for the same key from
+     * [incoming]. sq exports one subkey's secret at a time (`sq key subkey
+     * export --key`), each file carrying the whole certificate, so importing a
+     * second such file adds its subkey's secret to the key pair. Keys only
+     * [incoming] holds are left out: the public merge adds them to the
+     * certificate. Returns [stored] unchanged when nothing is added.
+     */
+    fun mergeSecrets(stored: ByteArray, incoming: ByteArray): ByteArray {
+        val secretsIn = HashMap<String, Pkt>()
+        for (pkt in walk(incoming)) {
+            if ((pkt.tag == 5 || pkt.tag == 7) && !isStubBody(pkt.tag, pkt.body)) {
+                secretsIn[fingerprintHexOf(pkt.body)] = pkt
+            }
+        }
+        if (secretsIn.isEmpty()) return stored
+        var changed = false
+        val out = ByteArrayOutputStream()
+        for (pkt in walk(stored)) {
+            val noSecretHere = pkt.tag == 6 || pkt.tag == 14 ||
+                ((pkt.tag == 5 || pkt.tag == 7) && isStubBody(pkt.tag, pkt.body))
+            val replacement = if (noSecretHere) secretsIn[fingerprintHexOf(pkt.body)] else null
+            if (replacement != null) {
+                val tag = if (pkt.tag == 5 || pkt.tag == 6) 5 else 7
+                out.write(packet(tag, replacement.body))
+                changed = true
+            } else {
+                out.write(packet(pkt.tag, pkt.body))
+            }
+        }
+        return if (changed) out.toByteArray() else stored
+    }
+
+    private fun fingerprintHexOf(keyPacketBody: ByteArray): String =
+        v6Fingerprint(publicKeyBody(keyPacketBody)).joinToString("") { "%02x".format(it) }
+
+    /**
+     * 4.8.6 RC2: a secret subkey that can be put to the test: a composite
+     * ML-DSA signing subkey (algorithms 30, 31) or an ML-KEM encryption subkey
+     * (35, 36). [secret] is null when the subkey is protected and no passphrase
+     * was given.
+     */
+    class SecretSubkey(
+        val algId: Int,
+        val fingerprintHex: String,
+        val publicMaterial: ByteArray,
+        val secret: ByteArray?
+    )
+
+    /**
+     * 4.8.6 RC2: the testable secret subkeys of [ring], unlocked with
+     * [passphrase]. A wrong passphrase throws, as [parse] does. Used to prove
+     * that a key whose primary is offline belongs to a held certificate.
+     */
+    fun secretSubkeys(ring: ByteArray, passphrase: CharArray?): List<SecretSubkey> =
+        walk(ring).filter { it.tag == 7 && !isStubBody(7, it.body) }.mapNotNull { pkt ->
+            val pb = publicKeyBody(pkt.body)
+            val algId = pb[1 + 4].toInt() and 0xFF
+            val len = CompositeSignSuite.forAlgId(algId)?.compositeSecretLen
+                ?: CompositeSuite.ietfFor(algId)?.let { it.curve.keyLen + it.mlkem.seedLen }
+                ?: return@mapNotNull null
+            SecretSubkey(algId, fingerprintHexOf(pkt.body), publicMaterial(pb), secretMaterial(pkt.body, len, passphrase))
+        }
 
     /**
      * #26 (RC4): return [ring] with the composite primary's secret re-protected
@@ -442,9 +567,15 @@ object CompositeKeyFacade {
         val ctimeSeconds = beInt(primaryPublicBody, 1).toLong() and 0xFFFFFFFFL
         val fingerprint = v6Fingerprint(primaryPublicBody)
 
-        val compositeSecret = if (primary.tag == 5) {
+        // 4.8.6 RC2: a stub primary holds no secret (offlinePrimaryAsPublic
+        // rewrites one at import; this keeps an older stored copy readable).
+        val primaryHeld = primary.tag == 5 && !isStubBody(5, primary.body)
+        val compositeSecret = if (primaryHeld) {
             secretMaterial(primary.body, suite.compositeSecretLen, passphrase)
         } else null
+        // 4.8.6 RC2: the primary is offline and subkey secrets are here, so a
+        // subkey has to sign even when the primary's self-signature allows it.
+        val offlinePrimary = !primaryHeld && packets.any { it.tag == 7 && !isStubBody(7, it.body) }
 
         val userIds = packets.filter { it.tag == 13 }.map { String(it.body, Charsets.UTF_8) }
         val expirationSeconds = directKeyExpiration(packets)
@@ -483,8 +614,8 @@ object CompositeKeyFacade {
 
         // 4.7.0 (item 26): the signing key (see Info.signingSecret).
         val nowMs = System.currentTimeMillis()
-        val primarySigns = !checked() ||
-            bindings!!.signerValidityAt(primaryFpHex, nowMs) == com.pgpony.android.crypto.CertificateBindings.SignerValidity.VALID
+        val primarySigns = !checked() || (!offlinePrimary &&
+            bindings!!.signerValidityAt(primaryFpHex, nowMs) == com.pgpony.android.crypto.CertificateBindings.SignerValidity.VALID)
         val signingSub = if (primarySigns) null else keyPackets
             .filter { it.tag == 7 || it.tag == 14 }
             .mapNotNull { pkt ->

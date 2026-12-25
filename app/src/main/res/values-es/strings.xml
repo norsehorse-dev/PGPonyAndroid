@@ -450,7 +450,7 @@ pgpony.app</string>
     <string name="encdec_error_signing_failed_format">Falló la firma: %1$s</string>
     <string name="encdec_error_encryption_failed_format">Falló el cifrado: %1$s</string>
     <string name="encdec_error_decryption_failed_format">Falló el descifrado: %1$s</string>
-    <string name="encdec_error_detached_signature">Esto parece una firma separada por sí sola. Pega el contenido firmado junto a ella para verificar, o usa el flujo de verificación de archivos (próximamente).</string>
+    <string name="encdec_error_detached_signature">Esto parece una firma separada por sí sola. Pega el contenido firmado junto a ella para verificar, o usa el flujo de verificación de archivos.</string>
     <string name="encdec_error_not_pgp_message">No se pudo reconocer esto como un mensaje PGP. Asegúrate de haber pegado el bloque completo, incluidas las líneas BEGIN y END.</string>
     <string name="encdec_error_signer_not_in_keyring">No se pudo verificar la firma — la clave del firmante puede no estar en tu llavero</string>
     <string name="encdec_error_keyserver_network">Error de red al contactar con keys.openpgp.org</string>

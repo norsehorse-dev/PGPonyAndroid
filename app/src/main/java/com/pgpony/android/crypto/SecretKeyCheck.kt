@@ -203,7 +203,14 @@ object SecretKeyCheck {
         when (val target = unlockTarget(raw)) {
             null -> false
             is UnlockTarget.Composite -> try {
-                CompositeKeyFacade.parse(target.bytes, passphrase).compositeSecret != null
+                // 4.8.6 RC2: with the primary offline, the subkey secrets are what opens.
+                if (CompositeKeyFacade.hasSecretPrimary(target.bytes)) {
+                    CompositeKeyFacade.parse(target.bytes, passphrase).compositeSecret != null
+                } else {
+                    CompositeKeyFacade.secretSubkeys(target.bytes, passphrase).let { subs ->
+                        subs.isNotEmpty() && subs.all { it.secret != null }
+                    }
+                }
             } catch (e: PGPCryptoError.ResourceLimitExceeded) {
                 throw e
             } catch (e: Exception) {
@@ -242,7 +249,7 @@ object SecretKeyCheck {
         if (passphrase == null && protections.any { it == Protection.PROTECTED }) return SecretMatch.NEEDS_PASSPHRASE
 
         return if (CompositeSignSuite.forAlgId(secParsed.primary.algorithm) != null) {
-            checkComposite(sec, passphrase)
+            checkComposite(sec, passphrase, keyFingerprints(pubParsed))
         } else {
             checkClassical(sec, passphrase, keyFingerprints(pubParsed))
         }
@@ -260,7 +267,8 @@ object SecretKeyCheck {
         return out
     }
 
-    private fun checkComposite(sec: ByteArray, passphrase: CharArray?): SecretMatch {
+    private fun checkComposite(sec: ByteArray, passphrase: CharArray?, storedFps: Set<String>): SecretMatch {
+        if (!CompositeKeyFacade.hasSecretPrimary(sec)) return checkCompositeSubkeys(sec, passphrase, storedFps)
         val info = try {
             CompositeKeyFacade.parse(sec, passphrase)
         } catch (e: PGPCryptoError.ResourceLimitExceeded) {
@@ -276,6 +284,57 @@ object SecretKeyCheck {
             CompositeSigVerifier.verify(info.suite, info.compositePublic, sig, digest)
         }.getOrDefault(false)
         return if (ok) SecretMatch.OK else SecretMatch.MATERIAL_MISMATCH
+    }
+
+    /**
+     * 4.8.6 RC2: a composite key whose primary is offline, so only its
+     * subkeys carry secrets (sq's export of chosen subkeys). Each composite
+     * ML-DSA signing subkey signs a challenge that its public key verifies,
+     * each ML-KEM subkey opens an encapsulation to its own public key. Every
+     * one must pass, and at least one must be a key the stored certificate
+     * carries, as for a classical key in [checkClassical].
+     */
+    private fun checkCompositeSubkeys(sec: ByteArray, passphrase: CharArray?, storedFps: Set<String>): SecretMatch {
+        val subkeys = try {
+            CompositeKeyFacade.secretSubkeys(sec, passphrase)
+        } catch (e: PGPCryptoError.ResourceLimitExceeded) {
+            return SecretMatch.UNREADABLE
+        } catch (e: Exception) {
+            return if (passphrase != null) SecretMatch.WRONG_PASSPHRASE else SecretMatch.UNREADABLE
+        }
+        if (subkeys.isEmpty()) return SecretMatch.UNPROVEN
+        if (subkeys.any { it.secret == null }) {
+            return if (passphrase == null) SecretMatch.NEEDS_PASSPHRASE else SecretMatch.WRONG_PASSPHRASE
+        }
+        var proven = 0
+        for (sub in subkeys) {
+            if (!runCatching { compositeSubkeyHoldsItsSecret(sub) }.getOrDefault(false)) return SecretMatch.MATERIAL_MISMATCH
+            if (sub.fingerprintHex.uppercase() in storedFps) proven++
+        }
+        return if (proven > 0) SecretMatch.OK else SecretMatch.UNPROVEN
+    }
+
+    private fun compositeSubkeyHoldsItsSecret(sub: CompositeKeyFacade.SecretSubkey): Boolean {
+        val secret = sub.secret ?: return false
+        CompositeSignSuite.forAlgId(sub.algId)?.let { suite ->
+            val digest = MessageDigest.getInstance("SHA-256").digest(challenge())
+            val sig = CompositeSigner.sign(suite, secret, digest)
+            return CompositeSigVerifier.verify(suite, sub.publicMaterial, sig, digest)
+        }
+        val kem = com.pgpony.android.crypto.pqc.CompositeSuite.ietfFor(sub.algId) ?: return false
+        val (eccPub, mlkemPub) = com.pgpony.android.crypto.pqc.CompositeKem.splitPublic(sub.publicMaterial, kem)
+        val enc = com.pgpony.android.crypto.pqc.CompositeKem.encapsulate(eccPub, mlkemPub, suite = kem)
+        val kek = com.pgpony.android.crypto.pqc.CompositeKem.decapsulate(
+            ephemeralX25519 = enc.ephemeralX25519,
+            mlkemCiphertext = enc.mlkemCiphertext,
+            recipientX25519Sec = secret.copyOfRange(0, kem.curve.keyLen),
+            recipientMlkemSec = org.bouncycastle.crypto.params.MLKEMPrivateKeyParameters(
+                kem.mlkem.params, secret.copyOfRange(kem.curve.keyLen, secret.size)
+            ),
+            recipientX25519Pub = eccPub,
+            suite = kem
+        )
+        return kek.contentEquals(enc.kek)
     }
 
     /**

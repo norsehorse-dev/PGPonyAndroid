@@ -130,6 +130,14 @@ fun ShareDecryptPassphrasePrompt(
     onBack: () -> Unit,
 ) {
     val key = state.selectedDecryptKey
+    // 4.8.6 RC2: a passphrase-only message says so, as on the Decrypt tab.
+    if (state.isPasswordMessage) {
+        Text(
+            text = stringResource(R.string.decrypt_password_message_note),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
     if (key != null) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
@@ -177,7 +185,9 @@ fun ShareDecryptPassphrasePrompt(
         value = state.passphrase,
         onValueChange = onPassphraseChange,
         label = { Text(stringResource(R.string.share_target_decrypt_passphrase_label)) },
-        placeholder = { Text(stringResource(R.string.share_target_decrypt_passphrase_optional)) },
+        placeholder = if (state.isPasswordMessage) null else {
+            { Text(stringResource(R.string.share_target_decrypt_passphrase_optional)) }
+        },
         visualTransformation = PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
         singleLine = true,
@@ -205,7 +215,8 @@ fun ShareDecryptPassphrasePrompt(
         Button(
             onClick = onDecrypt,
             modifier = Modifier.weight(1f),
-            enabled = state.selectedDecryptKey != null,
+            enabled = state.selectedDecryptKey != null ||
+                (state.isPasswordMessage && state.passphrase.isNotEmpty()),
         ) {
             Text(stringResource(R.string.share_target_decrypt_button))
         }

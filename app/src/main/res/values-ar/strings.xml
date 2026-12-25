@@ -579,7 +579,7 @@
     <string name="encdec_error_signing_failed_format">فشل التوقيع: %1$s</string>
     <string name="encdec_error_encryption_failed_format">فشل التشفير: %1$s</string>
     <string name="encdec_error_decryption_failed_format">فشل فك التشفير: %1$s</string>
-    <string name="encdec_error_detached_signature">يبدو هذا وكأنه توقيع منفصل من تلقاء نفسه. الصق المحتوى الموقع بجانبه للتحقق، أو استخدم تدفق ملف التحقق (سيأتي في تحديث لاحق).</string>
+    <string name="encdec_error_detached_signature">يبدو هذا وكأنه توقيع منفصل من تلقاء نفسه. الصق المحتوى الموقع بجانبه للتحقق، أو استخدم تدفق ملف التحقق.</string>
     <string name="encdec_error_not_pgp_message">لا يمكن التعرف على هذه كرسالة PGP. تأكد من لصق القالب بالكامل بما في ذلك خطي البداية والنهاية.</string>
     <string name="encdec_error_signer_not_in_keyring">لا يمكن التحقق من التوقيع. قد لا يكون مفتاح المُوقع موجودًا في سلسلة المفاتيح الخاصة بك</string>
     <string name="encdec_error_keyserver_network">حدث خطأ في الشبكة أثناء الاتصال بـkeys.openpgp.org</string>

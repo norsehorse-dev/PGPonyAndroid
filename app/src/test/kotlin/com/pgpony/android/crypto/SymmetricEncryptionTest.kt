@@ -177,4 +177,39 @@ class SymmetricEncryptionTest {
         assertFalse(info.isSymmetricOnly)
         assertTrue(info.publicKeyIDs.isNotEmpty())
     }
+
+    // ── 4.8.6 RC2: the share sheet asks for a passphrase, not a key ────
+
+    @Test
+    fun `a passphrase-only message asks only for the passphrase, keys or not`() {
+        val info = svc.inspectEncryptedMessage(svc.encryptSymmetric("secret".toByteArray(), passphrase = pass, armor = false))
+        assertTrue(info.asksOnlyForPassphrase(holdsKey = true))
+        assertTrue(info.asksOnlyForPassphrase(holdsKey = false))
+    }
+
+    @Test
+    fun `a message with a recipient and a passphrase asks for a key when there is one`() {
+        val k = svc.generateKeyPair("Recipient", "r@pgpony.app", KeyAlgorithm.ED25519_CV25519, null, null)
+        val out = java.io.ByteArrayOutputStream()
+        svc.encryptStream(
+            input = "x".byteInputStream(),
+            output = out,
+            recipientPublicKeys = listOf(pub(k.publicKeyData)),
+            messagePassword = pass,
+        )
+        val both = svc.inspectEncryptedMessage(out.toByteArray())
+        assertFalse(both.asksOnlyForPassphrase(holdsKey = true))
+        assertTrue(both.asksOnlyForPassphrase(holdsKey = false))
+        val keyOnly = svc.inspectEncryptedMessage(
+            svc.encrypt(data = "x".toByteArray(), recipientPublicKeys = listOf(pub(k.publicKeyData)), armor = true)
+        )
+        assertFalse(keyOnly.asksOnlyForPassphrase(holdsKey = false))
+        assertFalse(svc.inspectEncryptedMessage("not pgp".toByteArray()).asksOnlyForPassphrase(holdsKey = false))
+    }
+
+    @Test
+    fun `a passphrase-only message opens with no key rings at all`() {
+        val ct = svc.encryptSymmetric("secret".toByteArray(), passphrase = pass, armor = false)
+        assertTrue(svc.decrypt(ct, emptyList(), pass).data.contentEquals("secret".toByteArray()))
+    }
 }

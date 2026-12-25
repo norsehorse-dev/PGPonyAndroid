@@ -945,7 +945,9 @@ class PGPCryptoService private constructor() {
         val generator = org.bouncycastle.openpgp.api.OpenPGPKeyGenerator(
             implementation,
             org.bouncycastle.bcpg.PublicKeyPacket.VERSION_6,
-            false, // aead=false -> CFB-based secret-key protection (portable export)
+            // Only read by build(passphrase), which is not called: the secrets
+            // are protected below. false meant CFB, up to 4.8.6 RC1.
+            false,
             creationDate
         )
 
@@ -994,12 +996,14 @@ class PGPCryptoService private constructor() {
             // signature above leaves getValidSeconds() reporting 0 for a
             // custom expiry. Apply the same callback to the UID cert.
             .addUserId(userID, expirationCallback)
-            .let { builder ->
-                if (passphrase.isNullOrEmpty()) builder.build()
-                else builder.build(passphrase.toCharArray())
-            }
+            .build()
 
-        return key.getPGPSecretKeyRing() to key.toCertificate().getPGPPublicKeyRing()
+        // 4.8.6 RC2 (#149): a new v6 key gets the protection a passphrase
+        // change gives it (OCB, AES-256, Argon2id), through the same code.
+        val secret = key.getPGPSecretKeyRing().let {
+            if (passphrase.isNullOrEmpty()) it else changePassphrase(it, "", passphrase)
+        }
+        return secret to key.toCertificate().getPGPPublicKeyRing()
     }
 
     // ── Import ─────────────────────────────────────────────────────────
@@ -3138,6 +3142,14 @@ class PGPCryptoService private constructor() {
     ) {
         /** No public-key recipients, only a passphrase — a `gpg -c` message. */
         val isSymmetricOnly: Boolean get() = publicKeyIDs.isEmpty() && isPasswordEncrypted
+
+        /**
+         * 4.8.6 RC2: ask for the message passphrase and no key: a `gpg -c`
+         * message, or one with a passphrase beside its recipients when the
+         * user has no key to try ([holdsKey] false).
+         */
+        fun asksOnlyForPassphrase(holdsKey: Boolean): Boolean =
+            isSymmetricOnly || (isPasswordEncrypted && !holdsKey)
 
         /**
          * 4.1.0 - the message carries at least one wildcard PKESK (`gpg -R`),

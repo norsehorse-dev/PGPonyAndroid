@@ -293,7 +293,7 @@ object CompositePrimaryKeyGen {
     ): ByteArray {
         val info = CompositeKeyFacade.parse(ring, passphrase)
         val compositeSecret = info.compositeSecret
-            ?: throw IllegalStateException("composite primary secret is locked or unavailable")
+            ?: throw lockedOrOffline(ring)
         val suite = info.suite
 
         // Rebuild the primary public key body from the parsed material; it is
@@ -354,7 +354,7 @@ object CompositePrimaryKeyGen {
     ): ByteArray {
         val info = CompositeKeyFacade.parse(ring, passphrase)
         val compositeSecret = info.compositeSecret
-            ?: throw IllegalStateException("composite primary secret is locked or unavailable")
+            ?: throw lockedOrOffline(ring)
         val suite = info.suite
 
         val primaryPubBody = ByteArrayOutputStream().apply {
@@ -1074,11 +1074,20 @@ object CompositePrimaryKeyGen {
         val pubBody: ByteArray
     )
 
+    /**
+     * 4.8.6 RC2: why the primary's secret did not open. An offline primary
+     * (only subkey secrets here) gets the same refusal as a classical key's
+     * stub, so the edit is not retried with a passphrase that cannot open it.
+     */
+    private fun lockedOrOffline(ring: ByteArray): Exception =
+        if (!CompositeKeyFacade.hasSecretPrimary(ring)) com.pgpony.android.crypto.OfflinePrimaryException()
+        else IllegalStateException("composite primary secret is locked or unavailable")
+
     /** Parse and unlock the composite primary, and rebuild its public body. */
     private fun primaryContext(ring: ByteArray, passphrase: CharArray?): PrimaryCtx {
         val info = CompositeKeyFacade.parse(ring, passphrase)
         val secret = info.compositeSecret
-            ?: throw IllegalStateException("composite primary secret is locked or unavailable")
+            ?: throw lockedOrOffline(ring)
         val pubBody = v6PubBody((info.creationTimeMillis / 1000L).toInt(), info.suite.algId, info.compositePublic)
         return PrimaryCtx(info.suite, secret, info.fingerprint, pubBody)
     }

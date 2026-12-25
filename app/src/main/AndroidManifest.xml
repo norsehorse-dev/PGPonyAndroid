@@ -539,6 +539,19 @@
             android:launchMode="singleTop" />
 
         <!--
+          4.8.6 RC2: the fingerprint prompt for linked apps when "Require
+          fingerprint to sign" or "Require for Decryption" is on. Same process
+          as the service, so the grant it records is the one the service reads.
+        -->
+        <activity
+            android:name=".provider.ProviderBiometricActivity"
+            android:process=":remote_api"
+            android:exported="false"
+            android:theme="@style/Theme.PGPony"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop" />
+
+        <!--
           4.0.0 Succession Phase P2c — hardware-card operation surface
           for API clients: NFC scan + PIN, with the whole crypto
           operation running during the tap. Same posture as the other

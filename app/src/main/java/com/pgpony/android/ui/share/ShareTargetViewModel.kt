@@ -129,6 +129,9 @@ data class ShareTargetUiState(
     val cardDecryptKeyFingerprint: String? = null,
     val cardDecryptKeyName: String? = null,
     val cardPin: String = "",
+    /** 4.8.6 RC2: the shared message opens with its own passphrase and no key
+     *  (`gpg -c`), so Decrypt asks for that and skips the key picker. */
+    val isPasswordMessage: Boolean = false,
 
     // Output / result
     val outputText: String = "",
@@ -181,7 +184,11 @@ data class ShareTargetUiState(
 
     // Status
     val errorMessage: String? = null,
-)
+) {
+    /** No key pair, no security key and no passphrase could open the shared message. */
+    val cannotDecrypt: Boolean
+        get() = availableKeyPairs.isEmpty() && cardDecryptKeyFingerprint == null && !isPasswordMessage
+}
 
 // ── ViewModel ──────────────────────────────────────────────────────────
 
@@ -205,6 +212,7 @@ class ShareTargetViewModel(
             val keys = repository.getAllKeys()
             val keyPairs = repository.getKeyPairs()
             val cardMatch = detectCardRecipient(content, keys)
+            val passwordMessage = detectPasswordMessage(content, keyPairs.isNotEmpty() || cardMatch != null)
             // Phase A4 — apply the default/remembered recipient here too, so the
             // share flow benefits. Match the saved fingerprint against the live
             // recipient pool; pre-select nothing if it's gone.
@@ -226,10 +234,45 @@ class ShareTargetViewModel(
                     defaultSignerFingerprint = defaultSignerFpr,
                     cardDecryptKeyFingerprint = cardMatch?.fingerprint,
                     cardDecryptKeyName = cardMatch?.userID,
+                    isPasswordMessage = passwordMessage,
                     selectedRecipients = if (it.selectedRecipients.isEmpty() && preselect != null)
                         setOf(preselect) else it.selectedRecipients,
                 )
             }
+        }
+    }
+
+    /**
+     * 4.8.6 RC2: whether the shared message is opened with its passphrase
+     * alone, read from the session-key packets as the Decrypt tab does. Reads
+     * the bytes the decrypt will: the encrypted block of a text, a binary
+     * file, or the head of a file too large to hold.
+     */
+    private suspend fun detectPasswordMessage(
+        content: ShareIntentContent,
+        holdsKey: Boolean
+    ): Boolean = withContext(Dispatchers.IO) {
+        val crypto = PGPCryptoService.shared
+        fun ofText(text: String) = crypto.inspectEncryptedMessage(
+            (com.pgpony.android.crypto.mime.MimeParser.pgpMimeEncryptedPayload(text) ?: text).toByteArray(Charsets.UTF_8)
+        )
+        try {
+            val info = when (content) {
+                is ShareIntentContent.Text -> SharePayload.of(content.text).encrypted?.let { ofText(it) }
+                is ShareIntentContent.PgpFile -> when {
+                    !content.looksLikePgpMessage -> null
+                    content.armoredText != null ->
+                        ofText(SharePayload.of(content.armoredText).encrypted ?: content.armoredText)
+                    content.data != null -> crypto.inspectEncryptedMessage(unwrapEnvelopeBytes(content.data))
+                    content.uri != null -> PGPonyApp.instance.contentResolver.openInputStream(content.uri)
+                        ?.use { crypto.inspectEncryptedMessage(it) }
+                    else -> null
+                }
+                ShareIntentContent.Empty -> null
+            }
+            info?.asksOnlyForPassphrase(holdsKey) == true
+        } catch (e: Exception) {
+            false
         }
     }
 
@@ -385,6 +428,17 @@ class ShareTargetViewModel(
         if (_state.value.cardDecryptKeyFingerprint != null) {
             _state.update {
                 it.copy(phase = ShareTargetPhase.CardPin, cardPin = "", errorMessage = null)
+            }
+            return
+        }
+        // 4.8.6 RC2: a passphrase-only message has no key to pick.
+        if (_state.value.isPasswordMessage) {
+            _state.update {
+                it.copy(
+                    phase = ShareTargetPhase.NeedPassphrase,
+                    selectedDecryptKey = null,
+                    errorMessage = null,
+                )
             }
             return
         }
@@ -622,7 +676,7 @@ class ShareTargetViewModel(
         viewModelScope.launch {
             try {
                 val (tryRings, compositeRings) = withContext(Dispatchers.IO) { decryptRings(current) }
-                if (tryRings.isEmpty() && compositeRings.isEmpty()) {
+                if (tryRings.isEmpty() && compositeRings.isEmpty() && !current.isPasswordMessage) {
                     _state.update {
                         it.copy(
                             phase = ShareTargetPhase.Error,
@@ -1146,7 +1200,7 @@ class ShareTargetViewModel(
                 // Try the user-selected key first; if decrypt fails with
                 // "no matching key", fall back to all available pairs.
                 val (tryRings, compositeRings) = withContext(Dispatchers.IO) { decryptRings(current) }
-                if (tryRings.isEmpty() && compositeRings.isEmpty()) {
+                if (tryRings.isEmpty() && compositeRings.isEmpty() && !current.isPasswordMessage) {
                     _state.update {
                         it.copy(
                             phase = ShareTargetPhase.Error,
@@ -1209,6 +1263,8 @@ class ShareTargetViewModel(
     private fun decryptRings(
         current: ShareTargetUiState
     ): Pair<List<org.bouncycastle.openpgp.PGPSecretKeyRing>, List<ByteArray>> {
+        // 4.8.6 RC2: the typed passphrase is the message's own, so no key is tried with it.
+        if (current.isPasswordMessage) return Pair(emptyList(), emptyList())
         val ordered = listOfNotNull(current.selectedDecryptKey) +
             current.availableKeyPairs.filter { it.fingerprint != current.selectedDecryptKey?.fingerprint }
         val rings = mutableListOf<org.bouncycastle.openpgp.PGPSecretKeyRing>()
@@ -1348,7 +1404,7 @@ class ShareTargetViewModel(
         viewModelScope.launch {
             try {
                 val (tryRings, compositeRings) = withContext(Dispatchers.IO) { decryptRings(current) }
-                if (tryRings.isEmpty() && compositeRings.isEmpty()) {
+                if (tryRings.isEmpty() && compositeRings.isEmpty() && !current.isPasswordMessage) {
                     _state.update {
                         it.copy(
                             phase = ShareTargetPhase.Error,

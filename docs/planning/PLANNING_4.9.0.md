@@ -69,6 +69,11 @@ to 4.8.4 (item 6). Start from the existing light, dark and system choice; decide
 palettes and an importable theme file (a small JSON of color tokens, validated, no code) before building. New
 strings in every shipped language.
 
+Added 18 December 2026: a user asked by email for a monochrome color scheme in both light and dark mode, as the
+Cinny app has. Decided 18 December 2026: monochrome ships in 4.9.0 as one of the themes, and the user was told so.
+Not decided: whether monochrome means no accent color at all or a grey accent, and how it shows state that the app
+colors today (verified, expired, errors).
+
 ## 4. A gpg-agent bridge for Termux (#118)
 
 Request (Nov 2026): let GnuPG in Termux (git commit -S, gpg --sign, --decrypt, pass) use PGPony's keys,
@@ -220,3 +225,34 @@ Plan:
 - Tests: generate RSA_3072 and check a 3072-bit modulus on the primary and the subkey, encrypt and decrypt, sign
   and verify, and the composer path. Interop: gpg --import and gpg --list-packets on the exported key. Time the
   generation on a device and check the progress state covers it.
+
+## 16. Secret keys stored under a Keystore key that needs authentication (opt-in)
+
+Request (19 December 2026, by email, from a FairEmail user): keys stored in PGPony should be encrypted at rest by
+the Keystore so that their secret material cannot be opened without device authentication, and every signature,
+in the app or through the OpenPGP API, should need that authentication. The API half (linked apps honoring
+"Require fingerprint to sign" and "Require for Decryption") went into 4.8.6 RC2, item 5. The user keeps
+passphrases on his keys today only to get an unlock step for API signing, with the passphrase in a password
+manager, and would rather drop that.
+
+Today (`SecureKeyStore`, 4.5.3, #57): each key's blobs are under a per-key data key, wrapped by a hardware
+Keystore key with no user-authentication requirement, plus a second wrap under the key's own passphrase when it
+has one. No authentication requirement was chosen on purpose: an authentication-bound Keystore key is
+invalidated when the lock screen is removed and, for biometric-only keys, when a fingerprint is enrolled, and a
+key with no passphrase would then be lost for good.
+
+DECIDED (19 December 2026): 4.9.0, opt-in. Not decided yet:
+
+- Per key or one global switch. Per key fits the existing per-key data key: an opted-in key gets a third wrap under
+  an authentication-bound Keystore key and loses the plain hardware wrap.
+- Require a passphrase on a key before it can opt in, so the passphrase wrap is the recovery when the
+  authentication-bound key is invalidated. Without one, the opt-in has to warn that losing the lock screen or
+  re-enrolling fingerprints loses the key.
+- Per use (a CryptoObject on each prompt, timeout 0) or a short validity window
+  (`setUserAuthenticationParameters`, BIOMETRIC_STRONG or DEVICE_CREDENTIAL). Per use is what was asked for; a
+  window lets the OpenPGP API's request and retry go through on one prompt, as the 4.8.6 grant does.
+- The public blob is sealed under the same data key today and is read with no user present (key list, encrypt to
+  self, the API's key lookups). It has to move out from under the authentication-bound wrap.
+- Every path that opens a secret with no screen in front: the API service, the SSH agent, the X25519 agreement for
+  StegPony, background re-validation. Each needs the PendingIntent prompt the API already uses, or refuses.
+- Backups and export keep working through the passphrase.
