@@ -15,17 +15,19 @@
 // it via PGPSecretKey.copyWithNewPassword. The protected secret region is then
 // spliced back into the real primary packet by the caller.
 //
-// AEAD tag consistency: BC binds the packet tag into the AEAD associated data.
-// The material is protected as a subkey (tag 7), so [unlock] MUST present tag 7
-// to BC's recoverKeyData too, even though the material lives on the wire inside a
-// primary (tag 5) packet. PGPony is the only reader/writer of this secret, so the
-// tag only has to be self-consistent, not match the enclosing packet. See
-// [AAD_PACKET_TAG]. The public-key contents used as the rest of the AAD are the
-// composite key's own public body, identical on both sides.
+// Packet type: RFC 9580 section 5.5.3 puts the packet's own type octet in the
+// HKDF info and the AEAD associated data, 0xC5 for a Secret-Key packet (tag 5)
+// and 0xC7 for a Secret-Subkey packet (tag 7). The caller names the packet the
+// secret goes into, and [protect] hands BC's encryptor a public key packet of
+// that kind, whatever the wrapping above. Up to 4.8.6 RC2 a composite primary
+// was protected with 0xC7, so no other reader could unlock it; [unlock] still
+// opens those keys. The rest of the associated data is the composite key's own
+// public body, identical on both sides.
 
 package com.pgpony.android.crypto.pqc
 
 import org.bouncycastle.bcpg.AEADAlgorithmTags
+import org.bouncycastle.bcpg.BCPGInputStream
 import org.bouncycastle.bcpg.PublicKeyPacket
 import org.bouncycastle.bcpg.S2K
 import org.bouncycastle.bcpg.SymmetricKeyAlgorithmTags
@@ -41,8 +43,11 @@ import java.security.SecureRandom
 
 object CompositeSecretProtection {
 
-    /** The material is protected as a v6 secret SUBKEY, so both sides use tag 7. */
-    private const val AAD_PACKET_TAG = 7
+    /** Secret-Key packet: the composite primary. */
+    const val TAG_SECRET_KEY = 5
+
+    /** Secret-Subkey packet. */
+    const val TAG_SECRET_SUBKEY = 7
 
     private const val USAGE_NONE = 0
     private const val USAGE_AEAD = 253
@@ -65,20 +70,26 @@ object CompositeSecretProtection {
     /**
      * Protect [secretMaterial] (the raw composite secret, EdDSA secret || ML-DSA
      * seed) under [passphrase], returning the SECRET REGION to store in place of
-     * the "usage 0 || plaintext" tail of the composite primary's key packet:
-     * the s2k-usage octet, the v6 conditional params, and the AEAD ciphertext.
+     * the "usage 0 || plaintext" tail of the key packet it came from: the
+     * s2k-usage octet, the v6 conditional params, and the AEAD ciphertext.
+     *
+     * [packetTag] is the packet the region goes into, [TAG_SECRET_KEY] for a
+     * primary and [TAG_SECRET_SUBKEY] for a subkey. It has no default, since
+     * the wrong one makes a key only PGPony can open.
      *
      * [compositePublicBody] is the composite key's public body
      * (version .. public material), used verbatim as the subkey's public part so
      * the AEAD associated data matches on [unlock].
      */
     fun protect(
+        packetTag: Int,
         compositePublicBody: ByteArray,
         secretMaterial: ByteArray,
         passphrase: CharArray,
         random: SecureRandom = SecureRandom()
     ): ByteArray {
         require(passphrase.isNotEmpty()) { "protect requires a non-empty passphrase" }
+        require(packetTag == TAG_SECRET_KEY || packetTag == TAG_SECRET_SUBKEY) { "not a secret key packet: tag $packetTag" }
         val compositeAlgo = compositePublicBody[1 + 4].toInt() and 0xFF
 
         // Throwaway v6 Ed25519 primary — only needed so BC will parse a ring that
@@ -109,13 +120,20 @@ object CompositeSecretProtection {
             ?: throw ProtectedKeyException("BouncyCastle did not retain the composite subkey for protection")
 
         // BC's own AEAD + Argon2id protection (RFC 9580 usage 253), the same path
-        // changePassphrase and CompositeKeyGen use for v6 keys.
+        // changePassphrase and CompositeKeyGen use for v6 keys. The encryptor takes
+        // the packet type from the public key packet it is given: Public-Key (6)
+        // binds 0xC5, Public-Subkey (14) binds 0xC7.
+        val boundPublicKey = if (packetTag == TAG_SECRET_KEY) {
+            BCPGInputStream(ByteArrayInputStream(packet(6, compositePublicBody))).readPacket() as PublicKeyPacket
+        } else {
+            compositeSub.publicKey.publicKeyPacket
+        }
         val encryptor = BcAEADSecretKeyEncryptorBuilder(
             AEADAlgorithmTags.OCB,
             SymmetricKeyAlgorithmTags.AES_256,
             S2K.Argon2Params.memoryConstrainedParameters()
         ).setSecureRandom(random)
-            .build(passphrase, compositeSub.publicKey.publicKeyPacket)
+            .build(passphrase, boundPublicKey)
         val protectedSub = PGPSecretKey.copyWithNewPassword(compositeSub, null, encryptor)
 
         // Return everything after the public body: usage octet, params, ciphertext.
@@ -189,16 +207,15 @@ object CompositeSecretProtection {
 
         if (s2kUsage == USAGE_AEAD) {
             // item 12 (#36): BouncyCastle binds the OpenPGP packet tag into the
-            // OCB associated data. PGPony historically protected even the
-            // composite PRIMARY as a subkey (AAD tag 7), so its own keys unlock
-            // with tag 7; an externally generated key (sequoia) protects the
-            // primary with the real tag 5 and a subkey with tag 7. Try tag 7
-            // first (our own convention, and always correct for a subkey), then
-            // tag 5 (an imported primary). A wrong tag fails OCB's authenticated
-            // tag, never yields wrong plaintext, so the fallback is safe. This is
-            // what lets an imported sq protected composite key decrypt.
+            // HKDF info and the OCB associated data. Up to 4.8.6 RC2 PGPony
+            // protected even the composite PRIMARY as a subkey (tag 7), so keys
+            // already on phones need tag 7; a primary protected since then, or
+            // by another implementation, has the real tag 5. Try tag 7 first
+            // (always correct for a subkey), then tag 5. A wrong tag fails
+            // OCB's authenticated tag, never yields wrong plaintext, so the
+            // fallback is safe.
             var lastError: Exception? = null
-            for (aadTag in intArrayOf(AAD_PACKET_TAG, 5)) {
+            for (aadTag in intArrayOf(TAG_SECRET_SUBKEY, TAG_SECRET_KEY)) {
                 try {
                     return decryptor.recoverKeyData(
                         symAlg, aeadAlg, s2kKey, iv, aadTag, 6, encData, pubkeyContents

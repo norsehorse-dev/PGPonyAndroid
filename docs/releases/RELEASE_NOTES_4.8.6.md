@@ -47,6 +47,13 @@ a passphrase change. New v6 keys were still protected with CFB and an iterated a
 Ed25519 keys and the ML-KEM v6 keys built on them. v4 keys are unchanged. A v6 key made before 4.8.6 moves to the new
 protection when its passphrase is changed.
 
+An ML-DSA key with a passphrase can be unlocked in other apps after an export. PGPony bound the protection of its
+primary to the wrong packet type (RFC 9580, section 5.5.3), so only PGPony on Android could open it, and other apps
+reported a wrong passphrase. This covers ML-DSA-65 + Ed25519 and ML-DSA-87 + Ed448 keys. Keys already in PGPony keep
+working. An ML-DSA key exported with a passphrase before 4.8.6 can't be unlocked in other apps: change its passphrase
+in 4.8.6 and export it again, or generate a new key. Exporting it again without changing the passphrase does not
+help. Backups made before the change have the same problem in other apps.
+
 An ML-DSA key whose primary is kept offline imports as a key pair. Files with only the subkeys' secrets, as Sequoia
 exports them, came in as a public key. A second file adds its subkey to the same key pair, and the edits that need
 the primary are not offered.

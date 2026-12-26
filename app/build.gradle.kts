@@ -340,6 +340,8 @@ android {
         // RC2: ML-DSA keys with an offline primary, the fingerprint settings for linked apps, shared
         // passphrase-only files, pasted text with a detached signature (#148), Argon2id on new v6
         // keys (#149), second identities of ML-DSA keys in mail apps (#143).
+        // RC3: the secret of an ML-DSA primary is bound to the Secret-Key packet type (RFC 9580
+        // 5.5.3), so a key exported with a passphrase opens in other apps.
         versionCode = 486
         versionName = "4.8.6"
         // 4.8.0 RC8 (#114): see gitCommit above.

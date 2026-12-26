@@ -143,6 +143,35 @@ Not covered, open: the X25519 agreement StegPony uses (`ProviderX25519Activity` 
 biometric step, so neither does it) and the SSH agent. Whether either should follow "Require for Decryption" is
 not decided.
 
+## 6. A passphrase-protected ML-DSA key opens only in PGPony Android (25 December 2026, RC3)
+
+Found by exporting an ML-DSA-65 v6 key with a passphrase from Android and importing it into PGPony iOS, which reports a
+wrong passphrase. The passphrase is right.
+
+Cause, read in the code: the secret of a v6 composite ML-DSA primary (algorithms 30 and 31) is protected with AEAD, and
+RFC 9580 section 5.5.3 puts the packet's own type in the HKDF info and in the OCB associated data: 0xC5 for a
+Secret-Key packet (tag 5), 0xC7 for a Secret-Subkey packet (tag 7). `CompositeSecretProtection.protect` wraps the
+material as a subkey for Bouncy Castle and hands the subkey's packet to the encryptor, so a primary gets 0xC7 in both
+places. Its header says PGPony is the only reader of that secret; that stopped being true when these keys could be
+exported. Readers that follow the RFC refuse the key. Android opens it, because `unlock` tries tag 7, then tag 5.
+
+Decided 25 December 2026: RC3, this fix only.
+
+- `CompositeSecretProtection.protect` takes the tag of the packet the secret goes into. `CompositeKeyFacade.reprotect`
+  passes 5 for the primary and 7 for subkeys. Every path that protects a composite primary goes through it: key
+  generation, a passphrase change, an export or backup with a passphrase, and the edits that re-protect the key.
+- `unlock` keeps its order, 7 then 5, so keys already on phones open as before.
+- Changing the passphrase re-protects with tag 5, which repairs an existing key. An export of a key that already has a
+  passphrase is the stored bytes, so exporting again without that change does not repair it.
+- `CompositePrimaryKeyGen.generate` has no callers. It is removed.
+- Release notes and changelog: keys exported before RC3 can't be unlocked in other apps; change the passphrase, then
+  export again, or generate a new key.
+- Tests: the primary opens with 0xC5 in the info and the associated data and with nothing else; a key protected by RC2
+  (tag 7) still opens; changing the passphrase on it gives a tag 5 key; subkeys stay on tag 7.
+
+PGPony Desktop vendors this code, so Desktop 4.0.0 needs the same change before it is released. Desktop 4.0.0 is synced
+to v4.8.5, and Desktop 3.1.1, the current release, has the old code too. Noted in the Desktop 4.0.0 plan, 8.12.
+
 ## Questions
 
 - Q1. Does PR #146 go into 4.8.6, or wait for 4.9.0? Answered 16 December 2026: 4.8.6.
@@ -163,6 +192,11 @@ not decided.
 - Item 5: with "Require fingerprint to sign" on, a signed FairEmail message asks for the fingerprint once and
   sends; cancelling the prompt keeps the draft. With "Require for Decryption" on, opening an encrypted message in
   FairEmail asks once. Both settings off: no prompt, as before. A security key still asks for its PIN and tap only.
+- Item 6 (RC3): generate an ML-DSA-65 v6 key with a passphrase, export it, and import it into PGPony iOS 8.5.0 from the
+  App Store. That build has no fallback, so it opens only a correctly protected key.
+  Changed 25 December 2026: iOS 8.5.1 build 2 opens the old form too, so an import there proves nothing about RC3.
+  Unless the iPhone has a build without that change, the exported file itself is checked instead: its primary has to
+  open with 0xC5 and not with 0xC7.
 
 ## Status of this document
 
@@ -310,3 +344,23 @@ and of the shared passphrase file.
 
 25 December 2026, evening: the unit suite passes with everything in RC2, and the three checks above pass on the test
 Android. Next: tag v4.8.6-rc2 and the pre-release.
+
+25 December 2026, later: v4.8.6-rc2 is out as a pre-release. RC3 is written: item 6 and nothing else. In a partial
+build without the Android parts, the new tests and the rest of the crypto suite pass (1228 tests). The app itself is
+not compiled yet, the full suite has not been run, and nothing has been checked on a device.
+
+- `CompositePrimaryPacketTypeTest` derives the key and opens the secret by itself, with the packet type of the HKDF
+  info and of the associated data given separately, so it does not share the fallback in `unlock`. The same check
+  opens a key Sequoia protected. Two of its four tests fail on RC2's code, as they should.
+- Fixtures: `pqc/pgpony-486rc2-mldsa65-sec-tag7.asc` and `pqc/pgpony-486rc2-mldsa87-sec-tag7.asc`, throwaway keys made
+  with RC2's code.
+- `protect` has no default for the packet tag, so a new caller has to name it.
+- `CompositePrimaryKeyGen.generate` had bound the right type (Bouncy Castle takes it from the public key packet), but
+  nothing called it and it left the ML-KEM subkey unprotected. Removed, with the imports only it used.
+- An edit that re-protects the key (adding a user ID or a subkey, revoking a subkey) repairs it as well.
+- Device check for RC3: item 6's, under "Device checks before the tag".
+
+25 December 2026, evening: the app compiles and the full unit suite passes with RC3. Device check of item 6: an
+ML-DSA-65 v6 key made on RC3 with a passphrase and exported from the test Android. Read outside the app, its primary
+opens with 0xC5 in the info and the associated data and with no other combination, its ML-KEM subkey opens with 0xC7
+only, and the opened secret gives the key's own public key. Next: tag v4.8.6-rc3 and the pre-release.

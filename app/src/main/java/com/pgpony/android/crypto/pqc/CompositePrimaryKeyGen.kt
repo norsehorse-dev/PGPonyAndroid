@@ -23,15 +23,10 @@
 //
 // [assemble] returns the raw unprotected ring octets and touches no
 // BouncyCastle parsing, so its output can be verified with CompositeSigVerifier
-// independently. [generate] additionally parses the ring through BouncyCastle
-// (which routes the algo-30 key into UnknownBCPGKey) and applies passphrase
-// protection.
+// independently. A passphrase is applied by CompositeKeyFacade.reprotect.
 
 package com.pgpony.android.crypto.pqc
 
-import org.bouncycastle.bcpg.AEADAlgorithmTags
-import org.bouncycastle.bcpg.S2K
-import org.bouncycastle.bcpg.SymmetricKeyAlgorithmTags
 import org.bouncycastle.crypto.generators.X25519KeyPairGenerator
 import org.bouncycastle.crypto.params.Ed25519PrivateKeyParameters
 import org.bouncycastle.crypto.params.Ed448PrivateKeyParameters
@@ -45,16 +40,11 @@ import org.bouncycastle.crypto.params.X448PublicKeyParameters
 import org.bouncycastle.crypto.signers.Ed25519Signer
 import org.bouncycastle.bcpg.PublicKeyAlgorithmTags
 import com.pgpony.android.crypto.ClassicalSubkeyGen
-import org.bouncycastle.openpgp.PGPSecretKey
-import org.bouncycastle.openpgp.PGPSecretKeyRing
-import org.bouncycastle.openpgp.operator.bc.BcAEADSecretKeyEncryptorBuilder
-import org.bouncycastle.openpgp.operator.jcajce.JcaKeyFingerprintCalculator
 import org.bouncycastle.crypto.params.MLDSAPrivateKeyParameters
 import org.bouncycastle.crypto.params.MLKEMKeyGenerationParameters
 import org.bouncycastle.crypto.generators.MLKEMKeyPairGenerator
 import org.bouncycastle.crypto.params.MLKEMPrivateKeyParameters
 import org.bouncycastle.crypto.params.MLKEMPublicKeyParameters
-import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.security.MessageDigest
 import java.security.SecureRandom
@@ -243,35 +233,6 @@ object CompositePrimaryKeyGen {
             write(packet(TAG_SECSUBKEY, kemSecBody))
             write(kemBinding)
         }.toByteArray()
-    }
-
-    /**
-     * Parse [assemble]'s output through BouncyCastle and, if [passphrase] is
-     * set, protect the primary secret key with AEAD + Argon2 (matching the v6
-     * composite subkey path). Throws if BouncyCastle cannot parse the ring.
-     */
-    fun generate(
-        userId: String,
-        suite: CompositeSignSuite = CompositeSignSuite.MLDSA65_ED25519,
-        passphrase: String? = null,
-        random: SecureRandom = SecureRandom(),
-        creationTime: Date = Date(),
-        expirationSeconds: Long? = null
-    ): PGPSecretKeyRing {
-        val raw = assemble(userId, suite, random, creationTime, expirationSeconds)
-        var ring = PGPSecretKeyRing(ByteArrayInputStream(raw), JcaKeyFingerprintCalculator())
-        if (!passphrase.isNullOrEmpty()) {
-            val plain = ring.secretKey
-            val encryptor = BcAEADSecretKeyEncryptorBuilder(
-                AEADAlgorithmTags.OCB,
-                SymmetricKeyAlgorithmTags.AES_256,
-                S2K.Argon2Params.memoryConstrainedParameters()
-            ).setSecureRandom(random)
-                .build(passphrase.toCharArray(), plain.publicKey.publicKeyPacket)
-            val protectedKey = PGPSecretKey.copyWithNewPassword(plain, null, encryptor)
-            ring = PGPSecretKeyRing.insertSecretKey(ring, protectedKey)
-        }
-        return ring
     }
 
     /**

@@ -1,2 +1,2 @@
-Fixes: a message to a security key and a phone key opens with the phone key. Shared passphrase-only files ask for their passphrase. ML-DSA keys: offline primary imports, second identities work in mail apps. Linked apps now follow the fingerprint settings.
+Fixes: ML-DSA keys exported with a passphrase now open in other apps (change the passphrase of an older key, then export it again). A message to a security key and a phone key opens with the phone key. Shared passphrase-only files ask for it. ML-DSA offline primaries import. Linked apps follow the fingerprint settings.
 New: verify pasted text with its detached signature. New v6 keys use Argon2id. Add and remove subkeys on a key whose primary is on a security key.

@@ -301,8 +301,10 @@ object CompositeKeyFacade {
     }
 
     /** #26 (RC4): unlock a secret region with [oldPassphrase] and re-emit it
-     *  under [newPassphrase] (null/empty = unprotected). */
+     *  under [newPassphrase] (null/empty = unprotected). [packetTag] is the
+     *  packet it sits in, 5 or 7, which the protection is bound to. */
     private fun reprotectRegion(
+        packetTag: Int,
         keyPacketBody: ByteArray,
         pubBody: ByteArray,
         secretLen: Int,
@@ -313,7 +315,7 @@ object CompositeKeyFacade {
         return if (newPassphrase == null || newPassphrase.isEmpty()) {
             byteArrayOf(0) + material
         } else {
-            CompositeSecretProtection.protect(pubBody, material, newPassphrase)
+            CompositeSecretProtection.protect(packetTag, pubBody, material, newPassphrase)
         }
     }
 
@@ -511,7 +513,7 @@ object CompositeKeyFacade {
                 val suite = CompositeSignSuite.forAlgId(algId)
                 if (suite != null) {
                     out.write(packet(5, pubBody + reprotectRegion(
-                        pkt.body, pubBody, suite.compositeSecretLen, oldPassphrase, newPassphrase
+                        pkt.tag, pkt.body, pubBody, suite.compositeSecretLen, oldPassphrase, newPassphrase
                     )))
                     primaryOpened = CompositeSecretProtection.isProtected(pkt.body)
                     continue
@@ -541,7 +543,7 @@ object CompositeKeyFacade {
                     // is, so the key can still be edited and the broken subkey
                     // removed. A wrong passphrase still fails on the primary first.
                     val region = try {
-                        reprotectRegion(pkt.body, pubBody, len, oldPassphrase, newPassphrase)
+                        reprotectRegion(pkt.tag, pkt.body, pubBody, len, oldPassphrase, newPassphrase)
                     } catch (e: Exception) {
                         if (!primaryOpened || !CompositeSecretProtection.isProtected(pkt.body)) throw e
                         null

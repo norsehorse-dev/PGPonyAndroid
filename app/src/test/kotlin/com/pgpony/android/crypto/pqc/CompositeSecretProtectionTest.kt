@@ -52,7 +52,7 @@ class CompositeSecretProtectionTest {
         val m = freshMaterial(suite)
         val pass = "correct horse battery staple".toCharArray()
 
-        val region = CompositeSecretProtection.protect(m.publicBody, m.secret, pass, rnd)
+        val region = CompositeSecretProtection.protect(CompositeSecretProtection.TAG_SECRET_KEY, m.publicBody, m.secret, pass, rnd)
         val protectedBody = m.publicBody + region
         assertTrue("protected body must report protected", CompositeSecretProtection.isProtected(protectedBody))
 
@@ -74,7 +74,7 @@ class CompositeSecretProtectionTest {
     fun `a wrong passphrase fails to unlock`() {
         val suite = CompositeSignSuite.MLDSA65_ED25519
         val m = freshMaterial(suite)
-        val region = CompositeSecretProtection.protect(m.publicBody, m.secret, "right".toCharArray(), rnd)
+        val region = CompositeSecretProtection.protect(CompositeSecretProtection.TAG_SECRET_KEY, m.publicBody, m.secret, "right".toCharArray(), rnd)
         val protectedBody = m.publicBody + region
         try {
             val out = CompositeSecretProtection.unlock(protectedBody, "wrong".toCharArray(), m.secretLen)

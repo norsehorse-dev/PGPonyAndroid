@@ -70,7 +70,7 @@ class Ed25519SubkeyProtectTest {
                 val otherPub = p.body.copyOfRange(0, pubLen).also {
                     other.generatePublicKey().encoded.copyInto(it, pubLen - 32)
                 }
-                val region = CompositeSecretProtection.protect(otherPub, other.encoded, pass)
+                val region = CompositeSecretProtection.protect(7, otherPub, other.encoded, pass)
                 out.write(CertificateBindings.frame(7, p.body.copyOfRange(0, pubLen) + region))
             } else {
                 out.write(CertificateBindings.frame(p.tag, p.body))
