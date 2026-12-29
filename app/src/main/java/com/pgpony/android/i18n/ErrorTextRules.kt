@@ -101,6 +101,7 @@ internal object ErrorTextRules {
             ErrorText.Rule("""\QMessage has no integrity protection and was rejected.\E""", R.string.err_message_has_no_integrity_protection_was_2),
             ErrorText.Rule("""\QImported data has no public key to pair with the card\E""", R.string.err_imported_data_has_no_public_key),
             ErrorText.Rule("""\QThis subkey type is not supported on a composite key.\E""", R.string.err_subkey_type_not_supported_composite_key),
+            ErrorText.Rule("""\QSLH-DSA keys (algorithm \E[0-9]+\Q) are not supported yet\E""", R.string.err_slhdsa_keys_not_supported),
             ErrorText.Rule("""\QExpiration date is before the subkey's creation date.\E""", R.string.err_expiration_date_before_subkey_s_creation),
             ErrorText.Rule("""\QKey is the primary; use generateRevocationCertificate\E""", R.string.err_key_primary_use_generaterevocationcertificat),
             ErrorText.Rule("""\QCouldn't reach \E(.*?)\Q. Check your connection and try again.\E""", R.string.err_couldn_t_reach_check_connection_try),

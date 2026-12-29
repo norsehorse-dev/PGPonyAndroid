@@ -364,3 +364,108 @@ not compiled yet, the full suite has not been run, and nothing has been checked 
 ML-DSA-65 v6 key made on RC3 with a passphrase and exported from the test Android. Read outside the app, its primary
 opens with 0xC5 in the info and the associated data and with no other combination, its ML-KEM subkey opens with 0xC7
 only, and the opened secret gives the key's own public key. Next: tag v4.8.6-rc3 and the pre-release.
+
+## From GitHub, 26 December 2026 (neither is placed in a release)
+
+**#142: the crash is gone, but the message is the wrong one.** The reporter says an SLH-DSA key no longer crashes
+and is called invalid instead. He didn't say which version he ran. Read in the code, not reproduced with his key:
+`BcPqcCompat` does refuse it with "SLH-DSA keys (algorithm 34) are not supported yet", but the import screen asks
+for a preview first. `KeyRepository.previewArmoredKey` returns null for any failure, and `KeyringViewModel` shows
+`keyring_error_couldnt_parse_key` ("Couldn't parse key. Make sure the armored block is complete"), so the reason is
+lost. Support itself stays in 4.9.0, item 14.
+
+- Open: carry the reason from the preview to the import screen, at least for a key type PGPony knows and doesn't
+  support. The sentence would also need an `ErrorTextRules` entry and a string in every language; there is none now.
+
+**#150: an algorithm or trust level name the app doesn't know stops it from starting.** The converters in
+`PGPKeyEntity.kt` (`toTrustLevel`, `toAlgorithm`) call `valueOf` with nothing around it, so the exception described
+is possible. `RevocationReasonConverter` in the same file already falls back. Not reproduced, and the two causes the
+report gives were not found: no enum name has been removed in the git history, a restore doesn't take trust levels
+from the backup, and an import stores the app's own enum name. What would do it is a database written by a newer
+build and opened by an older one, or one edited by hand. Asked on the issue for the stack trace and the way they got
+such a value.
+
+- Open: fall back to `UNKNOWN` in both converters, with a test that reads an unknown name. `PgpSubkeyEntity` uses the
+  same algorithm converter. To settle first: a fallback value would be written back if the row is saved again.
+
+26 December 2026, later: #150 is answered. The reporter wrote the rows into `pgp_keys` directly (algorithm `1`, trust
+level `ultimate` in lowercase) on versionCode 485; nothing was restored or imported. The stack trace is the `valueOf`
+in the converters. So no way for a user to get there is known, and the fallback is hardening against a damaged
+database, not a fix for a crash users can hit. Still not placed in a release.
+
+## From GitHub, 28 December 2026
+
+**#149: done.** The reporter checked a new v6 key and says the protection is right. Closed by the reporter.
+
+**#148: the pasted canary still doesn't verify on RC2.** The report gives no error text. The canary is VeraCrypt's, and
+the file published on 30 November 2026 is a clear-signed message, not text with a detached signature block. It takes
+`verifyClearSignedPath`, so `PastedSignature` in RC2 never sees it. The note of 23 December had the wrong format.
+
+Likely cause, seen in a desktop browser, not on a phone and not run in PGPony: the browser reads the page with the wrong
+encoding (Shift_JIS for UTF-8) and one character of the signed text comes out garbled. "Duterte’s" becomes "Duterte窶冱".
+The pasted text is then not what was signed, so the signature can't match. Decoding the UTF-8 bytes of that word as
+windows-31j gives exactly those characters. The other possible reason is that the signer's key isn't in the app, which
+shows as "Unknown signer".
+
+Decided 28 December 2026: PGPony tries to undo the garbling and checks again, in 4.8.6 RC4. Nothing is written yet.
+
+- Suggested: only after a clear-signed or pasted check fails with "does not match". Encode the pasted text as
+  windows-31j, then as windows-1252, decode each strictly as UTF-8, and check the signature again. Skip a form that
+  doesn't convert cleanly. The signature still has to verify, so a wrong guess can't pass.
+- Suggested: show the repaired text, since that is what was signed.
+- Test: a clear-signed message with a curly apostrophe, garbled both ways, verifies; the same with one letter changed
+  fails. Also the real canary, pasted from a browser on the test Android.
+- Open: whether the same applies to `PastedSignature`, and whether other encodings are worth trying.
+- Asked in the drafted reply: which of the two messages PGPony shows. Suggested opening the saved file in the meantime.
+
+**#150 and #151: closed by the reporter.** #151 is the same crash as #150, with an algorithm name (`EDDSA_CV25519`) that
+is not in `KeyAlgorithm`. An import stores the app's own name, so the steps given don't lead there. The fallback to
+`UNKNOWN` in both converters was promised on #150 and is still not placed in a release.
+
+## RC4 (28 December 2026)
+
+Decided 28 December 2026: RC4 carries the #148 repair, the converter fallback promised on #150, and the reason on
+#142's import screen. Written:
+
+- #148: `GarbledText` (crypto) offers repaired forms of the text, lazily, likeliest first: windows-1252 as browsers
+  read it (the five undefined bytes come back from the control characters browsers turn them into; Java's
+  windows-1252 can't map those), then Shift_JIS (windows-31j, or Shift_JIS where the runtime lacks it), then Shift_JIS
+  with each U+FFFD (at most two) filled with every byte the decoder could have dropped there, keeping only results that
+  are valid UTF-8. All-ASCII text gives nothing to try. `runClearSignedVerify` and `verifyPastedSignature` retry only
+  when the signature itself failed (Invalid with no signer status), and use a repaired form only when its signature
+  checks out (Verified, or a signer that doesn't pass). The repaired text is the output, with a note under the banner
+  (`decrypt_signed_text_repaired`, new state `signedTextRepaired`, cleared at the start of `decrypt()`).
+  `PastedSignature.withText` gives the same signature over the repaired text, so the line ending forms are still
+  tried. Answers the open questions above: the pasted-signature path gets it too.
+- 28 December 2026, checked against the real file: the December canary (signed 29 December 01:38 UTC, SHA512) is
+  valid UTF-8 and verifies with gpg once three v5 third-party signatures the keyserver copy carries are dropped (the
+  VM's gpg can't read them). It has six non-ASCII characters: two curly apostrophes, "Saičić" and "Niño" twice. Read
+  as Shift_JIS, the "ć" before a space loses its second byte for good (one U+FFFD), which the first RC4 draft could not
+  undo; read as browsers' windows-1252, "č" gives the control character U+008D, which Java's windows-1252 refused.
+  Simulated in Python: 32 of the 64 bytes tried at the U+FFFD give valid UTF-8, and exactly one of them verifies with
+  gpg. The windows-1252 form round-trips byte for byte. On the test Android, Chrome showed "ñ" as two characters and the paste failed on the first RC4 draft.
+- #150, #151: `TrustLevelConverter.parse` and `KeyAlgorithmConverter.parse` match the exact name, then the name in
+  another case ("ultimate"), then fall back to `UNKNOWN`. A row saved again writes `UNKNOWN` back; the old value was
+  not one this build could use.
+- #142: `UnsupportedKeyType.isSlhDsa` reads the algorithm octet of each primary key packet. When the preview fails and
+  it is 32 to 34, the import screen shows `err_slhdsa_keys_not_supported` instead of "Couldn't parse key". The same
+  string has an `ErrorTextRules` entry for the `BcPqcCompat` message, so it shows translated wherever that message
+  surfaces.
+- New strings in all 12 non-English locales: `decrypt_signed_text_repaired`, `err_slhdsa_keys_not_supported`. Terms
+  checked against the strings around them in each file; no second reviewer per locale yet.
+- Tests: `GarbledTextTest` (the reported garbling, a lost Shift_JIS byte, windows-1252 control characters, a
+  clear-signed message and a pasted detached signature garbled both ways verify, a changed letter still fails, more
+  than two lost bytes are not searched, an unknown signer is not retried), `EnumConverterFallbackTest`,
+  `UnsupportedKeyTypeTest` (hand-built SLH-DSA packets, no real key on hand), and the new example in `ErrorTextTest`.
+- Release notes and changelog 486 updated (492 characters).
+
+Device checks for RC4:
+
+- #148: VeraCrypt's canary pasted from a browser on the test Android, and the same text pasted from a page that
+  shows it correctly. Both verify; the garbled one shows the note.
+- #142: no real SLH-DSA key on hand, so the reporter checks the message on RC4.
+
+28 December 2026, evening: device check of #148 on the test Android. The December canary pasted from Chrome shows
+"Signed, key not verified" (a good signature from a key whose trust is not set) with the repaired-text note under
+it. The note only shows when a repaired form verified, so the repair worked; the yellow comes from the VeraCrypt key's
+trust in the keyring, not from the signature.

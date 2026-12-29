@@ -463,6 +463,7 @@
     <string name="decrypt_output_decrypted">복호화된 메시지</string>
     <string name="decrypt_output_verified">검증된 내용</string>
     <string name="decrypt_output_signed">서명된 내용</string>
+    <string name="decrypt_signed_text_repaired">붙여 넣은 텍스트의 일부 문자가 잘못된 텍스트 인코딩으로 깨져 있었습니다. 서명은 여기에 표시된 복구된 텍스트로 확인되었습니다.</string>
 
     <!-- ── Passphrase dialog (decrypt-side) ─────────────────────────── -->
     <string name="decrypt_passphrase_dialog_title">비밀구절이 필요합니다</string>
@@ -607,6 +608,7 @@
     <string name="keyring_error_generation_failed_format">생성 실패: %1$s</string>
     <string name="keyring_error_no_key_data">키 데이터가 없습니다. 붙여넣거나, 파일을 고르거나, 스캔하거나, 검색하세요</string>
     <string name="keyring_error_couldnt_parse_key">키를 해석할 수 없습니다. 아머 블록이 완전한지 확인하세요</string>
+    <string name="err_slhdsa_keys_not_supported">PGPony는 아직 SLH-DSA 키를 읽을 수 없습니다.</string>
     <string name="keyring_error_search_no_email_or_fp">전자 우편이나 주소를 입력하세요</string>
     <string name="keyring_error_search_no_match_format">\"%1$s\"에 대한 키를 찾을 수 없습니다</string>
     <string name="keyring_error_search_failed_format">검색 실패: %1$s</string>

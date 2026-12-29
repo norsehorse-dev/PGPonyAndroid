@@ -457,6 +457,7 @@
     <string name="decrypt_output_decrypted">Расшифрованное сообщение</string>
     <string name="decrypt_output_verified">Проверенное содержимое</string>
     <string name="decrypt_output_signed">Подписанное содержимое</string>
+    <string name="decrypt_signed_text_repaired">Некоторые символы во вставленном тексте были искажены из-за неверной кодировки. Подпись проверена по исправленному тексту, показанному здесь.</string>
 
     <!-- ── Passphrase dialog (decrypt-side) ─────────────────────────── -->
     <string name="decrypt_passphrase_dialog_title">Требуется парольная фраза</string>
@@ -602,6 +603,7 @@
     <string name="keyring_error_generation_failed_format">Не удалось создать: %1$s</string>
     <string name="keyring_error_no_key_data">Нет данных ключа — вставьте, выберите файл, отсканируйте или найдите</string>
     <string name="keyring_error_couldnt_parse_key">Не удалось разобрать ключ — убедитесь, что armored-блок полный</string>
+    <string name="err_slhdsa_keys_not_supported">PGPony пока не умеет читать ключи SLH-DSA.</string>
     <string name="keyring_error_search_no_email_or_fp">Введите адрес эл. почты или отпечаток</string>
     <string name="keyring_error_search_no_match_format">Ключ для \"%1$s\" не найден</string>
     <string name="keyring_error_search_failed_format">Не удалось выполнить поиск: %1$s</string>

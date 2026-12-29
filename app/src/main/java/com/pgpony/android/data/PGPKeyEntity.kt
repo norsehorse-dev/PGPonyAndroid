@@ -65,12 +65,30 @@ enum class TrustLevel(val displayName: String, val colorName: String) {
 
 class TrustLevelConverter {
     @TypeConverter fun fromTrustLevel(value: TrustLevel): String = value.name
-    @TypeConverter fun toTrustLevel(value: String): TrustLevel = TrustLevel.valueOf(value)
+    @TypeConverter fun toTrustLevel(value: String): TrustLevel = parse(value)
+
+    companion object {
+        // 4.8.6 RC4 (#150): a name this build doesn't know (a database written by a newer build, or edited by hand)
+        // reads as UNKNOWN instead of stopping the app at start. A name in another case is matched first. If the row
+        // is saved again, UNKNOWN is what gets written back; the old value was not one this build could use anyway.
+        fun parse(value: String): TrustLevel =
+            TrustLevel.entries.firstOrNull { it.name == value }
+                ?: TrustLevel.entries.firstOrNull { it.name.equals(value.trim(), ignoreCase = true) }
+                ?: TrustLevel.UNKNOWN
+    }
 }
 
 class KeyAlgorithmConverter {
     @TypeConverter fun fromAlgorithm(value: KeyAlgorithm): String = value.name
-    @TypeConverter fun toAlgorithm(value: String): KeyAlgorithm = KeyAlgorithm.valueOf(value)
+    @TypeConverter fun toAlgorithm(value: String): KeyAlgorithm = parse(value)
+
+    companion object {
+        // 4.8.6 RC4 (#150, #151): same fallback as TrustLevelConverter. PgpSubkeyEntity uses this converter too.
+        fun parse(value: String): KeyAlgorithm =
+            KeyAlgorithm.entries.firstOrNull { it.name == value }
+                ?: KeyAlgorithm.entries.firstOrNull { it.name.equals(value.trim(), ignoreCase = true) }
+                ?: KeyAlgorithm.UNKNOWN
+    }
 }
 
 // ── Revocation Reason (Phase A6) ───────────────────────────────────────

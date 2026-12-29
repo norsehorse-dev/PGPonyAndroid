@@ -342,6 +342,8 @@ android {
         // keys (#149), second identities of ML-DSA keys in mail apps (#143).
         // RC3: the secret of an ML-DSA primary is bound to the Secret-Key packet type (RFC 9580
         // 5.5.3), so a key exported with a passphrase opens in other apps.
+        // RC4: signed text copied from a page read in the wrong encoding verifies (#148), an SLH-DSA key
+        // says why it doesn't import (#142), unknown enum names in the database read as unknown (#150).
         versionCode = 486
         versionName = "4.8.6"
         // 4.8.0 RC8 (#114): see gitCommit above.

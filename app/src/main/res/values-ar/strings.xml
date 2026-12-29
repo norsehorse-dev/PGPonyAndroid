@@ -496,6 +496,7 @@
     <string name="decrypt_output_decrypted">رسالة مفكوكة التشفير</string>
     <string name="decrypt_output_verified">محتوى تم التحقق منه</string>
     <string name="decrypt_output_signed">المحتوى الموقع</string>
+    <string name="decrypt_signed_text_repaired">بعض الأحرف في النص الملصق كانت مشوهة بسبب ترميز نص خاطئ. تم التحقق من التوقيع مقابل النص المصحح المعروض هنا.</string>
 
     <!-- ── Passphrase dialog (decrypt-side) ─────────────────────────── -->
     <string name="decrypt_passphrase_dialog_title">عبارة السر مطلوبة</string>
@@ -664,6 +665,7 @@
     <string name="keyring_error_generation_failed_format">فشل الإنشاء: %1$s</string>
     <string name="keyring_error_no_key_data">لا توجد بيانات مفتاح. قم باللصق أو اختيار ملف أو المسح الضوئي أو البحث</string>
     <string name="keyring_error_couldnt_parse_key">تعذر تحليل المفتاح. تأكد من اكتمال الكتلة المدرعة</string>
+    <string name="err_slhdsa_keys_not_supported">لا يستطيع PGPony قراءة مفاتيح SLH-DSA بعد.</string>
     <string name="keyring_error_search_no_email_or_fp">أدخل البريد الإلكتروني أو بصمة</string>
     <string name="keyring_error_search_no_match_format">لم يتم العثور على مفتاح لـ \"%1$s\"</string>
     <string name="keyring_error_search_failed_format">فشل البحث: %1$s</string>

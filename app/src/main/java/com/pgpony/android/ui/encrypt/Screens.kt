@@ -4600,6 +4600,16 @@ fun DecryptScreen(viewModel: EncryptDecryptViewModel) {
                     Spacer(modifier = Modifier.height(8.dp))
                 }
 
+                // 4.8.6 RC4 (#148): the output is not what was pasted; say why.
+                if (state.signedTextRepaired) {
+                    Text(
+                        text = stringResource(R.string.decrypt_signed_text_repaired),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+
                 // #46: name the key that actually decrypted, so a passphraseless
                 // key silently matching can't masquerade as the one in the picker.
                 state.decryptedByKeyLabel?.let { label ->

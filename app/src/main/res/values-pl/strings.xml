@@ -373,6 +373,7 @@
     <string name="decrypt_output_decrypted">Odszyfrowana wiadomość</string>
     <string name="decrypt_output_verified">Zweryfikowana zawartość</string>
     <string name="decrypt_output_signed">Podpisana zawartość</string>
+    <string name="decrypt_signed_text_repaired">Niektóre znaki we wklejonym tekście zostały zniekształcone przez złe kodowanie tekstu. Podpis sprawdzono względem naprawionego tekstu pokazanego tutaj.</string>
     <!-- ── Passphrase dialog (decrypt-side) ─────────────────────────── -->
     <string name="decrypt_passphrase_dialog_title">Wymagane hasło</string>
     <string name="decrypt_passphrase_explainer">Ten klucz jest chroniony hasłem.</string>
@@ -524,6 +525,7 @@
     <string name="keyring_error_generation_failed_format">Generowanie nie powiodło się: %1$s</string>
     <string name="keyring_error_no_key_data">Brak danych klucza. Wklej, wybierz plik, zeskanuj lub wyszukaj</string>
     <string name="keyring_error_couldnt_parse_key">Nie udało się przetworzyć klucza. Upewnij się, że blok w opakowaniu ASCII jest kompletny</string>
+    <string name="err_slhdsa_keys_not_supported">PGPony nie potrafi jeszcze odczytać kluczy SLH-DSA.</string>
     <string name="keyring_error_search_no_email_or_fp">Wpisz adres e-mail lub odcisk klucza</string>
     <string name="keyring_error_search_no_match_format">Nie znaleziono klucza dla „%1$s”</string>
     <string name="keyring_error_search_failed_format">Wyszukiwanie nie powiodło się: %1$s</string>

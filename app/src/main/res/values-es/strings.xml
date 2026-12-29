@@ -384,6 +384,7 @@ pgpony.app</string>
     <string name="decrypt_output_decrypted">Mensaje descifrado</string>
     <string name="decrypt_output_verified">Contenido verificado</string>
     <string name="decrypt_output_signed">Contenido firmado</string>
+    <string name="decrypt_signed_text_repaired">Algunos caracteres del texto pegado estaban dañados por una codificación de texto incorrecta. La firma se comprobó con el texto reparado que se muestra aquí.</string>
 
     <!-- ── Passphrase dialog (decrypt-side) ─────────────────────────── -->
     <string name="decrypt_passphrase_dialog_title">Se requiere frase de contraseña</string>
@@ -492,6 +493,7 @@ pgpony.app</string>
     <string name="keyring_error_generation_failed_format">Error al generar: %1$s</string>
     <string name="keyring_error_no_key_data">No hay datos de clave — pega, elige un archivo, escanea o busca</string>
     <string name="keyring_error_couldnt_parse_key">No se pudo analizar la clave — asegúrate de que el bloque ASCII armor esté completo</string>
+    <string name="err_slhdsa_keys_not_supported">PGPony todavía no puede leer claves SLH-DSA.</string>
     <string name="keyring_error_search_no_email_or_fp">Introduce un correo electrónico o una huella digital</string>
     <string name="keyring_error_search_no_match_format">No se encontró ninguna clave para \"%1$s\"</string>
     <string name="keyring_error_search_failed_format">Error de búsqueda: %1$s</string>

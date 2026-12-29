@@ -358,6 +358,9 @@ data class DecryptUiState(
     // shown by the result screens next to the signature banner. Null on the
     // symmetric path and until a decrypt succeeds.
     val decryptedByKeyLabel: String? = null,
+    // 4.8.6 RC4 (#148): the signature checked out only over the pasted text with its garbled characters repaired,
+    // and the output shows the repaired text.
+    val signedTextRepaired: Boolean = false,
     /** 4.7.0 (item 48, #79): the (sub)key that decrypted, with its primary. */
     val decryptedByKeyLine: com.pgpony.android.crypto.KeyIdText.Line? = null,
     // HW Phase 3 — set when the input message is encrypted to a card-backed
@@ -3970,6 +3973,9 @@ class EncryptDecryptViewModel(private val repo: KeyRepository) : ViewModel() {
      * single "Decrypt" button regardless of input type.
      */
     fun decrypt() {
+        if (_decryptState.value.signedTextRepaired) {
+            _decryptState.value = _decryptState.value.copy(signedTextRepaired = false)
+        }
         val s = _decryptState.value
         if (s.inputText.isBlank()) {
             _decryptState.value = s.copy(errorMessage = PGPonyApp.instance.getString(R.string.encdec_error_no_decrypt_input))
@@ -4153,12 +4159,26 @@ class EncryptDecryptViewModel(private val repo: KeyRepository) : ViewModel() {
             // this exact expression; these paths were missed.
             // 4.4.0 RC3 (#30/#31): composite signatures cannot go through
             // BouncyCastle; verify them through the raw-bytes composite path.
-            val result = compositeClearSignedResult(armored) ?: run {
-                val publicRings = withContext(Dispatchers.IO) {
+            var publicRings: List<org.bouncycastle.openpgp.PGPPublicKeyRing>? = null
+            suspend fun check(text: String): VerificationResult = compositeClearSignedResult(text) ?: run {
+                val rings = publicRings ?: withContext(Dispatchers.IO) {
                     repo.getAllKeys().mapNotNull { repo.loadPublicKeyRing(it.fingerprint) }
-                }
+                }.also { publicRings = it }
                 withContext(Dispatchers.Default) {
-                    verify.verifyClearSigned(armored, publicRings)
+                    verify.verifyClearSigned(text, rings)
+                }
+            }
+
+            val result = check(armored)
+            // 4.8.6 RC4 (#148): a message copied from a page the browser read in the wrong encoding fails over the
+            // garbled text. Each repaired form is checked; one is used only if its signature checks out.
+            if (com.pgpony.android.crypto.GarbledText.signatureFailed(result)) {
+                for (repaired in com.pgpony.android.crypto.GarbledText.repairs(armored)) {
+                    val retried = check(repaired)
+                    if (com.pgpony.android.crypto.GarbledText.signatureChecked(retried)) {
+                        publishVerifiedText(retried, repaired = true)
+                        return@launch
+                    }
                 }
             }
 
@@ -4189,19 +4209,28 @@ class EncryptDecryptViewModel(private val repo: KeyRepository) : ViewModel() {
             } catch (_: Exception) {
                 false
             }
-            val result = if (composite) {
-                val certs = compositeSignerCerts()
-                withContext(Dispatchers.Default) {
-                    pasted.verify { data ->
+            val certs = if (composite) compositeSignerCerts() else emptyList()
+            val rings = if (composite) emptyList() else loadDetachedVerifyRings()
+            suspend fun check(p: PastedSignature): VerificationResult = withContext(Dispatchers.Default) {
+                if (composite) {
+                    p.verify { data ->
                         compositeVerificationResult(
                             CompositeSignerGate.verifyDetached(certs.map { it.second }, sig, data), certs, null
                         )
                     }
+                } else {
+                    p.verify { data -> verify.verifyDetached(p.signature, data, rings) }
                 }
-            } else {
-                val rings = loadDetachedVerifyRings()
-                withContext(Dispatchers.Default) {
-                    pasted.verify { data -> verify.verifyDetached(pasted.signature, data, rings) }
+            }
+            val result = check(pasted)
+            // 4.8.6 RC4 (#148): as for a clear-signed message, retry over the text with garbled characters repaired.
+            if (com.pgpony.android.crypto.GarbledText.signatureFailed(result)) {
+                for (repaired in com.pgpony.android.crypto.GarbledText.repairs(pasted.text)) {
+                    val retried = check(pasted.withText(repaired))
+                    if (com.pgpony.android.crypto.GarbledText.signatureChecked(retried)) {
+                        publishVerifiedText(retried, repaired = true)
+                        return@launch
+                    }
                 }
             }
             publishVerifiedText(result)
@@ -4209,7 +4238,7 @@ class EncryptDecryptViewModel(private val repo: KeyRepository) : ViewModel() {
     }
 
     /** The result of a verify-only run (nothing was decrypted): the signed text and its banner. */
-    private suspend fun publishVerifiedText(result: VerificationResult) {
+    private suspend fun publishVerifiedText(result: VerificationResult, repaired: Boolean = false) {
         val outputText = when (result) {
             is VerificationResult.Verified      -> result.signedContent.orEmpty()
             is VerificationResult.Invalid       -> result.signedContent.orEmpty()
@@ -4223,6 +4252,7 @@ class EncryptDecryptViewModel(private val repo: KeyRepository) : ViewModel() {
             isProcessing = false,
             verificationResult = withSignerTrust(result),
             pendingUnknownClaimedFingerprint = pendingFp,
+            signedTextRepaired = repaired,
             // For clear-signed there's no signer-keyID-via-decrypt path
             // to surface; the verificationResult holds everything.
             signatureVerified = result is VerificationResult.Verified,

@@ -102,6 +102,7 @@ class ErrorTextTest {
         "Message has no integrity protection and was rejected." to R.string.err_message_has_no_integrity_protection_was_2,
         "Imported data has no public key to pair with the card" to R.string.err_imported_data_has_no_public_key,
         "This subkey type is not supported on a composite key." to R.string.err_subkey_type_not_supported_composite_key,
+        "SLH-DSA keys (algorithm 34) are not supported yet" to R.string.err_slhdsa_keys_not_supported,
         "Expiration date is before the subkey's creation date." to R.string.err_expiration_date_before_subkey_s_creation,
         "Key is the primary; use generateRevocationCertificate" to R.string.err_key_primary_use_generaterevocationcertificat,
         "Couldn't reach 7. Check your connection and try again." to R.string.err_couldn_t_reach_check_connection_try,

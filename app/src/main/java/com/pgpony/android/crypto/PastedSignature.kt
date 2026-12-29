@@ -20,6 +20,9 @@ class PastedSignature private constructor(
     private val gap: Int
 ) {
 
+    /** 4.8.6 RC4 (#148): the same signature over other text (the pasted text with garbled characters repaired). */
+    fun withText(other: String): PastedSignature = PastedSignature(other, signature, gap)
+
     /** The octets the signature may have been made over, likeliest first. */
     internal fun candidates(): List<ByteArray> {
         val endings = listOf(1, 0, gap, gap - 1, 2).filter { it >= 0 }.distinct()

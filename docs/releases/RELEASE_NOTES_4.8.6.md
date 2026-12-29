@@ -32,6 +32,12 @@ canaries and statements are often published, and PGPony said it was a signature 
 the file's line endings or the blank lines before the signature, so PGPony tries the forms the file could have had.
 Any other difference in the text fails the check. A text file holding both parts works too.
 
+A signed message copied from a web page that the browser read in the wrong text encoding verifies (#148). A page
+served as UTF-8 and read as Shift_JIS or windows-1252 garbles characters such as a curly apostrophe, and the copied
+text is then not what was signed. When the check fails over the text as pasted, PGPony repairs those characters and
+checks again, for a clear-signed message and for text with its signature block under it. The repaired text is shown,
+with a note saying it was repaired. The signature still has to match, so a changed letter fails as before.
+
 ## Linked apps
 
 "Require fingerprint to sign" and "Require for Decryption" now apply to apps linked through the OpenPGP API, such as
@@ -61,3 +67,10 @@ the primary are not offered.
 Subkeys can be managed on a key whose primary is on a security key (#146, an outside contribution). A subkey can
 be added to such a key when the phone holds no secret keys for it, each subkey shows whether its secret is on the
 card or on the phone, and a subkey held on the phone can be removed.
+
+Importing an SLH-DSA key says why it fails (#142): PGPony can't read SLH-DSA keys yet. The import screen said it
+couldn't parse the key. Support for them is planned for a later release.
+
+PGPony starts when its keyring database holds an algorithm or trust level name it doesn't know (#150, #151). Such a
+row stopped the app at start, and it now reads as unknown. The reports came from rows written into the database by
+hand; nothing in the app writes such a name.

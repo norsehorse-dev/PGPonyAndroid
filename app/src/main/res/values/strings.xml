@@ -497,6 +497,7 @@
     <string name="decrypt_output_decrypted">Decrypted Message</string>
     <string name="decrypt_output_verified">Verified Content</string>
     <string name="decrypt_output_signed">Signed Content</string>
+    <string name="decrypt_signed_text_repaired">Some characters in the pasted text were garbled by the wrong text encoding. The signature was checked against the repaired text shown here.</string>
 
     <!-- ── Passphrase dialog (decrypt-side) ─────────────────────────── -->
     <string name="decrypt_passphrase_dialog_title">Passphrase Required</string>
@@ -661,6 +662,7 @@
     <string name="keyring_error_generation_failed_format">Generation failed: %1$s</string>
     <string name="keyring_error_no_key_data">No key data. Paste, choose a file, scan, or search</string>
     <string name="keyring_error_couldnt_parse_key">Couldn\'t parse key. Make sure the armored block is complete</string>
+    <string name="err_slhdsa_keys_not_supported">PGPony can\'t read SLH-DSA keys yet.</string>
     <string name="keyring_error_search_no_email_or_fp">Enter an email or fingerprint</string>
     <string name="keyring_error_search_no_match_format">No key found for \"%1$s\"</string>
     <string name="keyring_error_search_failed_format">Search failed: %1$s</string>

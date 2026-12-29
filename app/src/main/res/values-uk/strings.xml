@@ -486,6 +486,7 @@
     <string name="decrypt_output_decrypted">Розшифроване повідомлення</string>
     <string name="decrypt_output_verified">Перевірений вміст</string>
     <string name="decrypt_output_signed">Підписаний вміст</string>
+    <string name="decrypt_signed_text_repaired">Деякі символи у вставленому тексті були спотворені через неправильне кодування. Підпис перевірено за виправленим текстом, показаним тут.</string>
 
     <!-- ── Passphrase dialog (decrypt-side) ─────────────────────────── -->
     <string name="decrypt_passphrase_dialog_title">Потрібна парольна фраза</string>
@@ -652,6 +653,7 @@
     <string name="keyring_error_generation_failed_format">Не вдалося створити: %1$s</string>
     <string name="keyring_error_no_key_data">Немає даних ключа. Вставте, виберіть файл, відскануйте або знайдіть</string>
     <string name="keyring_error_couldnt_parse_key">Не вдалося розібрати ключ. Переконайтеся, що блок в ASCII-броні повний</string>
+    <string name="err_slhdsa_keys_not_supported">PGPony поки що не вміє читати ключі SLH-DSA.</string>
     <string name="keyring_error_search_no_email_or_fp">Введіть адресу ел. пошти або відбиток</string>
     <string name="keyring_error_search_no_match_format">Не знайдено ключа для «%1$s»</string>
     <string name="keyring_error_search_failed_format">Не вдалося виконати пошук: %1$s</string>

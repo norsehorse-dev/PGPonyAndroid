@@ -1124,10 +1124,16 @@ class KeyringViewModel(private val repo: KeyRepository) : ViewModel() {
                     errorMessage = null
                 )
             } else {
+                // 4.8.6 RC4 (#142): a key type PGPony knows and can't read yet says so, not "Couldn't parse key".
+                val reason = if (com.pgpony.android.crypto.UnsupportedKeyType.isSlhDsa(trimmed)) {
+                    R.string.err_slhdsa_keys_not_supported
+                } else {
+                    R.string.keyring_error_couldnt_parse_key
+                }
                 _state.value = _state.value.copy(
                     isPreviewing = false,
                     importPreview = null,
-                    errorMessage = PGPonyApp.instance.getString(R.string.keyring_error_couldnt_parse_key)
+                    errorMessage = PGPonyApp.instance.getString(reason)
                 )
             }
         }
