@@ -171,19 +171,29 @@ encrypt, decrypt, sign and verify, behind the same experimental label as the oth
 that keys made now may not open in a later version if the draft changes its IDs. Interop: whatever implements the
 draft by then (GnuPG and Sequoia status to check when this starts). iOS follows once Android has it.
 
-## 13. SSH authentication with ssh-mldsa87-p384 (experimental)
+## 13. SSH authentication with ssh-mldsa87-p384
 
 Request (6 December 2026, by email): OpenSSH's ML-DSA-87 + ECDSA P-384 key type (listed in ssh-keygen -t on
 OpenBSD-current as mldsa87-p384), next to the experimental ssh-mldsa44-ed25519 keys from 4.8.0 (SshKeysScreen,
 MlDsaEd25519Ssh). The reporter heard its wire name may not carry "@openssh.com"; 10.6 already did that for
 mldsa44-ed25519 (MlDsaEd25519Ssh.kt).
 
-DECIDED (6 December 2026): 4.9.0, experimental.
+DECIDED (6 December 2026): 4.9.0, experimental. The label is dropped on 30 December 2026, below.
 
 Plan: a second SSH-only key type beside mldsa44-ed25519: generate, export the OpenSSH public and private key, sign
 for the agent. Take the wire name, the key and signature encodings and the hash from the OpenSSH source of the release
 that ships it, not from the man page. Test against that OpenSSH (ssh-keygen -Y verify, and a login to a server
 with it in authorized_keys). No OpenPGP form and no card support, as for mldsa44-ed25519.
+
+Update (30 December 2026, by email from the same requester): OpenSSH 10.7, released 28 December 2026, ships the
+type as ssh-mldsa87-p384 (and ssh-mldsa87-p384-cert), with no "@openssh.com", following
+draft-ietf-sshm-composite-sigs-01, and puts it and ssh-mldsa44-ed25519 first in the default signature order. The
+release notes do not call it experimental. The requester also sees the plain name in Termux's OpenSSH.
+
+DECIDED (30 December 2026): ship ssh-mldsa87-p384 in 4.9.0 without the experimental label, and drop the label from
+the ssh-mldsa44-ed25519 keys from 4.8.0 in the same release (SshKeysScreen and its strings in every language). Both
+still follow a draft: if OpenSSH renames a type again, as 10.6 did for mldsa44-ed25519 with no alias, the old name
+goes on being read on import (LEGACY_KEY_TYPE in MlDsaEd25519Ssh.kt is the pattern).
 
 
 ## 14. SLH-DSA signing keys (RFC 9980)
