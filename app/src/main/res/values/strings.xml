@@ -569,7 +569,6 @@
     <string name="encdec_progress_format">%1$s of %2$s</string>
     <!-- 4.0.4 — card operations hold the NFC session open for the whole
          operation, so they cannot stream and still need the file buffered. -->
-    <string name="encdec_error_file_too_large_for_card">This file is too large to open with a hardware key on this device. Use a software key for files this size.</string>
     <!-- 4.0.4 — last-resort message if even the streaming path runs out of memory. -->
     <string name="encdec_error_file_too_large">This file is too large for the available memory. Try closing other apps and running it again.</string>
     <string name="encdec_error_no_decrypt_input">Paste an encrypted or signed message</string>

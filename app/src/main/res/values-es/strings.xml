@@ -1782,7 +1782,6 @@ Opcionalmente, bloquea la app con tu huella digital o cara para mayor tranquilid
     <string name="output_open_full">Abrir texto completo</string>
     <string name="provider_cardop_done_remove_card">Listo. Ya puedes retirar tu llave.</string>
     <string name="encdec_progress_format">%1$s de %2$s</string>
-    <string name="encdec_error_file_too_large_for_card">Este archivo es demasiado grande para una llave de hardware. Usa una clave de software para archivos de este tamaño.</string>
     <string name="encdec_error_file_too_large">Este archivo es demasiado grande para la memoria disponible. Cierra otras aplicaciones e inténtalo de nuevo.</string>
     <string name="keyring_section_public_keys">Claves públicas</string>
     <string name="qr_too_large">Esta clave es demasiado grande para un código QR. Usa Compartir o Copiar en su lugar.</string>

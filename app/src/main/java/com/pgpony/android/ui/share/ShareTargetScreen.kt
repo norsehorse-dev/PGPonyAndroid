@@ -162,7 +162,6 @@ fun ShareTargetScreen(
     // HW Phase 3 — strings captured here; the NFC op lambda runs on a
     // binder thread and can't call stringResource.
     val cardNfcUnavailMsg = stringResource(R.string.card_scan_nfc_unavailable)
-    val cardTooLargeMsg = stringResource(R.string.encdec_error_file_too_large_for_card)
     val cardPairFirstMsg = stringResource(R.string.card_sign_pair_first)
     val cardDecFailedMsg = stringResource(R.string.card_sign_failed_generic)
 
@@ -306,15 +305,28 @@ fun ShareTargetScreen(
                             val pin = state.cardPin
                             val cardFp = state.cardDecryptKeyFingerprint
                             val bytes = vm.encryptedBytesForCardDecrypt()
-                            // 4.0.4 — a card operation holds the NFC session
-                            // open throughout, so it cannot stream; a file
-                            // too large to buffer has no bytes to give it.
-                            val tooLargeForCard = bytes == null &&
-                                (state.content as? ShareIntentContent.PgpFile)?.uri != null
-                            if (cardActivity == null || cardFp == null || bytes == null) {
-                                vm.onCardDecryptFailure(
-                                    if (tooLargeForCard) cardTooLargeMsg else cardNfcUnavailMsg
-                                )
+                            val largeFile = if (bytes == null)
+                                (state.content as? ShareIntentContent.PgpFile)?.uri else null
+                            if (cardActivity != null && cardFp != null && largeFile != null) {
+                                // 4.9.0 (item 9, #132): the card gives the
+                                // session key; the file is decrypted after it
+                                // has left.
+                                vm.onCardDecryptStarted()
+                                val started = cardActivity.startCardOperation({ session ->
+                                    session.select()
+                                    val pubRing = PGPonyApp.instance.keyRepository
+                                        .loadPublicKeyRingByCardFingerprint(cardFp)
+                                        ?: throw OpenPgpCardException.Malformed(cardPairFirstMsg)
+                                    vm.openFileOnCard(largeFile, session, pubRing, pin.toByteArray(Charsets.UTF_8))
+                                }) { result ->
+                                    cardActivity.endCardOperation()
+                                    result
+                                        .onSuccess { vm.finishCardFileDecrypt(it) }
+                                        .onFailure { e -> vm.onCardDecryptFailure(ErrorText.localize(context, e.message) ?: cardDecFailedMsg) }
+                                }
+                                if (!started) vm.onCardDecryptFailure(cardNfcUnavailMsg)
+                            } else if (cardActivity == null || cardFp == null || bytes == null) {
+                                vm.onCardDecryptFailure(cardNfcUnavailMsg)
                             } else {
                                 vm.onCardDecryptStarted()
                                 val started = cardActivity.startCardOperation({ session ->

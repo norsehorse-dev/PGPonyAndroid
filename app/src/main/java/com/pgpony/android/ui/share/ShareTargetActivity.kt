@@ -176,7 +176,7 @@ class ShareTargetActivity : AppCompatActivity(), DocumentCreatorHost {
         // 3.1.0 Phase 1 Fix3 — same forward as onCreate.
         if (forwardDetachedSignatureIfNeeded(content)) return
         vm.goBackToActionPicker()
-        vm.initialize(content)
+        vm.initialize(content, newShare = true)
     }
 
     // ── HW Phase 3 — NFC OpenPGP-card reader (share-target card decrypt) ──

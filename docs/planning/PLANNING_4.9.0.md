@@ -5,6 +5,35 @@ your own key pair, the Ed25519 subkey fix on ML-DSA keys, and the LibrePGP switc
 numbers are set when the release is cut. PGPony iOS and PGPony Desktop pick this up for parity in their
 own next releases.
 
+## Status (30 December 2026)
+
+Checked against the code at aac3dbe and the 4.8.x release notes.
+
+- Done: 2 (4.8.4), 7 (4.8.5, not for ML-DSA keys), 10 (4.8.5, PR #131), 11 (4.8.5).
+- Partly done: 3 (hiding tabs shipped in 4.8.4, themes are open), 5 (SHA-256 and SHA-512 shipped in 4.8.4, SHA-384
+  and SHA-3 are open), 14 (4.8.6 only says why an SLH-DSA key doesn't import), 16 (linked apps follow the fingerprint
+  settings since 4.8.6, the Keystore half is open).
+- Open: 1, 4, 6, 8, 9, 12, 13, 15, 17, 18, 19.
+- Left over from shipped items, not placed: backups and pairing don't carry the chosen signing and SSH subkeys (item
+  2), and ML-DSA keys have no subkeys-only export (item 7).
+
+## RC breakdown
+
+DECIDED (30 December 2026). One RC at a time: the next one is started only when the one before is built, tested and
+published.
+
+- RC1, card code: 17, 9, 18. The hardware ID test goes in before the card paths change.
+- RC2, certificates and signatures: 6, 8, 5, 15.
+- RC3, composite keys with NIST and brainpool curves: 12, 13. Both pair ML-DSA with ECDSA.
+- RC4, SLH-DSA: 14.
+- RC5, Keystore authentication: 16. After the key types, so one pass covers every path that opens a secret. It also
+  settles whether the X25519 agreement for StegPony and the SSH agent follow the fingerprint settings (left open in
+  4.8.6, item 5).
+- RC6, folder encryption: 1.
+- RC7, themes and UI: 3.
+- RC8, languages: 19, and a check of every string added since RC1 in all the languages.
+- Item 4 (the gpg-agent bridge) has its own track outside the RCs. 4.9.0 does not wait for it.
+
 ## 1. Encrypt a whole folder
 
 Request (Nov 2026, a tester on GrapheneOS): encrypt an entire directory. Sharing a folder into PGPony from a
@@ -171,6 +200,11 @@ encrypt, decrypt, sign and verify, behind the same experimental label as the oth
 that keys made now may not open in a later version if the draft changes its IDs. Interop: whatever implements the
 draft by then (GnuPG and Sequoia status to check when this starts). iOS follows once Android has it.
 
+Update (30 December 2026): version 05 (24 September 2026) replaces the experimental IDs 100 to 107 with 37 to 44, for
+v6 keys only, and has test vectors for all four pairs, detached signatures included. IANA's registry still lists 37 to
+99 as unassigned, so the experimental label and the warning stay. Version 04 requires full validation of received EC
+points.
+
 ## 13. SSH authentication with ssh-mldsa87-p384
 
 Request (6 December 2026, by email): OpenSSH's ML-DSA-87 + ECDSA P-384 key type (listed in ssh-keygen -t on
@@ -294,3 +328,79 @@ Other comments in that thread, no work item from them: one commenter argues phon
 high-interest use and only a separate device with its own keyboard and display can (security keys cover part of
 this today); one reads the website as LLM-made and passes on the app for that reason; one asks for the iOS app to be
 as open as Android (iOS 8.6.0 plan, item 5).
+
+## 18. A shared passphrase-only file still asks for a key (carried from 4.8.6)
+
+From the end of PLANNING_4.8.6.md: a user says that sharing a file protected only by a passphrase still asks for a key.
+Not reproduced, and the installed version is not known; on 4.8.6 RC1 and older it is the behaviour RC2 fixed. No answer
+yet.
+
+Read in the code on 30 December 2026:
+
+- The question left open in 4.8.6, whether Decrypt can be tapped before the file has been read: on a first share it
+  can't. The keys and the passphrase check land in one step, and Decrypt is greyed out until then.
+- On a second share into a share screen that is still open it can. `onNewIntent` kept the keys, the card match and the
+  passphrase flag of the previous share until the new content had been read, so Decrypt in that gap went to the key
+  picker for a passphrase-only file. That is a bug of its own. Whether it is what the user saw is not known.
+
+DECIDED (30 December 2026): RC1 fixes the second-share case. The item stays open until the user answers or the RC is
+confirmed. Ask for the version again with the RC link.
+
+## 19. Three more languages
+
+DECIDED (30 December 2026): Italian, Czech and Traditional Chinese, in RC8, when every string of the release is final.
+That makes 15 languages besides English.
+
+- Traditional Chinese is a translation of its own, not a conversion of the Simplified one: the terms differ. Its
+  resource directory is `values-b+zh+Hant`, and the picker names both.
+- One translator and a separate reviewer per language, then a pass for missing keys and format arguments.
+- F-Droid and Play listing texts in the three languages: not decided.
+
+# RC1 (30 December 2026)
+
+Written, item by item. Both unit test suites pass, and the device checks at the end of this section passed on 30 December
+2026, with one left out: gpg opening a file that PGPony signed with a security key at the end. PGPony decrypts those files
+and shows the signature. The RC1 notes ask testers for the gpg check.
+
+## Item 17
+
+- `docs/CARD_CODE_PROVENANCE.md`: the comparison with OpenKeychain and HWSecurity. No code from either was found, so
+  nothing is rewritten.
+- `CardHardwareIdTest` on `FakeCard` (new, a card in software with a known serial). Nothing leaked.
+- DECIDED (30 December 2026): the card's serial stays in the gpg stub a private key export carries after Move to
+  Security Key, and the provenance note documents it.
+
+## Item 9 (#132)
+
+- Decrypt: `CardDecryptService.openOnCard` reads the head of the message and has the card recover the session key;
+  `finish` streams the body to a private file with the card gone, then checks integrity. `decryptBytes` uses the same
+  first half. `CardOpenedFile` (new, `ui/util/`) ties both to a URI. Above 4 MiB the Decrypt tab and the share sheet use
+  it; smaller files stay in memory as before. `CARD_BUFFER_LIMIT` is gone.
+- The share sheet recognises a large file for a security key from its first 64 KiB. It read only files held in memory,
+  so a large one was never offered to the card.
+- Encrypt and sign: `encryptStream` takes `cardSignLater`, which is asked for the signature once the whole file is
+  hashed. Above 4 MiB the Encrypt tab encrypts first, then asks for the PIN and a tap. A wrong PIN or a lost tag asks
+  again without encrypting again; Cancel ends it. Another card than the selected key's is refused.
+- `streamDecryptToFile`'s ending moved to `publishStreamedDecrypt`, shared by both kinds of key.
+- The string `encdec_error_file_too_large_for_card` is removed in every language. No new strings.
+- Tests: `CardLargeFileTest`, with a 40 MiB file.
+- Not covered: mail apps keep their limit for a security key (`err_attachment_too_large_process_hardware_key`), and a
+  Bundle signed with a card still runs whole inside the card operation.
+- Seen on the way, not changed: a file of 4 MiB or less decrypted with a card from the share sheet is shown as text,
+  whatever it is.
+
+## Item 18
+
+- `ShareTargetViewModel.initialize(newShare = true)` from `onNewIntent` starts from an empty state and cancels the read
+  of the share before it.
+
+## Device checks for RC1
+
+- Decrypt tab, a file over 32 MiB for a security key, over NFC and USB: PIN, a short tap, the card can leave, the
+  progress bar runs, the file opens and its signature is shown. The same file from the share sheet.
+- Encrypt a file over 4 MiB and sign it with a security key: progress first, then PIN and tap. Once with a wrong PIN
+  first, once with the card taken away too early, once with Cancel. `gpg --decrypt` opens the result and reports a good
+  signature.
+- A file under 4 MiB, both directions, and a text message: as in 4.8.6.
+- Share a file for one of your keys, leave the share screen open, share a passphrase-only file into it: Decrypt asks for
+  the passphrase.

@@ -1,0 +1,1 @@
+Files of any size work with a security key. To decrypt, one tap opens the file and the key can go while it is read. To encrypt and sign, PGPony does the file first and asks for the PIN and a tap at the end. Large files shared into PGPony for a security key are recognised. Sharing a second file while the share screen is open starts fresh.

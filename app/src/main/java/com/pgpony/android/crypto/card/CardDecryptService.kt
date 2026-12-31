@@ -17,8 +17,10 @@ package com.pgpony.android.crypto.card
 import org.bouncycastle.openpgp.PGPEncryptedDataList
 import org.bouncycastle.openpgp.PGPException
 import com.pgpony.android.crypto.ContentWalker
+import com.pgpony.android.crypto.DecryptStreamResult
 import com.pgpony.android.crypto.MessageGrammar
 import com.pgpony.android.crypto.PGPCryptoError
+import com.pgpony.android.crypto.PGPCryptoService
 import com.pgpony.android.crypto.SecurityLimits
 import com.pgpony.android.crypto.SignerStatus
 import org.bouncycastle.openpgp.PGPPublicKey
@@ -33,6 +35,10 @@ class CardDecryptService private constructor() {
 
     companion object {
         val shared = CardDecryptService()
+
+        /** Matched by ErrorTextRules. */
+        private const val INTEGRITY_FAILED =
+            "Integrity check failed - the message may have been tampered with."
     }
 
     /**
@@ -67,10 +73,43 @@ class CardDecryptService private constructor() {
         encrypted: ByteArray,
         verificationKeys: List<PGPPublicKeyRing>? = null
     ): CardDecryptResult {
+        val opened = openOnCard(session, pubRing, pin, ByteArrayInputStream(encrypted))
+        return withCardErrors {
+            // The whole decrypted packet stream is read first (bounded), so the
+            // integrity check below runs before any of the content is parsed.
+            val plain = readCapped(opened.clear)
+            requireIntact(opened)
+            readContent(plain, verificationKeys)
+        }
+    }
+
+    /**
+     * A message whose session key the card has recovered. Everything after this
+     * is done on the phone, so the card can leave. [finish] or [decryptBytes]
+     * reads the body, once.
+     */
+    class OpenedMessage internal constructor(
+        internal val chosen: PGPPublicKeyEncryptedData,
+        internal val clear: java.io.InputStream
+    )
+
+    /**
+     * 4.9.0 (item 9, #132): the card half of a decrypt. Reads [input] up to the
+     * start of the encrypted body, has the card recover the session key, and
+     * returns the message opened. The body has not been read, so the card
+     * operation takes the same time for any size. The caller keeps [input] open
+     * until [finish] returns, and closes it.
+     */
+    fun openOnCard(
+        session: OpenPgpCardSession,
+        pubRing: PGPPublicKeyRing,
+        pin: ByteArray,
+        input: java.io.InputStream
+    ): OpenedMessage {
         // PW1 in "other" mode authorizes PSO:DECIPHER. Verify once up front.
         session.verify(OpenPgpCard.PW1_OTHER, pin)
 
-        val decoder = PGPUtil.getDecoderStream(ByteArrayInputStream(encrypted))
+        val decoder = PGPUtil.getDecoderStream(input)
         val encList = findEncryptedData(JcaPGPObjectFactory(decoder))
             ?: throw OpenPgpCardException.Malformed("No encrypted data found in the message.")
 
@@ -219,7 +258,7 @@ class CardDecryptService private constructor() {
             )
         }
 
-        try {
+        return withCardErrors {
             // Pass 2 already holds an open stream; pass 1 opens one here, which
             // is where the card operation happens for an addressed message.
             val clear = clearStream
@@ -227,43 +266,85 @@ class CardDecryptService private constructor() {
 
             // A legacy packet without integrity protection is refused before
             // its content is read.
-            val aead = chosen.isAEAD()
-            val protected = chosen.isIntegrityProtected() || aead
-            if (!protected) {
+            if (!chosen.isIntegrityProtected() && !chosen.isAEAD()) {
                 throw OpenPgpCardException.Malformed("Message has no integrity protection and was rejected.")
             }
-
-            // The whole decrypted packet stream is read first (bounded), so the
-            // integrity check below runs before any of the content is parsed.
-            val plain = readCapped(clear)
-
-            // INTEGRITY GATE. The plaintext has been fully read, so the SEIPD
-            // protection can now be checked: validate SEIPDv1's MDC / confirm
-            // SEIPDv2's AEAD tag via verify(). Without this a tampered message
-            // would pass as a clean card decrypt.
-// 3.1.0 Phase 7 Fix2 (origin: Token2 test, gpg 2.5 message):
-            // GnuPG with AEAD-capable keys emits the LibrePGP "tag 20"
-            // OCB packet. BC's isIntegrityProtected() is tag-18-only
-            // (false for tag 20) and its verify() THROWS for tag 20 —
-            // but AEAD authenticates every chunk during the stream
-            // read; a tampered message throws before reaching this
-            // gate. So: tag 20 counts as protected, and skips the
-            // MDC-oriented verify(). SEIPDv2 (isAEAD + tag 18) keeps
-            // using verify(), which BC short-circuits to true.
-            val intact = try {
-                if (aead && !chosen.isIntegrityProtected()) true else chosen.verify()
-            } catch (ie: PGPException) { false }
-            if (!intact) {
-                throw OpenPgpCardException.Malformed(
-                    "Integrity check failed - the message may have been tampered with."
-                )
-            }
-            return readContent(plain, verificationKeys)
-        } catch (e: PGPException) {
-            val cause = e.cause
-            if (cause is OpenPgpCardException) throw cause
-            throw OpenPgpCardException.Communication(e.message ?: "Decryption failed", e)
+            OpenedMessage(chosen, clear)
         }
+    }
+
+    /**
+     * 4.9.0 (item 9, #132): the phone half of a decrypt. Streams the content of
+     * [opened] to [output] in chunks and checks the message's integrity after
+     * the last byte. No card is involved.
+     *
+     * The same contract as PGPCryptoService.decryptStream: [output] receives
+     * plaintext before the integrity check has passed, so it has to be a private
+     * file, and the caller uses it only when this returns. Every failure throws,
+     * and what was written then has to be deleted.
+     */
+    fun finish(
+        opened: OpenedMessage,
+        output: java.io.OutputStream,
+        verificationKeys: List<PGPPublicKeyRing>? = null
+    ): DecryptStreamResult = withCardErrors {
+        // A write that fails (storage full) is not a sign of tampering.
+        var writeError: java.io.IOException? = null
+        val target = object : java.io.OutputStream() {
+            override fun write(b: Int) = write(byteArrayOf(b.toByte()), 0, 1)
+            override fun write(b: ByteArray, off: Int, len: Int) = try {
+                output.write(b, off, len)
+            } catch (e: java.io.IOException) {
+                writeError = e
+                throw e
+            }
+        }
+        val result = try {
+            PGPCryptoService.shared.streamOrCompositeContent(opened.clear, verificationKeys, target)
+        } catch (e: PGPCryptoError.ResourceLimitExceeded) {
+            throw e
+        } catch (e: java.io.InterruptedIOException) {
+            throw e // the user cancelled
+        } catch (e: Exception) {
+            writeError?.let { throw it }
+            // The body is integrity protected, so a parse failure is reported
+            // as the failed check it is, as decryptStream does.
+            throw OpenPgpCardException.Malformed(INTEGRITY_FAILED)
+        }
+        requireIntact(opened)
+        result
+    }
+
+    /** Bouncy Castle wraps an exception thrown on the card side in a PGPException. */
+    private inline fun <T> withCardErrors(block: () -> T): T = try {
+        block()
+    } catch (e: PGPException) {
+        val cause = e.cause
+        if (cause is OpenPgpCardException) throw cause
+        throw OpenPgpCardException.Communication(e.message ?: "Decryption failed", e)
+    }
+
+    /**
+     * INTEGRITY GATE. The plaintext has been fully read, so the SEIPD
+     * protection can now be checked: validate SEIPDv1's MDC / confirm
+     * SEIPDv2's AEAD tag via verify(). Without this a tampered message
+     * would pass as a clean card decrypt.
+     *
+     * 3.1.0 Phase 7 Fix2 (origin: Token2 test, gpg 2.5 message):
+     * GnuPG with AEAD-capable keys emits the LibrePGP "tag 20" OCB packet.
+     * BC's isIntegrityProtected() is tag-18-only (false for tag 20) and its
+     * verify() THROWS for tag 20, but AEAD authenticates every chunk during
+     * the stream read; a tampered message throws before reaching this gate.
+     * So: tag 20 counts as protected, and skips the MDC-oriented verify().
+     * SEIPDv2 (isAEAD + tag 18) keeps using verify(), which BC short-circuits
+     * to true.
+     */
+    private fun requireIntact(opened: OpenedMessage) {
+        val chosen = opened.chosen
+        val intact = try {
+            if (chosen.isAEAD() && !chosen.isIntegrityProtected()) true else chosen.verify()
+        } catch (ie: PGPException) { false }
+        if (!intact) throw OpenPgpCardException.Malformed(INTEGRITY_FAILED)
     }
 
     /** The decrypted packet stream [clear], read whole up to the in-memory cap. */

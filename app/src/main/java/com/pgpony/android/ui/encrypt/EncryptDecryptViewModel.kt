@@ -325,6 +325,11 @@ data class EncryptUiState(
     val signFileResultBytes: ByteArray? = null,
     val signFileResultName: String? = null,
     val signFileProcessing: Boolean = false,
+    /**
+     * 4.9.0 (item 9, #132): the file is encrypted and hashed, and the card's
+     * signature is what is left. The Encrypt screen asks for the PIN and a tap.
+     */
+    val cardSignatureNeeded: Boolean = false,
 ) {
     /**
      * 4.0.4 — "the user has picked a file", regardless of which side of
@@ -335,11 +340,11 @@ data class EncryptUiState(
     val hasSelectedFile: Boolean get() = selectedFileBytes != null || selectedFileUri != null
 
     /**
-     * True when the picked file was too large to buffer, which is what a
-     * card operation needs — the NFC session holds the card for the whole
-     * operation, so the card paths cannot stream.
+     * True when the picked file is above INLINE_FILE_LIMIT and stays on disk.
+     * 4.9.0 (item 9, #132): with a card signer such a file is encrypted first
+     * and the card is asked for only the signature, see encryptFileWithCard.
      */
-    val fileTooLargeForCard: Boolean get() = selectedFileBytes == null && selectedFileUri != null
+    val fileIsStreamed: Boolean get() = selectedFileBytes == null && selectedFileUri != null
 }
 
 data class DecryptUiState(
@@ -498,8 +503,11 @@ data class DecryptUiState(
      */
     val hasSelectedFile: Boolean get() = selectedFileBytes != null || selectedFileUri != null
 
-    /** True when the picked file is too large to hand to a card operation. */
-    val fileTooLargeForCard: Boolean get() = selectedFileBytes == null && selectedFileUri != null
+    /**
+     * True when the picked file is above INLINE_FILE_LIMIT and is decrypted
+     * from its URI. 4.9.0 (item 9, #132): with a security key as well.
+     */
+    val fileIsStreamed: Boolean get() = selectedFileBytes == null && selectedFileUri != null
 }
 
 /**
@@ -556,22 +564,6 @@ class BundleAttachmentRef(
         filename, contentType, ::openStream
     )
 }
-
-/**
- * 4.1.0 Phase 16. How much ciphertext the card decrypt path will
- * buffer, since CardDecryptService has no streaming entry point yet.
- *
- * Higher than INLINE_FILE_LIMIT on purpose. That limit exists to keep
- * the ordinary pick-time read cheap for every file the user touches;
- * this one is paid once, deliberately, for a message the card is the
- * only way to open. A card bundle of a dozen photos lands around
- * 12 MB and was refused outright before this.
- *
- * Peak is this plus the recovered plaintext, so 32 MB here means about
- * 64 MB worst case before the plaintext goes to scratch. Raising it
- * further wants the streaming decrypt, not a bigger number.
- */
-internal const val CARD_BUFFER_LIMIT: Long = 32L * 1024 * 1024
 
 /**
  * RC3 §J (#16), matching the iOS 8.1.0 §3a resolution: Sign File and
@@ -1360,6 +1352,136 @@ class EncryptDecryptViewModel(private val repo: KeyRepository) : ViewModel() {
         _events.tryEmit(Event.EncryptSuccess)
     }
 
+    /** What the card is being asked to sign, and with which key. */
+    private class CardSignRequest(val input: ByteArray, val keyFingerprint: String) {
+        val answer = kotlinx.coroutines.CompletableDeferred<ByteArray>()
+    }
+
+    @Volatile
+    private var cardSignRequest: CardSignRequest? = null
+
+    /**
+     * 4.9.0 (item 9, #132): encrypt a file above INLINE_FILE_LIMIT and sign it
+     * with a security key. The file is encrypted and hashed first, with no card
+     * connected; when only the signature is left, [EncryptUiState.cardSignatureNeeded]
+     * makes the Encrypt screen ask for the PIN and a tap, and the operation
+     * ends. A wrong PIN or a lost tag asks again without starting over.
+     */
+    fun encryptFileWithCard() {
+        val s = _encryptState.value
+        val uri = s.selectedFileUri ?: return
+        val signer = s.signingKey ?: return
+        expiredKeyBlock(signer, s.selectedRecipients)?.let {
+            _encryptState.value = _encryptState.value.copy(errorMessage = it, isProcessing = false)
+            return
+        }
+        if (fileOpJob?.isActive == true) return
+        DefaultRecipientPrefs.recordLastUsed(appPrefs, s.selectedRecipients.firstOrNull()?.fingerprint)
+        fileOpJob = viewModelScope.launch {
+            _encryptState.value = _encryptState.value.copy(
+                isProcessing = true,
+                errorMessage = null,
+                processedBytes = 0L,
+                totalBytes = s.selectedFileSize ?: 0L
+            )
+            try {
+                val (recipientRings, v4Recipients) = loadRecipientsStrict(s.selectedRecipients)
+                // The [S]-slot key, a subkey on offline-primary layouts.
+                val signingKey = withContext(Dispatchers.IO) {
+                    val ring = repo.loadPublicKeyRing(signer.fingerprint)
+                        ?: throw IllegalStateException(PGPonyApp.instance.getString(R.string.card_sign_pair_first))
+                    com.pgpony.android.crypto.card.CardSigningService.shared
+                        .signingPublicKey(ring, signer.cardSigFingerprint)
+                }
+                val out = streamEncryptToScratch(
+                    uri = uri,
+                    outName = "${s.selectedFileName ?: "file"}.gpg",
+                    recipientRings = recipientRings,
+                    signingRing = null,
+                    signPassphrase = null,
+                    literalFilename = s.selectedFileName,
+                    messagePassword = null,
+                    v4Recipients = v4Recipients,
+                    totalBytes = s.selectedFileSize ?: 0L,
+                    recipientSubkeyChoices = s.recipientSubkeyChoices,
+                    cardSigningPublicKey = signingKey
+                )
+                _encryptState.value = _encryptState.value.copy(
+                    encryptedFileBytes = null,
+                    encryptedFile = out,
+                    isProcessing = false,
+                    processedBytes = 0L,
+                    totalBytes = 0L,
+                    errorMessage = null,
+                    fileEncryptedWithPassword = false,
+                    sentUnsignedPqc = false,
+                    showFileEncryptResultSheet = true
+                )
+                _events.tryEmit(Event.EncryptSuccess)
+            } catch (e: Throwable) {
+                ScratchFiles.clearScope(PGPonyApp.instance, ScratchFiles.SCOPE_ENCRYPT)
+                // Cancelled: cancelFileOperation() has reset the screen.
+                if (!isActive) return@launch
+                _encryptState.value = _encryptState.value.copy(
+                    isProcessing = false,
+                    processedBytes = 0L,
+                    totalBytes = 0L,
+                    cardSignatureNeeded = false,
+                    errorMessage = PGPonyApp.instance.getString(
+                        R.string.encdec_error_encryption_failed_format, ErrorText.detail(e.message) ?: ""
+                    )
+                )
+            } finally {
+                cardSignRequest = null
+            }
+        }
+    }
+
+    /**
+     * The encrypting thread waits here until the card has signed [input], or
+     * until [job] is cancelled.
+     */
+    private fun awaitCardSignature(
+        input: ByteArray,
+        key: org.bouncycastle.openpgp.PGPPublicKey,
+        job: kotlinx.coroutines.Job?
+    ): ByteArray {
+        val request = CardSignRequest(
+            input, org.bouncycastle.util.encoders.Hex.toHexString(key.fingerprint).uppercase()
+        )
+        cardSignRequest = request
+        _encryptState.value = _encryptState.value.copy(cardSignatureNeeded = true)
+        return kotlinx.coroutines.runBlocking(job ?: kotlin.coroutines.EmptyCoroutineContext) {
+            request.answer.await()
+        }
+    }
+
+    /** The card half of [encryptFileWithCard]; runs inside a card operation. */
+    fun signFileOnCard(session: com.pgpony.android.crypto.card.OpenPgpCardSession, pin: ByteArray): ByteArray {
+        val request = cardSignRequest
+            ?: throw com.pgpony.android.crypto.card.OpenPgpCardException.Malformed(
+                PGPonyApp.instance.getString(R.string.card_sign_failed_generic)
+            )
+        session.select()
+        // The signature already names its key, so another card can't stand in.
+        if (!session.getApplicationRelatedData().sigFingerprint.equals(request.keyFingerprint, ignoreCase = true)) {
+            throw com.pgpony.android.crypto.card.OpenPgpCardException.Malformed(
+                PGPonyApp.instance.getString(R.string.provider_cardop_wrong_card)
+            )
+        }
+        return com.pgpony.android.crypto.card.CardPGPContentSignerBuilder.signWithSession(session, pin, request.input)
+    }
+
+    fun onFileSignedOnCard(signature: ByteArray) {
+        _encryptState.value = _encryptState.value.copy(cardSignatureNeeded = false, errorMessage = null)
+        cardSignRequest?.answer?.complete(signature)
+    }
+
+    /** The encrypted file is kept, and the screen asks for the card again. */
+    fun onFileCardSignFailure(message: String) {
+        _encryptState.value = _encryptState.value.copy(errorMessage = message)
+    }
+
     fun onCardEncryptFileSuccess(bytes: ByteArray) {
         _encryptState.value = _encryptState.value.copy(
             encryptedFileBytes = bytes,
@@ -1859,7 +1981,7 @@ class EncryptDecryptViewModel(private val repo: KeyRepository) : ViewModel() {
         ScratchFiles.clearScope(PGPonyApp.instance, ScratchFiles.SCOPE_ENCRYPT)
         ScratchFiles.clearScope(PGPonyApp.instance, ScratchFiles.SCOPE_DECRYPT)
         _encryptState.value = _encryptState.value.copy(
-            isProcessing = false, processedBytes = 0L, totalBytes = 0L
+            isProcessing = false, processedBytes = 0L, totalBytes = 0L, cardSignatureNeeded = false
         )
         _decryptState.value = _decryptState.value.copy(
             isProcessing = false, processedBytes = 0L, totalBytes = 0L
@@ -1946,7 +2068,10 @@ class EncryptDecryptViewModel(private val repo: KeyRepository) : ViewModel() {
         // opener and an output already allocated in SCOPE_BATCH, because
         // allocate() would clear the batch's earlier outputs.
         openInput: (() -> java.io.InputStream)? = null,
-        outFile: java.io.File? = null
+        outFile: java.io.File? = null,
+        // 4.9.0 (item 9, #132): the security key's signing key. Its signature
+        // is asked for after the whole file has been encrypted.
+        cardSigningPublicKey: org.bouncycastle.openpgp.PGPPublicKey? = null
     ): java.io.File = withContext(Dispatchers.IO) {
         val job = coroutineContext[kotlinx.coroutines.Job]
         val out = outFile ?: ScratchFiles.allocate(PGPonyApp.instance, outName, ScratchFiles.SCOPE_ENCRYPT)
@@ -1983,7 +2108,11 @@ class EncryptDecryptViewModel(private val repo: KeyRepository) : ViewModel() {
                     compositeSignSuite = compositeSuite,
                     compositeSignSecret = compositeSecret,
                     compositeSignerFingerprint = compositeFingerprint,
-                    compositeSignInSeipdV1 = compositeSignInSeipdV1
+                    compositeSignInSeipdV1 = compositeSignInSeipdV1,
+                    cardSigningPublicKey = cardSigningPublicKey,
+                    cardSignLater = cardSigningPublicKey?.let { key ->
+                        { input: ByteArray -> awaitCardSignature(input, key, job) }
+                    }
                 )
             }
         }
@@ -5063,56 +5192,60 @@ class EncryptDecryptViewModel(private val repo: KeyRepository) : ViewModel() {
      * decryptFileAndVerifyPath (output filename derivation, result sheet).
      */
     /**
-     * 4.1.0 Phase 16. Ciphertext for the card decrypt path, read on
-     * demand rather than at pick time.
-     *
-     * Above INLINE_FILE_LIMIT the picker deliberately keeps only the URI
-     * (4.0.4), which the card path read as "too large for a hardware
-     * key". It is not: the card only unwraps the session key, and the
-     * message it cannot open is the one the user most needs opened.
-     * Returns null past [CARD_BUFFER_LIMIT] or when the read fails.
-     *
-     * Called from inside the card session block, so it is already off
-     * the main thread.
+     * 4.9.0 (item 9, #132): the card half of decrypting a file above
+     * INLINE_FILE_LIMIT. Runs inside a card operation and reads only the head
+     * of the file, so the tap is as short as for a text message. The rest is
+     * [finishCardFileDecrypt]'s.
      */
-    fun cardDecryptInputBytes(): ByteArray? {
+    fun openFileOnCard(
+        session: com.pgpony.android.crypto.card.OpenPgpCardSession,
+        pubRing: org.bouncycastle.openpgp.PGPPublicKeyRing,
+        pin: ByteArray
+    ): com.pgpony.android.ui.util.CardOpenedFile {
+        val uri = _decryptState.value.selectedFileUri
+            ?: throw java.io.IOException(PGPonyApp.instance.getString(R.string.encdec_error_cannot_open_selected_file))
+        return com.pgpony.android.ui.util.CardOpenedFile.open(uri, session, pubRing, pin) { read ->
+            _decryptState.value = _decryptState.value.copy(processedBytes = read)
+        }
+    }
+
+    /**
+     * 4.9.0 (item 9, #132): decrypt the body of [opened] to scratch, with the
+     * card gone, and show it as a file decrypted with a key on the phone.
+     */
+    fun finishCardFileDecrypt(opened: com.pgpony.android.ui.util.CardOpenedFile) {
         val s = _decryptState.value
-        s.selectedFileBytes?.let { return it }
-        val uri = s.selectedFileUri ?: return null
-        val size = s.selectedFileSize ?: -1L
-        if (size > CARD_BUFFER_LIMIT) return null
-        // 4.1.0 Phase 17: chunked rather than readBytes() so the card
-        // dialog has something to draw. This is the only phase of a card
-        // decrypt that can be measured: the session-key unwrap is a
-        // single APDU exchange with no progress to report, and
-        // CardDecryptService.decryptBytes has no callback.
-        return runCatching {
-            val out = java.io.ByteArrayOutputStream(
-                if (size in 1..Int.MAX_VALUE.toLong()) size.toInt() else 64 * 1024
-            )
-            PGPonyApp.instance.contentResolver.openInputStream(uri)?.use { input ->
-                _decryptState.value = _decryptState.value.copy(
-                    processedBytes = 0L,
-                    totalBytes = if (size > 0) size else 0L
-                )
-                val buf = ByteArray(64 * 1024)
-                var read = 0L
-                while (true) {
-                    val n = input.read(buf)
-                    if (n < 0) break
-                    out.write(buf, 0, n)
-                    read += n
-                    _decryptState.value = _decryptState.value.copy(processedBytes = read)
-                }
-            } ?: return@runCatching null
-            // The measurable phase is over; drop back to the spinner
-            // rather than leaving a full bar sitting there through the
-            // card operation.
+        fileOpJob = viewModelScope.launch {
             _decryptState.value = _decryptState.value.copy(
-                processedBytes = 0L, totalBytes = 0L
+                isProcessing = true,
+                errorMessage = null,
+                processedBytes = 0L,
+                totalBytes = s.selectedFileSize ?: 0L
             )
-            out.toByteArray()
-        }.getOrNull()
+            try {
+                val provisionalName = s.selectedFileName?.let { stripPgpExtension(it) } ?: "decrypted_output"
+                val (scratch, result) = withContext(Dispatchers.IO) {
+                    val job = coroutineContext[kotlinx.coroutines.Job]
+                    val out = ScratchFiles.allocate(
+                        PGPonyApp.instance, provisionalName, ScratchFiles.SCOPE_DECRYPT
+                    )
+                    val verifyRings = repo.getAllKeys().mapNotNull { repo.loadPublicKeyRing(it.fingerprint) }
+                    out to opened.finish(out, verifyRings, job)
+                }
+                publishStreamedDecrypt(result, scratch, provisionalName, keyLabel = null, keyLine = null)
+                recordDecryptUsage(s.cardMessageKeyFingerprint ?: s.selectedKeyFingerprint)
+            } catch (e: Throwable) {
+                // Nothing of a decrypt that failed is kept.
+                ScratchFiles.clearScope(PGPonyApp.instance, ScratchFiles.SCOPE_DECRYPT)
+                if (!isActive) return@launch
+                _decryptState.value = _decryptState.value.copy(processedBytes = 0L, totalBytes = 0L)
+                onCardDecryptFailure(
+                    ErrorText.localize(e.message) ?: PGPonyApp.instance.getString(R.string.card_sign_failed_generic)
+                )
+            } finally {
+                opened.close()
+            }
+        }
     }
 
     fun onCardDecryptFileSuccess(result: com.pgpony.android.crypto.card.CardDecryptResult) {
@@ -5540,89 +5673,11 @@ class EncryptDecryptViewModel(private val repo: KeyRepository) : ViewModel() {
                     )
                 }
 
-                // The literal-data packet carries the original name; prefer
-                // it over the stripped ciphertext name now that we have it.
-                // ScratchFiles.allocate sanitises the name, and this rename
-                // stays inside the same slot directory.
-                val literalName = result.filename?.takeIf { it.isNotBlank() }
-                val outFile = if (literalName != null && literalName != provisionalName) {
-                    val renamed = java.io.File(
-                        scratch!!.parentFile,
-                        literalName.substringAfterLast('/').substringAfterLast('\\')
-                    )
-                    if (withContext(Dispatchers.IO) { scratch!!.renameTo(renamed) }) renamed else scratch!!
-                } else {
-                    scratch!!
-                }
-
-                val verResult = buildVerificationResultForStream(result)
-
-                // 4.1.0 Phase 14 (issue #10, AraafRoyall). This is where
-                // the streamed path used to stop, hardcoding
-                // showStructuredResultSheet false and presenting the
-                // plaintext as a single file. For a Bundle that plaintext
-                // IS the multipart/mixed container, so every bundle over
-                // INLINE_FILE_LIMIT showed one opaque extensionless file
-                // (which nothing can open, hence "corrupted") while every
-                // bundle under the limit listed its attachments correctly.
-                // Not intermittent: a straight fork on size.
-                //
-                // The fix is NOT to raise the limit or to call
-                // mimeRouteWithAttachments here. Both need the whole
-                // plaintext in memory, which is the out of memory bug
-                // issue #6 was about. The container is walked on disk and
-                // each attachment written out as its own scratch file, so
-                // the fixed 64 KiB ceiling the streaming path exists for
-                // is preserved end to end.
-                val bundle = withContext(Dispatchers.IO) {
-                    if (!MimeStreamExtractor.looksLikeBundle(outFile)) {
-                        null
-                    } else {
-                        val dir = java.io.File(outFile.parentFile, "attachments")
-                        dir.mkdirs()
-                        MimeStreamExtractor.extract(outFile, dir)
-                    }
-                }
-                // The container is now a duplicate of material sitting in
-                // the extracted files, and it is plaintext. Drop it. It
-                // stays put when extraction did not apply, because then it
-                // is the result the user asked for.
-                if (bundle != null) runCatching { outFile.delete() }
-
-                _decryptState.value = _decryptState.value.copy(
-                    outputText = "",
-                    outputData = null,
-                    isProcessing = false,
-                    processedBytes = 0L,
-                    totalBytes = 0L,
-                    // #30/#31: for a composite inline signature the raw stream
-                    // result carries signatureVerified=false / signerKeyID=null
-                    // (BC never parsed it); the real state lives in verResult,
-                    // so derive the banner fields from it to avoid an "unsigned"
-                    // display over a valid composite signature.
-                    signatureVerified = if (result.compositeInline)
-                        verResult is VerificationResult.Verified
-                    else result.signatureVerified,
-                    signerKeyID = if (result.compositeInline)
-                        (verResult as? VerificationResult.Verified)?.signerKeyID
-                            ?: result.compositeClaimedSignerFp?.take(16)
-                    else result.signerKeyID,
-                    decryptedFilename = result.filename,
-                    showPassphraseDialog = false,
-                    verificationResult = verResult,
-                    decryptedByKeyLabel = keyLabelForKeyId(result.decryptingKeyIdRaw, keyedRings),
-                    decryptedByKeyLine = keyLineForKeyId(result.decryptingKeyIdRaw, keyedRings),
-                    decryptedFileBytes = null,
-                    decryptedFileText = null,
-                    decryptedFile = if (bundle != null) null else outFile,
-                    decryptedOutputFilename = outFile.name,
-                    mimeBody = bundle?.body,
-                    mimeAttachments = emptyList(),
-                    mimeFileAttachments = bundle?.attachments ?: emptyList(),
-                    showStructuredResultSheet = bundle != null,
-                    showFileDecryptResultSheet = bundle == null
+                publishStreamedDecrypt(
+                    result, scratch!!, provisionalName,
+                    keyLabel = keyLabelForKeyId(result.decryptingKeyIdRaw, keyedRings),
+                    keyLine = keyLineForKeyId(result.decryptingKeyIdRaw, keyedRings)
                 )
-                _events.tryEmit(Event.DecryptSuccess)
                 recordDecryptUsage(s.selectedKeyFingerprint)
                 if (cacheFp != null && !effPass.isNullOrEmpty()) com.pgpony.android.session.InAppPassphraseCache.put(cacheFp, effPass)
             } catch (e: com.pgpony.android.crypto.PGPCryptoError.PassphraseRequired) {
@@ -5684,6 +5739,104 @@ class EncryptDecryptViewModel(private val repo: KeyRepository) : ViewModel() {
                 )
             }
         }
+    }
+
+    /**
+     * Show the file a streamed decrypt wrote to [scratch]: named from its
+     * literal data, its attachments listed when it is a Bundle, its signature
+     * graded. Moved out of decryptFileStreamingPath in 4.9.0, so a file opened
+     * with a security key ends the same way.
+     */
+    private suspend fun publishStreamedDecrypt(
+        result: com.pgpony.android.crypto.DecryptStreamResult,
+        scratch: java.io.File,
+        provisionalName: String,
+        keyLabel: String?,
+        keyLine: com.pgpony.android.crypto.KeyIdText.Line?
+    ) {
+        // The literal-data packet carries the original name; prefer
+        // it over the stripped ciphertext name now that we have it.
+        // ScratchFiles.allocate sanitises the name, and this rename
+        // stays inside the same slot directory.
+        val literalName = result.filename?.takeIf { it.isNotBlank() }
+        val outFile = if (literalName != null && literalName != provisionalName) {
+            val renamed = java.io.File(
+                scratch.parentFile,
+                literalName.substringAfterLast('/').substringAfterLast('\\')
+            )
+            if (withContext(Dispatchers.IO) { scratch.renameTo(renamed) }) renamed else scratch
+        } else {
+            scratch
+        }
+
+        val verResult = buildVerificationResultForStream(result)
+
+        // 4.1.0 Phase 14 (issue #10). This is where
+        // the streamed path used to stop, hardcoding
+        // showStructuredResultSheet false and presenting the
+        // plaintext as a single file. For a Bundle that plaintext
+        // IS the multipart/mixed container, so every bundle over
+        // INLINE_FILE_LIMIT showed one opaque extensionless file
+        // (which nothing can open, hence "corrupted") while every
+        // bundle under the limit listed its attachments correctly.
+        // Not intermittent: a straight fork on size.
+        //
+        // The fix is NOT to raise the limit or to call
+        // mimeRouteWithAttachments here. Both need the whole
+        // plaintext in memory, which is the out of memory bug
+        // issue #6 was about. The container is walked on disk and
+        // each attachment written out as its own scratch file, so
+        // the fixed 64 KiB ceiling the streaming path exists for
+        // is preserved end to end.
+        val bundle = withContext(Dispatchers.IO) {
+            if (!MimeStreamExtractor.looksLikeBundle(outFile)) {
+                null
+            } else {
+                val dir = java.io.File(outFile.parentFile, "attachments")
+                dir.mkdirs()
+                MimeStreamExtractor.extract(outFile, dir)
+            }
+        }
+        // The container is now a duplicate of material sitting in
+        // the extracted files, and it is plaintext. Drop it. It
+        // stays put when extraction did not apply, because then it
+        // is the result the user asked for.
+        if (bundle != null) runCatching { outFile.delete() }
+
+        _decryptState.value = _decryptState.value.copy(
+            outputText = "",
+            outputData = null,
+            isProcessing = false,
+            processedBytes = 0L,
+            totalBytes = 0L,
+            // #30/#31: for a composite inline signature the raw stream
+            // result carries signatureVerified=false / signerKeyID=null
+            // (BC never parsed it); the real state lives in verResult,
+            // so derive the banner fields from it to avoid an "unsigned"
+            // display over a valid composite signature.
+            signatureVerified = if (result.compositeInline)
+                verResult is VerificationResult.Verified
+            else result.signatureVerified,
+            signerKeyID = if (result.compositeInline)
+                (verResult as? VerificationResult.Verified)?.signerKeyID
+                    ?: result.compositeClaimedSignerFp?.take(16)
+            else result.signerKeyID,
+            decryptedFilename = result.filename,
+            showPassphraseDialog = false,
+            verificationResult = verResult,
+            decryptedByKeyLabel = keyLabel,
+            decryptedByKeyLine = keyLine,
+            decryptedFileBytes = null,
+            decryptedFileText = null,
+            decryptedFile = if (bundle != null) null else outFile,
+            decryptedOutputFilename = outFile.name,
+            mimeBody = bundle?.body,
+            mimeAttachments = emptyList(),
+            mimeFileAttachments = bundle?.attachments ?: emptyList(),
+            showStructuredResultSheet = bundle != null,
+            showFileDecryptResultSheet = bundle == null
+        )
+        _events.tryEmit(Event.DecryptSuccess)
     }
 
     /**

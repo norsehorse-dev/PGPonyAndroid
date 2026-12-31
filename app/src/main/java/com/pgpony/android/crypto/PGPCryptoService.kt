@@ -1795,6 +1795,12 @@ class PGPCryptoService private constructor() {
         cardSession: OpenPgpCardSession? = null,
         cardPin: ByteArray? = null,
         cardSigningPublicKey: PGPPublicKey? = null,
+        // 4.9.0 (item 9, #132): signs on a card that is asked for only once
+        // the whole input has been hashed, instead of [cardSession], which has
+        // to stay connected from the first byte. Gets the PSO:CDS input and
+        // returns the card's raw signature; may block while the user taps.
+        // Needs [cardSigningPublicKey]; [cardPin] is not used.
+        cardSignLater: ((ByteArray) -> ByteArray)? = null,
         // ── 4.0.4: optional password (SKESK) recipient ────────────────
         //
         // Set to produce a `gpg -c` style message, alone or alongside
@@ -1829,7 +1835,14 @@ class PGPCryptoService private constructor() {
     ) {
         // 4.8.0 (item 4j): a composite ML-DSA signing subkey picked from a
         // classical ring signs through the composite path, as in encrypt().
-        if (compositeSignSuite == null && cardSession == null && signingSecretKey != null) {
+        val cardSigner = when {
+            cardSigningPublicKey == null -> null
+            cardSignLater != null -> CardPGPContentSignerBuilder(cardSigningPublicKey, cardSignLater)
+            cardSession != null && cardPin != null ->
+                CardPGPContentSignerBuilder(cardSession, cardPin, cardSigningPublicKey)
+            else -> null
+        }
+        if (compositeSignSuite == null && cardSession == null && cardSigner == null && signingSecretKey != null) {
             val picked = pickSigningSecretKey(signingSecretKey, signingKeyId)
                 ?: throw noSigningKeyError(signingSecretKey)
             com.pgpony.android.crypto.pqc.CompositeSubkeySigning.forPicked(picked, passphrase)?.let { c ->
@@ -1862,11 +1875,8 @@ class PGPCryptoService private constructor() {
         if (compositeRequested) {
             // Composite signing goes through compositeInline below; no
             // classical signer stands in for it.
-        } else if (cardSession != null && cardSigningPublicKey != null && cardPin != null) {
-            sigGen = PonySigGen(
-                CardPGPContentSignerBuilder(cardSession, cardPin, cardSigningPublicKey),
-                cardSigningPublicKey
-            )
+        } else if (cardSigner != null && cardSigningPublicKey != null) {
+            sigGen = PonySigGen(cardSigner, cardSigningPublicKey)
             sigGen.init(
                 PGPSignature.BINARY_DOCUMENT,
                 PGPPrivateKey(cardSigningPublicKey.keyID, cardSigningPublicKey.publicKeyPacket, null)
@@ -2968,7 +2978,7 @@ class PGPCryptoService private constructor() {
      * mark/reset buffer and, on a miss, streaming continues from the same bytes
      * with no full-message buffering.
      */
-    private fun streamOrCompositeContent(
+    internal fun streamOrCompositeContent(
         decryptedStream: java.io.InputStream,
         verificationKeys: List<PGPPublicKeyRing>?,
         output: java.io.OutputStream

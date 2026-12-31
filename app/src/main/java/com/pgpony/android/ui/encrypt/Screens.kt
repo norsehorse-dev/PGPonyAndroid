@@ -386,7 +386,11 @@ fun EncryptScreen(viewModel: EncryptDecryptViewModel) {
                             // mid-encrypt → same PIN dialog. Otherwise the VM
                             // file path (software key or no signing).
                             val cardSign = state.signMessage && state.signingKey?.isCardBacked == true
-                            if (cardSign && state.selectedRecipients.isNotEmpty() && state.hasSelectedFile) {
+                            if (cardSign && state.selectedRecipients.isNotEmpty() && state.fileIsStreamed) {
+                                // 4.9.0 (#132): the PIN and the tap come after
+                                // the file is encrypted.
+                                viewModel.encryptFileWithCard()
+                            } else if (cardSign && state.selectedRecipients.isNotEmpty() && state.hasSelectedFile) {
                                 cardSignPin = ""
                                 showCardSignPin = true
                             } else {
@@ -719,11 +723,23 @@ fun EncryptScreen(viewModel: EncryptDecryptViewModel) {
     val cardSignFailedMsg = stringResource(R.string.card_sign_failed_generic)
     val cardNoRecipientsMsg = stringResource(R.string.encdec_error_no_recipients)
     val cardNoFileMsg = stringResource(R.string.encdec_error_no_file_to_encrypt)
-    val cardTooLargeMsg = stringResource(R.string.encdec_error_file_too_large_for_card)
+
+    // 4.9.0 (item 9, #132): a large file is encrypted and waits for the card's
+    // signature. A failed attempt (wrong PIN, lost tag) asks again.
+    var cardSignAttempt by remember { mutableStateOf(0) }
+    LaunchedEffect(state.cardSignatureNeeded, cardSignAttempt) {
+        if (state.cardSignatureNeeded) {
+            cardSignPin = com.pgpony.android.crypto.card.CardPinCache.retrieve() ?: ""
+            showCardSignPin = true
+        }
+    }
 
     if (showCardSignPin) {
         AlertDialog(
-            onDismissRequest = { showCardSignPin = false; cardSignPin = "" },
+            // A tap outside doesn't throw away a file that is already encrypted.
+            onDismissRequest = {
+                if (!state.cardSignatureNeeded) { showCardSignPin = false; cardSignPin = "" }
+            },
             icon = { Icon(Icons.Filled.Nfc, contentDescription = null) },
             title = { Text(stringResource(R.string.card_sign_dialog_title)) },
             text = {
@@ -732,6 +748,10 @@ fun EncryptScreen(viewModel: EncryptDecryptViewModel) {
                         stringResource(R.string.card_sign_dialog_message),
                         style = MaterialTheme.typography.bodyMedium
                     )
+                    if (state.cardSignatureNeeded) state.errorMessage?.let {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    }
                     Spacer(modifier = Modifier.height(12.dp))
                     OutlinedTextField(
                         value = cardSignPin,
@@ -751,6 +771,29 @@ fun EncryptScreen(viewModel: EncryptDecryptViewModel) {
                         showCardSignPin = false
                         val pin = cardSignPin
                         cardSignPin = ""
+                        if (state.cardSignatureNeeded) {
+                            cardSignWaiting = true
+                            val signing = cardActivity?.startCardOperation({ session ->
+                                viewModel.signFileOnCard(session, pin.toByteArray(Charsets.UTF_8))
+                            }) { result ->
+                                cardSignWaiting = false
+                                cardActivity?.endCardOperation()
+                                result
+                                    .onSuccess { viewModel.onFileSignedOnCard(it) }
+                                    .onFailure { e ->
+                                        viewModel.onFileCardSignFailure(
+                                            ErrorText.localize(encryptContext, e.message) ?: cardSignFailedMsg
+                                        )
+                                        cardSignAttempt++
+                                    }
+                            }
+                            if (signing != true) {
+                                cardSignWaiting = false
+                                viewModel.onFileCardSignFailure(cardNfcUnavailMsg)
+                                cardSignAttempt++
+                            }
+                            return@TextButton
+                        }
                         val msg = state.inputText
                         viewModel.onCardSignStarted()
                         cardSignWaiting = true
@@ -763,7 +806,6 @@ fun EncryptScreen(viewModel: EncryptDecryptViewModel) {
                         // startCardOperation call.
                         val started: Boolean? = if (state.mode == EncryptMode.FILE) {
                             val fileBytes = state.selectedFileBytes
-                            val tooLargeForCard = state.fileTooLargeForCard
                             val fileName = state.selectedFileName
                             cardActivity?.startCardOperation({ session ->
                                 session.select()
@@ -774,11 +816,8 @@ fun EncryptScreen(viewModel: EncryptDecryptViewModel) {
                                 val pubRing = PGPonyApp.instance.keyRepository
                                     .loadPublicKeyRingByCardFingerprint(fp)
                                     ?: throw OpenPgpCardException.Malformed(cardPairFirstMsg)
-                                // 4.0.4 — null here now means either no file
-                                // or one too large to buffer for the card.
-                                if (fileBytes == null) throw OpenPgpCardException.Malformed(
-                                    if (tooLargeForCard) cardTooLargeMsg else cardNoFileMsg
-                                )
+                                // A larger file goes through encryptFileWithCard.
+                                if (fileBytes == null) throw OpenPgpCardException.Malformed(cardNoFileMsg)
                                 // 4.6.3 (4.7.0 item 5): the Encrypt screen's
                                 // loaders, and no recipient silently left out.
                                 val (recipientRings, v4Recipients) = loadCardRecipients(
@@ -911,7 +950,11 @@ fun EncryptScreen(viewModel: EncryptDecryptViewModel) {
                 ) { Text(stringResource(R.string.card_sign_button)) }
             },
             dismissButton = {
-                TextButton(onClick = { showCardSignPin = false; cardSignPin = "" }) {
+                TextButton(onClick = {
+                    showCardSignPin = false
+                    cardSignPin = ""
+                    if (state.cardSignatureNeeded) viewModel.cancelFileOperation()
+                }) {
                     Text(stringResource(R.string.common_button_cancel))
                 }
             }
@@ -934,13 +977,15 @@ fun EncryptScreen(viewModel: EncryptDecryptViewModel) {
                         stringResource(R.string.card_usb_working)
                     else stringResource(R.string.card_sign_hold_card),
                     processed = state.processedBytes,
-                    total = state.totalBytes,
+                    // The file is done when only the signature is left.
+                    total = if (state.cardSignatureNeeded) 0L else state.totalBytes,
                 )
             },
             confirmButton = {
                 TextButton(onClick = {
                     cardSignWaiting = false
                     cardActivity?.stopCardScan()
+                    if (state.cardSignatureNeeded) cardSignAttempt++
                 }) { Text(stringResource(R.string.common_button_cancel)) }
             }
         )
@@ -4148,7 +4193,6 @@ fun DecryptScreen(viewModel: EncryptDecryptViewModel) {
     val cardDecNfcUnavailMsg = stringResource(R.string.card_scan_nfc_unavailable)
     val cardDecFailedMsg = stringResource(R.string.card_sign_failed_generic)
     val cardDecNoKeyMsg = stringResource(R.string.card_sign_no_sig_key)
-    val cardDecTooLargeMsg = stringResource(R.string.encdec_error_file_too_large_for_card)
 
     // ── Phase A11: Biometric gate for the Decrypt action ─────────────
     //
@@ -4463,7 +4507,27 @@ fun DecryptScreen(viewModel: EncryptDecryptViewModel) {
                         // sheet; TEXT mode decrypts the pasted message → text
                         // output. Op return types differ, so each takes its
                         // own startCardOperation call.
-                        val started: Boolean? = if (state.mode == DecryptMode.FILE) {
+                        val started: Boolean? = if (state.mode == DecryptMode.FILE && state.fileIsStreamed) {
+                            // 4.9.0 (item 9, #132): the card gives the session
+                            // key; the file is decrypted after it has left.
+                            decryptActivity?.startCardOperation({ session ->
+                                session.select()
+                                val fp = cardFp
+                                    ?: session.getApplicationRelatedData().sigFingerprint
+                                    ?: throw OpenPgpCardException.Malformed(cardDecNoKeyMsg)
+                                val pubRing = PGPonyApp.instance.keyRepository
+                                    .loadPublicKeyRingByCardFingerprint(fp)
+                                    ?: throw OpenPgpCardException.Malformed(cardDecPairFirstMsg)
+                                viewModel.openFileOnCard(session, pubRing, pin.toByteArray(Charsets.UTF_8))
+                            }) { result ->
+                                cardDecryptWaiting = false
+                                decryptActivity?.endCardOperation()
+                                result
+                                    .onSuccess { viewModel.finishCardFileDecrypt(it) }
+                                    .onFailure { e -> viewModel.onCardDecryptFailure(ErrorText.localize(context, e.message) ?: cardDecFailedMsg) }
+                            }
+                        } else if (state.mode == DecryptMode.FILE) {
+                            val fileBytes = state.selectedFileBytes ?: ByteArray(0)
                             decryptActivity?.startCardOperation({ session ->
                                 session.select()
                                 val fp = cardFp
@@ -4474,13 +4538,6 @@ fun DecryptScreen(viewModel: EncryptDecryptViewModel) {
                                 val pubRing = PGPonyApp.instance.keyRepository
                                     .loadPublicKeyRingByCardFingerprint(fp)
                                     ?: throw OpenPgpCardException.Malformed(cardDecPairFirstMsg)
-                                // 4.1.0 Phase 16: read the ciphertext here
-                                // rather than relying on the pick-time buffer,
-                                // which stops at INLINE_FILE_LIMIT. Null now
-                                // means past CARD_BUFFER_LIMIT or unreadable,
-                                // not merely "over 4 MB".
-                                val fileBytes = viewModel.cardDecryptInputBytes()
-                                    ?: throw OpenPgpCardException.Malformed(cardDecTooLargeMsg)
                                 CardDecryptService.shared.decryptBytes(
                                     session, pubRing, pin.toByteArray(Charsets.UTF_8), fileBytes,
                                     viewModel.cardVerificationRings()

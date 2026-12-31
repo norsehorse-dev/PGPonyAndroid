@@ -199,16 +199,25 @@ class ShareTargetViewModel(
     private val _state = MutableStateFlow(ShareTargetUiState())
     val state: StateFlow<ShareTargetUiState> = _state.asStateFlow()
 
+    /** The read of the current share; a newer share replaces it. */
+    private var initializing: kotlinx.coroutines.Job? = null
+
     // ── Initialization ─────────────────────────────────────────────────
 
     /**
      * Called once by ShareTargetActivity after classifying the intent.
      * Seeds the VM with the input content and loads key sets from Room
      * so the picker screens render without blocking.
+     *
+     * [newShare]: another share reached an open share screen. Everything known
+     * about the previous one is dropped first. Up to 4.8.6 it stayed until the
+     * new content had been read, so tapping Decrypt quickly on a passphrase-only
+     * file asked for a key (item 18).
      */
-    fun initialize(content: ShareIntentContent) {
-        _state.update { it.copy(content = content) }
-        viewModelScope.launch {
+    fun initialize(content: ShareIntentContent, newShare: Boolean = false) {
+        initializing?.cancel()
+        _state.update { if (newShare) ShareTargetUiState(content = content) else it.copy(content = content) }
+        initializing = viewModelScope.launch {
             val keys = repository.getAllKeys()
             val keyPairs = repository.getKeyPairs()
             val cardMatch = detectCardRecipient(content, keys)
@@ -291,7 +300,7 @@ class ShareTargetViewModel(
     // per card-backed key — and it runs on EVERY share-in, before the user
     // has touched anything.
     ): PGPKeyEntity? = withContext(Dispatchers.Default) {
-        val bytes = encryptedBytesForCardDecrypt(content) ?: return@withContext null
+        val bytes = encryptedBytesForCardDecrypt(content) ?: messageHead(content) ?: return@withContext null
         try {
             val ids = PGPCryptoService.shared.recipientKeyIDs(bytes)
             // 4.8.1 (#117): the stored ring decides, not the cached armor, which
@@ -342,6 +351,26 @@ class ShareTargetViewModel(
             is ShareIntentContent.PgpFile -> content.data
             ShareIntentContent.Empty -> null
         }
+
+    /**
+     * 4.9.0 (item 9, #132): the start of a shared message too large to hold.
+     * The session-key packets that name its recipients are at the front.
+     */
+    private fun messageHead(content: ShareIntentContent): ByteArray? {
+        val uri = (content as? ShareIntentContent.PgpFile)?.takeIf { it.looksLikePgpMessage }?.uri ?: return null
+        return runCatching {
+            com.pgpony.android.ui.util.CardOpenedFile.openAtMessage(uri).use { input ->
+                val head = ByteArray(1 shl 16)
+                var n = 0
+                while (n < head.size) {
+                    val r = input.read(head, n, head.size - n)
+                    if (r < 0) break
+                    n += r
+                }
+                head.copyOf(n)
+            }
+        }.getOrNull()
+    }
 
     private fun ringContainsAnyKeyId(
         ring: org.bouncycastle.openpgp.PGPPublicKeyRing,
@@ -523,6 +552,62 @@ class ShareTargetViewModel(
                 errorMessage = null,
                 signatureFromUnknownKey = false,
             )
+        }
+    }
+
+    /**
+     * 4.9.0 (item 9, #132): the card half of decrypting a large shared file;
+     * runs inside a card operation. See CardOpenedFile.
+     */
+    fun openFileOnCard(
+        uri: android.net.Uri,
+        session: com.pgpony.android.crypto.card.OpenPgpCardSession,
+        pubRing: org.bouncycastle.openpgp.PGPPublicKeyRing,
+        pin: ByteArray
+    ): com.pgpony.android.ui.util.CardOpenedFile =
+        com.pgpony.android.ui.util.CardOpenedFile.open(uri, session, pubRing, pin) { }
+
+    /** The rest of it, with the card gone. */
+    fun finishCardFileDecrypt(opened: com.pgpony.android.ui.util.CardOpenedFile) {
+        val sourceFilename = (_state.value.content as? ShareIntentContent.PgpFile)?.filename
+        viewModelScope.launch {
+            try {
+                val outName = sourceFilename?.let { stripPgpExtension(it) } ?: "decrypted_file"
+                val (out, result) = withContext(Dispatchers.IO) {
+                    val job = coroutineContext[kotlinx.coroutines.Job]
+                    val dest = ScratchFiles.allocate(PGPonyApp.instance, outName, ScratchFiles.SCOPE_QUICK)
+                    dest to opened.finish(dest, allVerificationRings(), job)
+                }
+                val sig = summarizeSignature(
+                    result.signatureVerified, result.signerKeyID, result.hasSignature,
+                    result.compositeInline, result.compositeInlineBytes, result.compositeClaimedSignerFp,
+                    result.signerPrimaryFingerprint, result.compositeStreamed,
+                    signingKeyFingerprint = result.signingKeyFingerprint
+                )
+                _state.update {
+                    it.copy(
+                        phase = ShareTargetPhase.DecryptFileResult,
+                        decryptedFileBytes = null,
+                        decryptedFile = out,
+                        decryptedFileName = result.filename?.takeIf { n -> n.isNotBlank() } ?: outName,
+                        signatureVerified = sig.verified,
+                        signerKeyId = sig.signerKeyId,
+                        signerName = sig.signerName,
+                        signerKeyLine = sig.keyLine,
+                        decryptedBy = null,
+                        signatureFromUnknownKey = sig.unknownSigner,
+                        errorMessage = null,
+                    )
+                }
+            } catch (e: Exception) {
+                ScratchFiles.clearScope(PGPonyApp.instance, ScratchFiles.SCOPE_QUICK)
+                onCardDecryptFailure(
+                    ErrorText.localize(e.message)
+                        ?: PGPonyApp.instance.getString(R.string.card_sign_failed_generic)
+                )
+            } finally {
+                opened.close()
+            }
         }
     }
 

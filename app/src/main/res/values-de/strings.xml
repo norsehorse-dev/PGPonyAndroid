@@ -1782,7 +1782,6 @@ Optional kannst du die App hinter deinem Fingerabdruck oder Gesicht sperren, um 
     <string name="output_open_full">Vollständigen Text öffnen</string>
     <string name="provider_cardop_done_remove_card">Fertig. Du kannst deinen Schlüssel abziehen.</string>
     <string name="encdec_progress_format">%1$s von %2$s</string>
-    <string name="encdec_error_file_too_large_for_card">Diese Datei ist zu groß für einen Hardware-Schlüssel. Nutze für Dateien dieser Größe einen Software-Schlüssel.</string>
     <string name="encdec_error_file_too_large">Diese Datei ist zu groß für den verfügbaren Speicher. Schließe andere Apps und versuche es erneut.</string>
     <string name="keyring_section_public_keys">Öffentliche Schlüssel</string>
     <string name="qr_too_large">Dieser Schlüssel ist zu groß für einen QR-Code. Nutze stattdessen Teilen oder Kopieren.</string>

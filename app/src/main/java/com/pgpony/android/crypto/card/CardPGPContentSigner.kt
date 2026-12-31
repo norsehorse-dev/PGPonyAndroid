@@ -34,22 +34,41 @@ import java.security.MessageDigest
  * Drop-in replacement for BcPGPContentSignerBuilder that signs on the card.
  * The [privateKey] passed to [build] (BC hands us the stub we init the
  * generator with) is ignored — all key context comes from [publicKey].
+ *
+ * 4.9.0 (item 9, #132): [signOnCard] takes the prepared PSO:CDS input (see
+ * CardSigningFormat.prepareInput) and returns the card's raw answer. It is
+ * called once, after everything has been hashed, so a caller that signs a
+ * large file can ask for the card only then. The constructor with a session
+ * signs on a card that is already connected, as before.
  */
 class CardPGPContentSignerBuilder(
-    private val session: OpenPgpCardSession,
-    private val pin: ByteArray,
-    private val publicKey: PGPPublicKey
+    private val publicKey: PGPPublicKey,
+    private val signOnCard: (ByteArray) -> ByteArray
 ) : PGPContentSignerBuilder {
 
+    constructor(session: OpenPgpCardSession, pin: ByteArray, publicKey: PGPPublicKey) :
+        this(publicKey, { input -> signWithSession(session, pin, input) })
+
     override fun build(signatureType: Int, privateKey: PGPPrivateKey?): PGPContentSigner =
-        CardPGPContentSigner(signatureType, session, pin, publicKey)
+        CardPGPContentSigner(signatureType, publicKey, signOnCard)
+
+    companion object {
+        /**
+         * VERIFY immediately precedes PSO:CDS with nothing in between, which
+         * satisfies the card's "signature PIN forced" mode (PW1/0x81 access is
+         * consumed by the one PSO:CDS).
+         */
+        fun signWithSession(session: OpenPgpCardSession, pin: ByteArray, input: ByteArray): ByteArray {
+            session.verify(OpenPgpCard.PW1_SIGN, pin)
+            return session.signDigest(input)
+        }
+    }
 }
 
 class CardPGPContentSigner(
     private val signatureType: Int,
-    private val session: OpenPgpCardSession,
-    private val pin: ByteArray,
-    private val publicKey: PGPPublicKey
+    private val publicKey: PGPPublicKey,
+    private val signOnCard: (ByteArray) -> ByteArray
 ) : PGPContentSigner {
 
     private val isEcdsa = publicKey.algorithm == CardSigningFormat.ECDSA
@@ -92,17 +111,13 @@ class CardPGPContentSigner(
     override fun getDigest(): ByteArray = finalizedDigest()
 
     /**
-     * Finalize the hash and have the card sign it. VERIFY immediately
-     * precedes PSO:CDS with nothing in between, which satisfies the card's
-     * "signature PIN forced" mode (PW1/0x81 access is consumed by the one
-     * PSO:CDS). May throw OpenPgpCardException (e.g. WrongPin) — that
-     * propagates out through BC to the caller's try/catch.
+     * Finalize the hash and have the card sign it. May throw
+     * OpenPgpCardException (e.g. WrongPin), which propagates out through BC
+     * to the caller's try/catch.
      */
     override fun getSignature(): ByteArray {
         val d = finalizedDigest()
-        session.verify(OpenPgpCard.PW1_SIGN, pin)
-        val input = CardSigningFormat.prepareInput(publicKey.algorithm, d)
-        val raw = session.signDigest(input)
+        val raw = signOnCard(CardSigningFormat.prepareInput(publicKey.algorithm, d))
         return if (isEcdsa) CardSigningFormat.rawEcdsaToDer(raw) else raw
     }
 

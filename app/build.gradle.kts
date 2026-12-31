@@ -344,8 +344,11 @@ android {
         // 5.5.3), so a key exported with a passphrase opens in other apps.
         // RC4: signed text copied from a page read in the wrong encoding verifies (#148), an SLH-DSA key
         // says why it doesn't import (#142), unknown enum names in the database read as unknown (#150).
-        versionCode = 486
-        versionName = "4.8.6"
+        // 4.9.0: RC1: files of any size with a security key (#132), a second share into an open share
+        // screen starts clean, the security key code checked for its origin and for hardware IDs in
+        // output. versionCode 490.
+        versionCode = 490
+        versionName = "4.9.0"
         // 4.8.0 RC8 (#114): see gitCommit above.
         buildConfigField("String", "GIT_COMMIT", "\"$gitCommit\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
