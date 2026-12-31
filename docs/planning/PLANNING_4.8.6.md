@@ -469,3 +469,20 @@ Device checks for RC4:
 "Signed, key not verified" (a good signature from a key whose trust is not set) with the repaired-text note under
 it. The note only shows when a repaired form verified, so the repair worked; the yellow comes from the VeraCrypt key's
 trust in the keyring, not from the signature.
+
+28 December 2026, after RC4 was published: replies posted on #148 and #142. #150 and #151 now return 404 (the issues
+or the reporter's account were removed), so the RC4 note promised on #150 could not be posted. The fallback ships in
+RC4 regardless.
+
+30 December 2026: the user with the shared passphrase file says sharing it still asks for a key to choose. Not
+reproduced, and the installed version was not given. Read in the code at RC4: `beginDecrypt` goes straight to the
+passphrase when `isPasswordMessage` is set, and that comes from the same inspection the Decrypt tab uses, which
+recognises this file. On RC1 and older the report is the old behaviour. Asked for the version under Settings, and what the
+screen says. If it is RC2 or later:
+
+- Open: `detectPasswordMessage` turns any exception into "not a passphrase message", so a read failure looks the same
+  as a file for a key.
+- Open: Decrypt can be tapped before `initialize` has finished the detection. Whether that is reachable was not checked.
+
+30 December 2026: no reports back on RC4. 4.8.6 is released from RC4's code: the release commit changes only
+documents, so the release builds to RC4's content hash, and the release notes carry RC4's hashes.

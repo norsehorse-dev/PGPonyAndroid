@@ -74,3 +74,24 @@ couldn't parse the key. Support for them is planned for a later release.
 PGPony starts when its keyring database holds an algorithm or trust level name it doesn't know (#150, #151). Such a
 row stopped the app at start, and it now reads as unknown. The reports came from rows written into the database by
 hand; nothing in the app writes such a name.
+
+## Verify this build
+
+Whole-file SHA-256 (is this download the published file):
+
+```
+6b0ce4f2a091d2b2d233dbdd47e3fcc0858f694c2d82ed516cb221194841d14d
+```
+
+Content hash (for rebuilders; excludes signature, see docs/REPRODUCIBLE_BUILDS_PLAYBOOK.md):
+
+```
+3b25ce8aeb5ed34e412a93f488e0d352d12b287f6aabbfbe3c90b5407faf5ff7
+```
+
+The APK is signed with the NorseHorse release key
+(A0CBC8F65AACE56F1C5B767753F9798E4919DE62); the detached signature is attached to
+this release, along with the armored release key (NorseHorse-release-key.asc) and
+PGPony-4.8.6-signing-keys.txt with the OpenPGP fingerprint and the APK signing certificate's SHA-256. Check the
+fingerprint against pgpony.app, keys.openpgp.org or keys.pgpony.app rather than trusting the copy in the release
+alone.

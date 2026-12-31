@@ -256,3 +256,31 @@ DECIDED (19 December 2026): 4.9.0, opt-in. Not decided yet:
 - Every path that opens a secret with no screen in front: the API service, the SSH agent, the X25519 agreement for
   StegPony, background re-validation. Each needs the PendingIntent prompt the API already uses, or refuses.
 - Backups and export keep working through the passphrase.
+
+## 17. Where the security key code came from, and hardware IDs (Hacker News, 16 December 2026)
+
+From a review in the Hacker News thread on pgpony.app (item 50872453). The commenter read the Kotlin source and
+found the crypto a thin layer over Bouncy Castle, which they were fine with, and the security key code "mostly"
+fine, but suggested the smart card layer may have been derived by an LLM from HWSecurity's GPL release, going by
+names such as `CommandApdu`. They weren't sure it matters. It does here: PGPony Android is Apache-2.0, and code
+taken from a GPL project (HWSecurity, or OpenKeychain's securitytoken package, which is GPLv3) can't sit in it.
+
+- Compare `crypto/card/` (29 files, 5,873 lines; `CommandApdu.kt` and `Ccid.kt` first appear in the initial open
+  source commit 77afcb6, 19 June 2026) against the HWSecurity SDK and OpenKeychain's securitytoken code. Names alone
+  prove nothing: command APDU, response APDU and CCID are the ISO 7816-4 and USB CCID terms, and javax.smartcardio
+  has `CommandAPDU` too. Compare structure, method bodies, constants tables and comments.
+- If nothing matches, write the result down (a short provenance note in the repo, saying which code was compared
+  and how) so it can be pointed to when this comes up again. If something does match, rewrite that part from the
+  OpenPGP card spec and the CCID spec before 4.9.0 ships.
+- The same commenter raised a poorly written card layer leaking hardware IDs into messages, and said they did not
+  see that here. Make it a checked item, not an assumption: nothing from the card (AID serial, manufacturer,
+  card fingerprints) may reach signatures, encrypted output, OpenPGP API results or logs. A first read of
+  `CardPGPContentSigner.kt`, `CardSigningService.kt`, `CardSigningFormat.kt`, `CardPrimarySigner.kt` and the
+  provider found no serial or AID in the signing path, and `cardManufacturer` is only a label in
+  `ProviderCardOpActivity`. Add a test that signs and decrypts with a mock card and checks the card's serial bytes
+  appear nowhere in the output.
+
+Other comments in that thread, no work item from them: one commenter argues phone encryption can't be secure for
+high-interest use and only a separate device with its own keyboard and display can (security keys cover part of
+this today); one reads the website as LLM-made and passes on the app for that reason; one asks for the iOS app to be
+as open as Android (iOS 8.6.0 plan, item 5).
