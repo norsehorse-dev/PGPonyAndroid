@@ -80,13 +80,13 @@ hand; nothing in the app writes such a name.
 Whole-file SHA-256 (is this download the published file):
 
 ```
-6b0ce4f2a091d2b2d233dbdd47e3fcc0858f694c2d82ed516cb221194841d14d
+e7e7b974fd0924c71e4a3db04e5a8e67a7b11bf1204ce92e940d3a69ebd332c0
 ```
 
 Content hash (for rebuilders; excludes signature, see docs/REPRODUCIBLE_BUILDS_PLAYBOOK.md):
 
 ```
-3b25ce8aeb5ed34e412a93f488e0d352d12b287f6aabbfbe3c90b5407faf5ff7
+674425ef21e12891133b17fedd86aaedd9f1a6c1b97ccafd1aa58609639f1a6c
 ```
 
 The APK is signed with the NorseHorse release key

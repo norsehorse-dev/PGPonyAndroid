@@ -485,4 +485,7 @@ screen says. If it is RC2 or later:
 - Open: Decrypt can be tapped before `initialize` has finished the detection. Whether that is reachable was not checked.
 
 30 December 2026: no reports back on RC4. 4.8.6 is released from RC4's code: the release commit changes only
-documents, so the release builds to RC4's content hash, and the release notes carry RC4's hashes.
+documents. The content hash still differs from RC4's, because BuildConfig.GIT_COMMIT (4.8.0 RC8, #114) puts the
+commit hash in the dex, so a release tagged on a later commit than its RC can never match the RC byte for byte. The
+release commit first carried RC4's hashes in the release notes on that wrong assumption; the next commit replaces
+them with the release's own.
