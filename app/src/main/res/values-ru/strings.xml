@@ -851,7 +851,9 @@
     <string name="key_detail_add_subkey_failed">Не удалось добавить подключ. Попробуйте ещё раз.</string>
     <string name="key_detail_add_subkey_type_rsa_2048_sign">RSA 2048 (подпись)</string>
     <string name="key_detail_add_subkey_type_rsa_2048_encrypt">RSA 2048 (шифрование)</string>
+    <string name="key_detail_add_subkey_type_rsa_3072_sign">RSA 3072 (подпись)</string>
     <string name="key_detail_add_subkey_type_rsa_4096_sign">RSA 4096 (подпись)</string>
+    <string name="key_detail_add_subkey_type_rsa_3072_encrypt">RSA 3072 (шифрование)</string>
     <string name="key_detail_add_subkey_type_rsa_4096_encrypt">RSA 4096 (шифрование)</string>
     <string name="key_detail_add_subkey_type_ed25519_sign">Ed25519 (подпись)</string>
     <string name="key_detail_add_subkey_type_x25519_encrypt">X25519 (шифрование)</string>
@@ -2124,6 +2126,7 @@
     <string name="key_detail_add_subkey_type_mldsa65">ML-DSA-65 (подпись)</string>
     <string name="key_detail_add_subkey_type_mldsa87">ML-DSA-87 (подпись)</string>
     <string name="key_detail_add_subkey_type_rsa_2048_auth">RSA 2048 (аутентификация)</string>
+    <string name="key_detail_add_subkey_type_rsa_3072_auth">RSA 3072 (аутентификация)</string>
     <string name="key_detail_add_subkey_type_rsa_4096_auth">RSA 4096 (аутентификация)</string>
     <string name="key_detail_add_subkey_type_ed25519_auth">Ed25519 (аутентификация)</string>
     <string name="key_delete_revoke_instead_note">После удаления ключа создать сертификат отзыва уже нельзя. Если этот ключ может быть у других, вместо удаления отзовите его, чтобы ему перестали доверять.</string>
@@ -3053,7 +3056,7 @@
     <string name="key_detail_primary_on_card">Основной ключ: в слоте подписи ключа безопасности, где он подписывает и сертифицирует.</string>
 
     <!-- 4.7.0 RC4 (item 31, card): certifying with a key whose primary is on a security key. -->
-    <string name="certify_no_certifier_card">Ни одна из ваших пар ключей не может сертифицировать здесь. Для сертификации нужна пара ключей, основной ключ которой может сертифицировать, а его закрытая часть хранится на этом устройстве или на ключе безопасности. Ключи ML-DSA пока не могут сертифицировать.</string>
+    <string name="certify_no_certifier_card">Ни одна из ваших пар ключей не может сертифицировать здесь. Для сертификации нужна пара ключей, основной ключ которой может сертифицировать, а его закрытая часть хранится на этом устройстве или на ключе безопасности.</string>
     <string name="certify_card_hint">После нажатия «Сертифицировать» поднесите ключ безопасности к телефону или подключите его.</string>
     <string name="err_certify_card_mismatch">На этом ключе безопасности нет ключа, выбранного для сертификации</string>
 
@@ -3189,7 +3192,7 @@
     <string name="self_sig_hash_label">Хеш для новых подписей</string>
     <string name="self_sig_hash_hint">Оба варианта безопасны. SHA-512 подходит для ключей RSA длиной 3072 бита и более, а также для ключей, подписи которых уже его используют.</string>
     <string name="settings_signature_hash_label">Хеш подписи</string>
-    <string name="settings_signature_hash_help">Хеш, который используется, когда ключ на этом телефоне подписывает текст или файлы. Оба варианта безопасны. Ключи ECDSA и Ed448 по-прежнему используют более длинный хеш, когда он им нужен, а ключи на аппаратном ключе безопасности подписывают с помощью SHA-256.</string>
+    <string name="settings_signature_hash_help">Хеш, который используется, когда ключ на этом телефоне подписывает текст или файлы. Все варианты безопасны. Ключи ECDSA и Ed448 по-прежнему используют более длинный хеш, когда он им нужен, а ключи на аппаратном ключе безопасности подписывают с помощью SHA-256.</string>
     <!-- 4.8.0 RC4 (4l) -->
     <string name="keyring_generate_algorithm_caption_ecdsa">Подпись ECDSA и шифрование ECDH на одной и той же кривой (OpenPGP v4). Ключи безопасности поддерживают разные кривые, поэтому перед переносом ключа убедитесь, что ваш ключ безопасности поддерживает эту кривую.</string>
     <!-- 4.8.0 RC4 (#71) -->
@@ -3396,4 +3399,21 @@
     <string name="provider_x25519_key">Ключ: %1$s\n%2$s</string>
     <string name="provider_x25519_count">Число согласований: %1$d</string>
     <string name="provider_x25519_card_body">%1$s хочет использовать ключ шифрования на вашем аппаратном ключе для согласования ключей X25519. Разрешите, только если вы сами только что начали эту операцию в приложении %1$s. Введите PIN карты, затем поднесите ключ к задней панели телефона.</string>
+    <!-- 4.9.0 RC2 (items 5, 8 and 15). -->
+    <string name="settings_signature_hash_sha3_note">GnuPG и многие почтовые приложения не умеют проверять подписи SHA-3. Выбирайте такой хеш, только если получатели ваших подписей пользуются приложением, которое это умеет.</string>
+    <string name="settings_signature_hash_pq_label">Хеш подписи для ключей ML-DSA</string>
+    <string name="settings_signature_hash_pq_default">По умолчанию</string>
+    <string name="settings_signature_hash_pq_help">По умолчанию: SHA-256 для ML-DSA-65 и SHA-512 для ML-DSA-87. ML-DSA-87 подписывает с SHA3-512 при любом из вариантов SHA-3.</string>
+    <string name="keyring_generate_algorithm_caption_rsa_3072">Классические ключи RSA (OpenPGP v4), по стойкости примерно как Ed25519. Меньше и быстрее, чем RSA 4096.</string>
+    <string name="add_subkey_source_new">Новый ключ</string>
+    <string name="add_subkey_source_existing">Существующий ключ</string>
+    <string name="add_subkey_existing_label">Добавляемый ключ</string>
+    <string name="add_subkey_existing_primary">%1$s, основной ключ</string>
+    <string name="add_subkey_existing_subkey">%1$s, подключ %2$s</string>
+    <string name="add_subkey_existing_hint">Отпечаток ключа не меняется, как и пара ключей, из которой взят этот ключ. Обе пары будут содержать одну и ту же закрытую часть этого ключа.</string>
+    <string name="add_subkey_existing_passphrase_label">Парольная фраза добавляемого ключа (если есть)</string>
+    <string name="err_existing_subkey_passphrase">Неверная парольная фраза добавляемого ключа</string>
+    <string name="err_existing_subkey_passphrase_required">Для добавляемого ключа нужна его парольная фраза</string>
+    <string name="err_existing_subkey_already">Добавляемый ключ уже есть в этом ключе</string>
+    <string name="err_existing_subkey_not_usable">Добавляемый ключ не может быть подключом этого ключа</string>
 </resources>

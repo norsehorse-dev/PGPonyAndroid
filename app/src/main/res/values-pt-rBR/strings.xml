@@ -1843,7 +1843,9 @@ Opcionalmente, bloqueie o app com sua impressão digital ou rosto para mais tran
     <string name="key_detail_add_subkey_type_label">Tipo de chave</string>
     <string name="key_detail_add_subkey_type_rsa_2048_encrypt">RSA 2048 (Criptografar)</string>
     <string name="key_detail_add_subkey_type_rsa_2048_sign">RSA 2048 (Assinar)</string>
+    <string name="key_detail_add_subkey_type_rsa_3072_encrypt">RSA 3072 (Criptografar)</string>
     <string name="key_detail_add_subkey_type_rsa_4096_encrypt">RSA 4096 (Criptografar)</string>
+    <string name="key_detail_add_subkey_type_rsa_3072_sign">RSA 3072 (Assinar)</string>
     <string name="key_detail_add_subkey_type_rsa_4096_sign">RSA 4096 (Assinar)</string>
     <string name="key_detail_add_subkey_type_x25519_encrypt">X25519 (Criptografar)</string>
     <string name="key_detail_add_userid_apply">Adicionar ID de usuário</string>
@@ -2047,6 +2049,7 @@ Opcionalmente, bloqueie o app com sua impressão digital ou rosto para mais tran
     <string name="key_detail_add_subkey_type_mldsa65">ML-DSA-65 (Assinar)</string>
     <string name="key_detail_add_subkey_type_mldsa87">ML-DSA-87 (Assinar)</string>
     <string name="key_detail_add_subkey_type_rsa_2048_auth">RSA 2048 (Autenticar)</string>
+    <string name="key_detail_add_subkey_type_rsa_3072_auth">RSA 3072 (Autenticar)</string>
     <string name="key_detail_add_subkey_type_rsa_4096_auth">RSA 4096 (Autenticar)</string>
     <string name="key_detail_add_subkey_type_ed25519_auth">Ed25519 (Autenticar)</string>
     <string name="key_delete_revoke_instead_note">Você não pode criar um certificado de revogação depois de excluir uma chave. Se outras pessoas puderem ter esta chave, revogue-a em vez disso para que deixem de confiar nela.</string>
@@ -2958,7 +2961,7 @@ Opcionalmente, bloqueie o app com sua impressão digital ou rosto para mais tran
     <string name="key_detail_primary_on_card">Chave principal: no slot de assinatura da chave de segurança, onde ela assina e certifica.</string>
 
     <!-- 4.7.0 RC4 (item 31, card): certifying with a key whose primary is on a security key. -->
-    <string name="certify_no_certifier_card">Nenhum dos seus pares de chaves pode certificar aqui. Para certificar, é preciso um par de chaves cuja chave principal possa certificar, com o segredo neste dispositivo ou em uma chave de segurança. Chaves ML-DSA ainda não podem certificar.</string>
+    <string name="certify_no_certifier_card">Nenhum dos seus pares de chaves pode certificar aqui. Para certificar, é preciso um par de chaves cuja chave principal possa certificar, com o segredo neste dispositivo ou em uma chave de segurança.</string>
     <string name="certify_card_hint">Depois de tocar em Certificar, encoste a chave de segurança no telefone ou conecte-a.</string>
     <string name="err_certify_card_mismatch">Esta chave de segurança não contém a chave escolhida para certificar</string>
 
@@ -3089,7 +3092,7 @@ Opcionalmente, bloqueie o app com sua impressão digital ou rosto para mais tran
     <string name="self_sig_hash_label">Hash das novas assinaturas</string>
     <string name="self_sig_hash_hint">Ambos são seguros. O SHA-512 é indicado para chaves RSA de 3072 bits ou mais e para chaves cujas assinaturas já o usam.</string>
     <string name="settings_signature_hash_label">Hash da assinatura</string>
-    <string name="settings_signature_hash_help">O hash usado quando uma chave neste telefone assina textos ou arquivos. Ambos são seguros. Chaves ECDSA e Ed448 ainda usam um hash mais longo quando precisam, e chaves em uma chave de segurança assinam com SHA-256.</string>
+    <string name="settings_signature_hash_help">O hash usado quando uma chave neste telefone assina textos ou arquivos. Todos são seguros. Chaves ECDSA e Ed448 ainda usam um hash mais longo quando precisam, e chaves em uma chave de segurança assinam com SHA-256.</string>
     <!-- 4.8.0 RC4 (4l) -->
     <string name="keyring_generate_algorithm_caption_ecdsa">Assinatura ECDSA com criptografia ECDH na mesma curva (OpenPGP v4). As chaves de segurança variam nas curvas que suportam, então verifique se a sua aceita esta antes de mover uma chave para ela.</string>
     <!-- 4.8.0 RC4 (#71) -->
@@ -3289,4 +3292,21 @@ Opcionalmente, bloqueie o app com sua impressão digital ou rosto para mais tran
     <string name="provider_x25519_key">Chave: %1$s\n%2$s</string>
     <string name="provider_x25519_count">Acordos de chaves: %1$d</string>
     <string name="provider_x25519_card_body">%1$s quer usar a chave de criptografia que está na sua chave de hardware para um acordo de chaves X25519. Só permita se você acabou de iniciar isso no app %1$s. Digite o PIN do cartão e encoste a chave na parte de trás do telefone.</string>
+    <!-- 4.9.0 RC2 (items 5, 8 and 15). -->
+    <string name="settings_signature_hash_sha3_note">O GnuPG e muitos apps de e-mail não conseguem verificar assinaturas SHA-3. Escolha uma delas somente se as pessoas para quem você assina usarem um app que consiga.</string>
+    <string name="settings_signature_hash_pq_label">Hash da assinatura para chaves ML-DSA</string>
+    <string name="settings_signature_hash_pq_default">Padrão</string>
+    <string name="settings_signature_hash_pq_help">O padrão é SHA-256 para ML-DSA-65 e SHA-512 para ML-DSA-87. ML-DSA-87 assina com SHA3-512 em qualquer uma das opções SHA-3.</string>
+    <string name="keyring_generate_algorithm_caption_rsa_3072">Chaves RSA clássicas (OpenPGP v4) com força semelhante à do Ed25519. Menores e mais rápidas que RSA 4096.</string>
+    <string name="add_subkey_source_new">Nova chave</string>
+    <string name="add_subkey_source_existing">Chave existente</string>
+    <string name="add_subkey_existing_label">Chave a adicionar</string>
+    <string name="add_subkey_existing_primary">%1$s, chave principal</string>
+    <string name="add_subkey_existing_subkey">%1$s, subchave %2$s</string>
+    <string name="add_subkey_existing_hint">A chave mantém sua impressão digital, e o par de chaves de onde ela vem não muda. Os dois terão o mesmo segredo.</string>
+    <string name="add_subkey_existing_passphrase_label">Frase-senha da chave a adicionar (se houver)</string>
+    <string name="err_existing_subkey_passphrase">Frase-senha incorreta para a chave que você está adicionando</string>
+    <string name="err_existing_subkey_passphrase_required">A chave que você está adicionando precisa da frase-senha dela</string>
+    <string name="err_existing_subkey_already">Esta chave já contém aquela chave</string>
+    <string name="err_existing_subkey_not_usable">Aquela chave não pode ser uma subchave desta chave</string>
 </resources>

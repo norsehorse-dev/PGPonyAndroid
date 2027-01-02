@@ -121,6 +121,8 @@ object KeyAlgorithmLabel {
         KeyAlgorithm.MLKEM1024_X448_LIBREPGP,
         KeyAlgorithm.MLKEM1024_BP384_LIBREPGP,
         KeyAlgorithm.MLKEM768_BP256_LIBREPGP,
+        KeyAlgorithm.MLKEM1024_P521_LIBREPGP,
+        KeyAlgorithm.MLKEM1024_BP512_LIBREPGP,
     )
 
     /**

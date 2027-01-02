@@ -44,10 +44,13 @@ sealed interface AddSubkeyChoice {
                 Classical(ClassicalSubkeyGen.ClassicalSubkeyType.ED25519_AUTH),
                 Classical(ClassicalSubkeyGen.ClassicalSubkeyType.X25519_ENCRYPT),
                 Classical(ClassicalSubkeyGen.ClassicalSubkeyType.RSA_4096_ENCRYPT),
+                Classical(ClassicalSubkeyGen.ClassicalSubkeyType.RSA_3072_ENCRYPT),
                 Classical(ClassicalSubkeyGen.ClassicalSubkeyType.RSA_2048_ENCRYPT),
                 Classical(ClassicalSubkeyGen.ClassicalSubkeyType.RSA_4096_SIGN),
+                Classical(ClassicalSubkeyGen.ClassicalSubkeyType.RSA_3072_SIGN),
                 Classical(ClassicalSubkeyGen.ClassicalSubkeyType.RSA_2048_SIGN),
                 Classical(ClassicalSubkeyGen.ClassicalSubkeyType.RSA_4096_AUTH),
+                Classical(ClassicalSubkeyGen.ClassicalSubkeyType.RSA_3072_AUTH),
                 Classical(ClassicalSubkeyGen.ClassicalSubkeyType.RSA_2048_AUTH)
             ) else if (isV6) listOf(
                 Classical(ClassicalSubkeyGen.ClassicalSubkeyType.ED25519_SIGN),
@@ -133,6 +136,7 @@ sealed interface AddSubkeyChoice {
          */
         fun signingFor(primary: KeyAlgorithm): Classical = when (primary) {
             KeyAlgorithm.RSA_2048 -> Classical(ClassicalSubkeyGen.ClassicalSubkeyType.RSA_2048_SIGN)
+            KeyAlgorithm.RSA_3072 -> Classical(ClassicalSubkeyGen.ClassicalSubkeyType.RSA_3072_SIGN)
             KeyAlgorithm.RSA_4096 -> Classical(ClassicalSubkeyGen.ClassicalSubkeyType.RSA_4096_SIGN)
             else -> ClassicalSubkeyGen.ClassicalSubkeyType.ecdsa(primary, ClassicalSubkeyGen.Capability.SIGN)
                 ?.let { Classical(it) } ?: Classical(ClassicalSubkeyGen.ClassicalSubkeyType.ED25519_SIGN)
@@ -157,7 +161,8 @@ sealed interface AddSubkeyChoice {
         fun composerBaseFor(primary: KeyAlgorithm): Base? = when {
             primary == KeyAlgorithm.V6_ED25519 -> Base.V6
             primary == KeyAlgorithm.ED25519_CV25519 -> Base.V4
-            primary == KeyAlgorithm.RSA_2048 || primary == KeyAlgorithm.RSA_4096 -> Base.V4_OTHER
+            primary == KeyAlgorithm.RSA_2048 || primary == KeyAlgorithm.RSA_3072 ||
+                primary == KeyAlgorithm.RSA_4096 -> Base.V4_OTHER
             primary in KeyAlgorithm.generatableEcdsa -> Base.V4_OTHER
             else -> null
         }
@@ -169,6 +174,7 @@ sealed interface AddSubkeyChoice {
          */
         fun defaultEncryptionFor(primary: KeyAlgorithm): Classical? = when (primary) {
             KeyAlgorithm.RSA_2048 -> Classical(ClassicalSubkeyGen.ClassicalSubkeyType.RSA_2048_ENCRYPT)
+            KeyAlgorithm.RSA_3072 -> Classical(ClassicalSubkeyGen.ClassicalSubkeyType.RSA_3072_ENCRYPT)
             KeyAlgorithm.RSA_4096 -> Classical(ClassicalSubkeyGen.ClassicalSubkeyType.RSA_4096_ENCRYPT)
             KeyAlgorithm.ED25519_CV25519, KeyAlgorithm.V6_ED25519 ->
                 Classical(ClassicalSubkeyGen.ClassicalSubkeyType.X25519_ENCRYPT)
@@ -207,21 +213,24 @@ sealed interface AddSubkeyChoice {
 
         /**
          * Every subkey kind in the order both lists show it: by [Usage], and within a
-         * usage Ed25519 or X25519, then ECDSA or ECDH on [curve], RSA 2048, RSA 4096 and
-         * the post-quantum kinds.
+         * usage Ed25519 or X25519, then ECDSA or ECDH on [curve], RSA 2048, 3072 and 4096,
+         * and the post-quantum kinds.
          */
         private fun ordered(curve: KeyAlgorithm): List<AddSubkeyChoice> {
             fun ec(cap: ClassicalSubkeyGen.Capability) =
                 listOfNotNull(ClassicalSubkeyGen.ClassicalSubkeyType.ecdsa(curve, cap)?.let { Classical(it) })
             return listOf(Classical(ClassicalSubkeyGen.ClassicalSubkeyType.ED25519_SIGN)) + ec(ClassicalSubkeyGen.Capability.SIGN) + listOf(
-                Classical(ClassicalSubkeyGen.ClassicalSubkeyType.RSA_2048_SIGN), Classical(ClassicalSubkeyGen.ClassicalSubkeyType.RSA_4096_SIGN),
+                Classical(ClassicalSubkeyGen.ClassicalSubkeyType.RSA_2048_SIGN), Classical(ClassicalSubkeyGen.ClassicalSubkeyType.RSA_3072_SIGN),
+                Classical(ClassicalSubkeyGen.ClassicalSubkeyType.RSA_4096_SIGN),
                 PqSigning(CompositeSignSuite.MLDSA65_ED25519), PqSigning(CompositeSignSuite.MLDSA87_ED448),
                 Classical(ClassicalSubkeyGen.ClassicalSubkeyType.ED25519_AUTH)
             ) + ec(ClassicalSubkeyGen.Capability.AUTHENTICATE) + listOf(
-                Classical(ClassicalSubkeyGen.ClassicalSubkeyType.RSA_2048_AUTH), Classical(ClassicalSubkeyGen.ClassicalSubkeyType.RSA_4096_AUTH),
+                Classical(ClassicalSubkeyGen.ClassicalSubkeyType.RSA_2048_AUTH), Classical(ClassicalSubkeyGen.ClassicalSubkeyType.RSA_3072_AUTH),
+                Classical(ClassicalSubkeyGen.ClassicalSubkeyType.RSA_4096_AUTH),
                 Classical(ClassicalSubkeyGen.ClassicalSubkeyType.X25519_ENCRYPT)
             ) + ec(ClassicalSubkeyGen.Capability.ENCRYPT) + listOf(
-                Classical(ClassicalSubkeyGen.ClassicalSubkeyType.RSA_2048_ENCRYPT), Classical(ClassicalSubkeyGen.ClassicalSubkeyType.RSA_4096_ENCRYPT),
+                Classical(ClassicalSubkeyGen.ClassicalSubkeyType.RSA_2048_ENCRYPT), Classical(ClassicalSubkeyGen.ClassicalSubkeyType.RSA_3072_ENCRYPT),
+                Classical(ClassicalSubkeyGen.ClassicalSubkeyType.RSA_4096_ENCRYPT),
                 PqEncryption(CompositeSuite.IETF_768), PqEncryption(CompositeSuite.IETF_1024)
             )
         }

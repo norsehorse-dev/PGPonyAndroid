@@ -1843,7 +1843,9 @@ Vous pouvez aussi verrouiller l\'application derrière votre empreinte digitale 
     <string name="key_detail_add_subkey_type_label">Type de clé</string>
     <string name="key_detail_add_subkey_type_rsa_2048_encrypt">RSA 2048 (Chiffrer)</string>
     <string name="key_detail_add_subkey_type_rsa_2048_sign">RSA 2048 (Signer)</string>
+    <string name="key_detail_add_subkey_type_rsa_3072_encrypt">RSA 3072 (Chiffrer)</string>
     <string name="key_detail_add_subkey_type_rsa_4096_encrypt">RSA 4096 (Chiffrer)</string>
+    <string name="key_detail_add_subkey_type_rsa_3072_sign">RSA 3072 (Signer)</string>
     <string name="key_detail_add_subkey_type_rsa_4096_sign">RSA 4096 (Signer)</string>
     <string name="key_detail_add_subkey_type_x25519_encrypt">X25519 (Chiffrer)</string>
     <string name="key_detail_add_userid_apply">Ajouter un ID utilisateur</string>
@@ -2047,6 +2049,7 @@ Vous pouvez aussi verrouiller l\'application derrière votre empreinte digitale 
     <string name="key_detail_add_subkey_type_mldsa65">ML-DSA-65 (Signer)</string>
     <string name="key_detail_add_subkey_type_mldsa87">ML-DSA-87 (Signer)</string>
     <string name="key_detail_add_subkey_type_rsa_2048_auth">RSA 2048 (Authentifier)</string>
+    <string name="key_detail_add_subkey_type_rsa_3072_auth">RSA 3072 (Authentifier)</string>
     <string name="key_detail_add_subkey_type_rsa_4096_auth">RSA 4096 (Authentifier)</string>
     <string name="key_detail_add_subkey_type_ed25519_auth">Ed25519 (Authentifier)</string>
     <string name="key_delete_revoke_instead_note">Vous ne pouvez pas créer de certificat de révocation après la suppression d\'une clé. Si d\'autres personnes peuvent détenir cette clé, révoquez-la plutôt pour qu\'elles cessent de lui faire confiance.</string>
@@ -2958,7 +2961,7 @@ Vous pouvez aussi verrouiller l\'application derrière votre empreinte digitale 
     <string name="key_detail_primary_on_card">Clé principale : dans l\'emplacement de signature de la clé de sécurité, où elle signe et certifie.</string>
 
     <!-- 4.7.0 RC4 (item 31, card): certifying with a key whose primary is on a security key. -->
-    <string name="certify_no_certifier_card">Aucune de vos paires de clés ne peut certifier ici. Pour certifier, il faut une paire de clés dont la clé principale peut certifier, avec son secret sur cet appareil ou sur une clé de sécurité. Les clés ML-DSA ne peuvent pas encore certifier.</string>
+    <string name="certify_no_certifier_card">Aucune de vos paires de clés ne peut certifier ici. Pour certifier, il faut une paire de clés dont la clé principale peut certifier, avec son secret sur cet appareil ou sur une clé de sécurité.</string>
     <string name="certify_card_hint">Après avoir touché Certifier, tenez la clé de sécurité contre le téléphone ou branchez-la.</string>
     <string name="err_certify_card_mismatch">Cette clé de sécurité ne contient pas la clé choisie pour certifier</string>
 
@@ -3087,7 +3090,7 @@ Vous pouvez aussi verrouiller l\'application derrière votre empreinte digitale 
     <string name="self_sig_hash_label">Hachage des nouvelles signatures</string>
     <string name="self_sig_hash_hint">Les deux sont sûrs. SHA-512 convient aux clés RSA de 3072 bits ou plus, et aux clés dont les signatures l\'utilisent déjà.</string>
     <string name="settings_signature_hash_label">Hachage de signature</string>
-    <string name="settings_signature_hash_help">Le hachage utilisé quand une clé de ce téléphone signe du texte ou des fichiers. Les deux sont sûrs. Les clés ECDSA et Ed448 utilisent toujours un hachage plus long quand elles en ont besoin, et les clés sur une clé de sécurité signent avec SHA-256.</string>
+    <string name="settings_signature_hash_help">Le hachage utilisé quand une clé de ce téléphone signe du texte ou des fichiers. Tous sont sûrs. Les clés ECDSA et Ed448 utilisent toujours un hachage plus long quand elles en ont besoin, et les clés sur une clé de sécurité signent avec SHA-256.</string>
     <!-- 4.8.0 RC4 (4l) -->
     <string name="keyring_generate_algorithm_caption_ecdsa">Signature ECDSA avec chiffrement ECDH sur la même courbe (OpenPGP v4). Les clés de sécurité ne prennent pas toutes en charge les mêmes courbes : vérifiez que la vôtre accepte celle-ci avant d\'y déplacer une clé.</string>
     <!-- 4.8.0 RC4 (#71) -->
@@ -3287,4 +3290,21 @@ Vous pouvez aussi verrouiller l\'application derrière votre empreinte digitale 
     <string name="provider_x25519_key">Clé : %1$s\n%2$s</string>
     <string name="provider_x25519_count">Accords : %1$d</string>
     <string name="provider_x25519_card_body">%1$s souhaite utiliser la clé de chiffrement de votre clé matérielle pour un accord de clés X25519. N\'autorisez cette demande que si vous venez de la lancer dans %1$s. Saisissez le PIN de la carte, puis tenez la clé contre le dos de votre téléphone.</string>
+    <!-- 4.9.0 RC2 (items 5, 8 and 15). -->
+    <string name="settings_signature_hash_sha3_note">GnuPG et de nombreuses applis de messagerie ne peuvent pas vérifier les signatures SHA-3. N\'en choisissez une que si les personnes pour qui vous signez utilisent une appli qui le peut.</string>
+    <string name="settings_signature_hash_pq_label">Hachage de signature pour les clés ML-DSA</string>
+    <string name="settings_signature_hash_pq_default">Par défaut</string>
+    <string name="settings_signature_hash_pq_help">Par défaut, SHA-256 pour ML-DSA-65 et SHA-512 pour ML-DSA-87. ML-DSA-87 signe avec SHA3-512 quelle que soit l\'option SHA-3 choisie.</string>
+    <string name="keyring_generate_algorithm_caption_rsa_3072">Clés RSA classiques (OpenPGP v4), à peu près aussi robustes qu\'Ed25519. Plus petites et plus rapides que RSA 4096.</string>
+    <string name="add_subkey_source_new">Nouvelle clé</string>
+    <string name="add_subkey_source_existing">Clé existante</string>
+    <string name="add_subkey_existing_label">Clé à ajouter</string>
+    <string name="add_subkey_existing_primary">%1$s, clé principale</string>
+    <string name="add_subkey_existing_subkey">%1$s, sous-clé %2$s</string>
+    <string name="add_subkey_existing_hint">La clé garde son empreinte, et la paire de clés dont elle provient ne change pas. Les deux contiendront le même secret.</string>
+    <string name="add_subkey_existing_passphrase_label">Phrase secrète de la clé à ajouter (si elle en a une)</string>
+    <string name="err_existing_subkey_passphrase">Phrase secrète incorrecte pour la clé que vous ajoutez</string>
+    <string name="err_existing_subkey_passphrase_required">La clé que vous ajoutez nécessite sa phrase secrète</string>
+    <string name="err_existing_subkey_already">Cette clé contient déjà l\'autre clé</string>
+    <string name="err_existing_subkey_not_usable">L\'autre clé ne peut pas être une sous-clé de cette clé</string>
 </resources>

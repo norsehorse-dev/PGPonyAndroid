@@ -200,6 +200,11 @@ internal object ErrorTextRules {
             ErrorText.Rule("""\QSigning key is marked Don't use in PGPony. Pick another signing key in your mail app, or change its trust level in PGPony.\E""", R.string.err_provider_signer_dont_use),
             // 4.7.0 (item 41, #25): a key picked in the recipient review that the re-run cannot use.
             ErrorText.Rule("""\QA key chosen for this message cannot be used: \E(.*?)\Q. Send the message again and choose the recipients in PGPony.\E""", R.string.err_provider_review_key_unusable),
+            // 4.9.0 (item 8): an existing key as a subkey.
+            ErrorText.Rule("""\QIncorrect passphrase for the key you are adding\E""", R.string.err_existing_subkey_passphrase),
+            ErrorText.Rule("""\QThe key you are adding needs its passphrase\E""", R.string.err_existing_subkey_passphrase_required),
+            ErrorText.Rule("""\QThis key already has that key\E""", R.string.err_existing_subkey_already),
+            ErrorText.Rule("""\QThat key cannot be a subkey of this key\E""", R.string.err_existing_subkey_not_usable),
             // 4.7.0 (item 31): certifying other people's keys.
             ErrorText.Rule("""\QThis key cannot certify other keys\E""", R.string.err_certify_certifier),
             ErrorText.Rule("""\QThis key cannot be certified here\E""", R.string.err_certify_target),

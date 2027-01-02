@@ -1746,6 +1746,17 @@ class KeyRepository(
     }
 
     /**
+     * 4.9.0 (item 6): the stored certificate for reading User IDs and
+     * certifications, ML-DSA keys included (BcPqcCompat.certificateRing).
+     * Never for encrypting, signing or edits: those need [loadPublicKeyRing]
+     * or the composite paths.
+     */
+    fun loadCertificateRing(fingerprint: String): PGPPublicKeyRing? =
+        loadPublicKeyRing(fingerprint)
+            ?: store.loadPublicKey(fingerprint)?.takeIf { CompositeKeyFacade.isCompositePrimary(it) }
+                ?.let { com.pgpony.android.crypto.BcPqcCompat.certificateRing(it) }
+
+    /**
      * 4.4.1 (#36, Umotas): the public key ring to encrypt TO for a recipient.
      * Normal keys and standalone ML-KEM keys load through BouncyCastle as
      * usual. A composite ML-DSA signing key cannot (BC rejects its algo-30/31
@@ -2341,12 +2352,12 @@ class KeyRepository(
     /** True when [entity] is a key this device can certify: a certificate
      *  Bouncy Castle reads. 4.8.2 (item 5, #126): your own key pairs and
      *  card-backed keys too, so one of your keys can certify another;
-     *  certifierChoices leaves the target itself out. ML-DSA keys stay out. */
-    fun canBeCertified(entity: PGPKeyEntity): Boolean =
-        !entity.algorithm.isCompositeSign && loadPublicKeyRing(entity.fingerprint) != null
+     *  certifierChoices leaves the target itself out. 4.9.0 (item 6): and
+     *  ML-DSA keys. */
+    fun canBeCertified(entity: PGPKeyEntity): Boolean = loadCertificateRing(entity.fingerprint) != null
 
-    /** Your key pairs that can certify [targetFingerprint] now: software,
-     *  classical, unrevoked, unexpired, not marked Don't use, with the
+    /** Your key pairs that can certify [targetFingerprint] now: software
+     *  (4.9.0, item 6: ML-DSA too), unrevoked, unexpired, not marked Don't use, with the
      *  primary's secret here and the Certify capability. */
     suspend fun certifierChoices(targetFingerprint: String): List<PGPKeyEntity> =
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
@@ -2354,13 +2365,18 @@ class KeyRepository(
             // with the primary here (canCertify refuses a stub primary).
             val software = getAllKeys().filter {
                 it.isKeyPair && !it.isRevoked && !it.isExpired &&
-                    it.trustLevel != TrustLevel.DONT_USE && !it.algorithm.isCompositeSign &&
+                    it.trustLevel != TrustLevel.DONT_USE &&
                     !it.fingerprint.equals(targetFingerprint, ignoreCase = true)
             }.filter { e ->
+                compositeSecretRing(e.fingerprint)?.let { return@filter CertificationService.canCertifyComposite(it) }
                 loadSecretKeyRing(e.fingerprint)?.let { com.pgpony.android.crypto.CertificationService.canCertify(it) } == true
             }
             software + cardCertifierChoices(targetFingerprint).filter { c -> software.none { it.id == c.id } }
         }
+
+    /** 4.9.0 (item 6): the stored secret octets of an ML-DSA key pair, or null for any other key. */
+    private fun compositeSecretRing(fingerprint: String): ByteArray? =
+        store.loadPrivateKey(fingerprint)?.takeIf { CompositeKeyFacade.isCompositePrimary(it) }
 
     /** 4.7.0 RC4 (item 31): your keys whose certifying primary is on a card's signature slot. */
     private suspend fun cardCertifierChoices(targetFingerprint: String): List<PGPKeyEntity> =
@@ -2391,16 +2407,24 @@ class KeyRepository(
         val svc = com.pgpony.android.crypto.CertificationService
         val target = dao.getByFingerprint(targetFingerprint) ?: throw KeyRepoError.NotFound(targetFingerprint)
         if (!canBeCertified(target)) throw CertificationService.CertifyError(CERTIFY_TARGET_MESSAGE)
-        val ring = loadPublicKeyRing(targetFingerprint) ?: throw CertificationService.CertifyError(CERTIFY_TARGET_MESSAGE)
-        val certifier = loadSecretKeyRing(certifierFingerprint) ?: throw CertificationService.CertifyError(CERTIFY_CERTIFIER_MESSAGE)
+        val ring = loadCertificateRing(targetFingerprint) ?: throw CertificationService.CertifyError(CERTIFY_TARGET_MESSAGE)
+        val certifierPrimary = loadCertificateRing(certifierFingerprint)?.publicKey
+            ?: throw CertificationService.CertifyError(CERTIFY_CERTIFIER_MESSAGE)
+        val composite = compositeSecretRing(certifierFingerprint) // 4.9.0 (item 6)
         val made = try {
-            svc.certify(certifier, passphrase, ring, userIds, level, expirySeconds, exportable)
+            if (composite != null) {
+                svc.certifyComposite(composite, passphrase, ring, userIds, level, expirySeconds, exportable)
+            } else {
+                val certifier = loadSecretKeyRing(certifierFingerprint)
+                    ?: throw CertificationService.CertifyError(CERTIFY_CERTIFIER_MESSAGE)
+                svc.certify(certifier, passphrase, ring, userIds, level, expirySeconds, exportable)
+            }
         } catch (e: CertificationService.CertifyError) {
             throw CertificationService.CertifyError(
                 if (e.message == CERTIFY_CERTIFIER_MESSAGE) CERTIFY_CERTIFIER_MESSAGE else CERTIFY_TARGET_MESSAGE
             )
         }
-        keepCertifications(target, ring, certifier.publicKey, made, userIds, exportable)
+        keepCertifications(target, ring, certifierPrimary, made, userIds, exportable)
     }
 
     /**
@@ -2417,7 +2441,7 @@ class KeyRepository(
     ): Unit = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
         val target = dao.getByFingerprint(targetFingerprint) ?: throw KeyRepoError.NotFound(targetFingerprint)
         if (!canBeCertified(target)) throw CertificationService.CertifyError(CERTIFY_TARGET_MESSAGE)
-        val ring = loadPublicKeyRing(targetFingerprint) ?: throw CertificationService.CertifyError(CERTIFY_TARGET_MESSAGE)
+        val ring = loadCertificateRing(targetFingerprint) ?: throw CertificationService.CertifyError(CERTIFY_TARGET_MESSAGE)
         val certifier = loadPublicKeyRing(certifierFingerprint) ?: throw CertificationService.CertifyError(CERTIFY_CERTIFIER_MESSAGE)
         // The card's slot fingerprint is a label the card stores; each
         // signature has to verify under the certifier's primary before it is kept.
@@ -2431,10 +2455,7 @@ class KeyRepository(
         made: com.pgpony.android.crypto.CertificationService.Made,
         signer: org.bouncycastle.openpgp.PGPPublicKey,
         target: org.bouncycastle.openpgp.PGPPublicKey
-    ): Boolean = runCatching {
-        made.signature.init(org.bouncycastle.openpgp.operator.bc.BcPGPContentVerifierBuilderProvider(), signer)
-        made.signature.verifyCertification(made.userId, target)
-    }.getOrDefault(false)
+    ): Boolean = CertificationService.verifyCertification(made.signature, made.userId, target, signer)
 
     /** 4.8.2 (item 5): [primary] (with its new certifications) as the secret
      *  ring's primary public key. Secret material is untouched. */
@@ -2458,7 +2479,9 @@ class KeyRepository(
     ) {
         val svc = com.pgpony.android.crypto.CertificationService
         val targetFingerprint = target.fingerprint
-        if (exportable) {
+        if (exportable && target.algorithm.isCompositeSign) {
+            storeCompositeSignatures(target, made)
+        } else if (exportable) {
             val updated = svc.withSignatures(ring, made)
             store.storePublicKey(targetFingerprint, updated.encoded)
             // 4.8.2 (item 5, #126): a key pair's edits rebuild its public copy
@@ -2476,6 +2499,45 @@ class KeyRepository(
     }
 
     /**
+     * 4.9.0 (item 6): add [made] to an ML-DSA [target]'s stored octets: the
+     * public copy, and for a key pair the secret one too, since an edit
+     * rebuilds the public copy from it (as [keepInSecretRing] does for others).
+     */
+    private suspend fun storeCompositeSignatures(
+        target: PGPKeyEntity,
+        made: List<com.pgpony.android.crypto.CertificationService.Made>
+    ) {
+        val fingerprint = target.fingerprint
+        val public = store.loadPublicKey(fingerprint) ?: throw CertificationService.CertifyError(CERTIFY_TARGET_MESSAGE)
+        store.storePublicKey(fingerprint, CertificationService.withSignaturesRaw(public, made))
+        compositeSecretRing(fingerprint)?.let {
+            store.storePrivateKey(fingerprint, CertificationService.withSignaturesRaw(it, made))
+        }
+        dao.update(target.copy(armoredPublicKey = armoredAsStored(fingerprint, target.armoredPublicKey)))
+    }
+
+    /**
+     * 4.9.0 (item 6): add a certification revocation to [target]'s certificate,
+     * and to a key pair's secret ring too. The certification itself has been in
+     * both since 4.8.2, so a revocation in the public copy alone was lost at the
+     * next edit of the key and the withdrawn certification counted again.
+     */
+    private suspend fun storeRevocation(
+        target: PGPKeyEntity,
+        ring: PGPPublicKeyRing,
+        made: com.pgpony.android.crypto.CertificationService.Made
+    ) {
+        if (target.algorithm.isCompositeSign) {
+            storeCompositeSignatures(target, listOf(made))
+            return
+        }
+        val updated = CertificationService.withSignatures(ring, listOf(made))
+        store.storePublicKey(target.fingerprint, updated.encoded)
+        if (target.isKeyPair) keepInSecretRing(target.fingerprint, updated.publicKey)
+        dao.update(target.copy(armoredPublicKey = armoredAsStored(target.fingerprint, crypto.exportArmoredPublicKey(updated))))
+    }
+
+    /**
      * 4.7.0 RC4 (item 31): add a certification revocation [made] on the card
      * (signed in the card operation) to [targetFingerprint]'s certificate.
      */
@@ -2484,14 +2546,11 @@ class KeyRepository(
         certifierFingerprint: String,
         made: com.pgpony.android.crypto.CertificationService.Made
     ): Unit = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-        val svc = com.pgpony.android.crypto.CertificationService
         val target = dao.getByFingerprint(targetFingerprint) ?: throw KeyRepoError.NotFound(targetFingerprint)
-        val ring = loadPublicKeyRing(targetFingerprint) ?: throw CertificationService.CertifyError(CERTIFY_TARGET_MESSAGE)
+        val ring = loadCertificateRing(targetFingerprint) ?: throw CertificationService.CertifyError(CERTIFY_TARGET_MESSAGE)
         val certifier = loadPublicKeyRing(certifierFingerprint) ?: throw CertificationService.CertifyError(CERTIFY_CERTIFIER_MESSAGE)
         if (!verifiesBy(made, certifier.publicKey, ring.publicKey)) throw CertificationService.CertifyError(CERTIFY_CERTIFIER_MESSAGE)
-        val updated = svc.withSignatures(ring, listOf(made))
-        store.storePublicKey(targetFingerprint, updated.encoded)
-        dao.update(target.copy(armoredPublicKey = armoredAsStored(targetFingerprint, crypto.exportArmoredPublicKey(updated))))
+        storeRevocation(target, ring, made)
     }
 
     /**
@@ -2510,7 +2569,7 @@ class KeyRepository(
         val svc = com.pgpony.android.crypto.CertificationService
         if (localOnly) {
             // Removing a local one signs nothing, so a key on a card (no secret here) can do it too.
-            val certifierPublic = loadPublicKeyRing(certifierFingerprint)?.publicKey
+            val certifierPublic = loadCertificateRing(certifierFingerprint)?.publicKey
                 ?: throw CertificationService.CertifyError(CERTIFY_CERTIFIER_MESSAGE)
             val kept = svc.decodeLocal(store.loadLocalCertifications(targetFingerprint)).filterNot { m ->
                 m.userId == userId && issuedByKey(m.signature, certifierPublic.fingerprint, certifierPublic.keyID)
@@ -2518,27 +2577,31 @@ class KeyRepository(
             store.storeLocalCertifications(targetFingerprint, svc.encodeLocal(kept))
             return@withContext
         }
-        val certifier = loadSecretKeyRing(certifierFingerprint) ?: throw CertificationService.CertifyError(CERTIFY_CERTIFIER_MESSAGE)
         val target = dao.getByFingerprint(targetFingerprint) ?: throw KeyRepoError.NotFound(targetFingerprint)
-        val ring = loadPublicKeyRing(targetFingerprint) ?: throw CertificationService.CertifyError(CERTIFY_TARGET_MESSAGE)
-        val made = svc.revoke(certifier, passphrase, ring, userId)
-        val updated = svc.withSignatures(ring, listOf(made))
-        store.storePublicKey(targetFingerprint, updated.encoded)
-        dao.update(target.copy(armoredPublicKey = armoredAsStored(targetFingerprint, crypto.exportArmoredPublicKey(updated))))
+        val ring = loadCertificateRing(targetFingerprint) ?: throw CertificationService.CertifyError(CERTIFY_TARGET_MESSAGE)
+        val composite = compositeSecretRing(certifierFingerprint) // 4.9.0 (item 6)
+        val made = if (composite != null) {
+            svc.revokeComposite(composite, passphrase, ring, userId)
+        } else {
+            val certifier = loadSecretKeyRing(certifierFingerprint)
+                ?: throw CertificationService.CertifyError(CERTIFY_CERTIFIER_MESSAGE)
+            svc.revoke(certifier, passphrase, ring, userId)
+        }
+        storeRevocation(target, ring, made)
     }
 
     /** Every third-party certification of [fingerprint]'s User IDs, the
      *  local-only ones included, with each issuer's row when held. */
     suspend fun certificationsOf(fingerprint: String): List<CertificationRow> =
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-            val ring = loadPublicKeyRing(fingerprint) ?: return@withContext emptyList()
+            val ring = loadCertificateRing(fingerprint) ?: return@withContext emptyList()
             val all = getAllKeys()
             val local = com.pgpony.android.crypto.CertificationService.decodeLocal(store.loadLocalCertifications(fingerprint))
             fun entityFor(fp: String?, keyId: Long): PGPKeyEntity? =
                 all.firstOrNull { e -> fp != null && e.fingerprint.equals(fp, ignoreCase = true) }
                     ?: all.firstOrNull { e -> e.longKeyId.equals(String.format("%016X", keyId), ignoreCase = true) }
             val certs = com.pgpony.android.crypto.CertificationService.certifications(ring, local) { fp, keyId ->
-                entityFor(fp, keyId)?.let { loadPublicKeyRing(it.fingerprint)?.publicKey }
+                entityFor(fp, keyId)?.let { loadCertificateRing(it.fingerprint)?.publicKey }
             }
             certs.map { CertificationRow(it, entityFor(it.issuerFingerprint, it.issuerKeyId)) }
         }
@@ -2798,7 +2861,7 @@ class KeyRepository(
         try {
             val seq = com.pgpony.android.data.CertifiedTrust.nextSeq()
             com.pgpony.android.data.CertifiedTrust.refresh(
-                seq, dao.getAllKeys(), fingerprints, ::loadPublicKeyRing, ::localCertificationsOf, ::certificationStamp
+                seq, dao.getAllKeys(), fingerprints, ::loadCertificateRing, ::localCertificationsOf, ::certificationStamp
             )
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
@@ -2808,7 +2871,7 @@ class KeyRepository(
     }
 
     private fun refreshCertifiedTrustLater(seq: Long, keys: List<PGPKeyEntity>) {
-        com.pgpony.android.data.CertifiedTrust.refreshLater(seq, keys, ::loadPublicKeyRing, ::localCertificationsOf, ::certificationStamp)
+        com.pgpony.android.data.CertifiedTrust.refreshLater(seq, keys, ::loadCertificateRing, ::localCertificationsOf, ::certificationStamp)
     }
 
     private fun localCertificationsOf(fingerprint: String): List<Pair<String, org.bouncycastle.openpgp.PGPSignature>> =
@@ -3857,6 +3920,90 @@ class KeyRepository(
         expirationSeconds: Long?,
         passphrase: String?
     ) = addSubkeyEdit(fingerprint, type, expirationSeconds, passphrase)
+
+    // ── 4.9.0 (item 8): an existing key as a subkey ─────────────────────
+
+    /** A key of one of your key pairs that can become a subkey of another. */
+    data class ExistingSubkeyChoice(
+        val source: PGPKeyEntity,
+        val fingerprint: String,
+        val algorithmLabel: String,
+        val isPrimary: Boolean,
+        val uses: List<ClassicalSubkeyGen.Capability>
+    )
+
+    /** Your keys that can become a subkey of [targetFingerprint], by key pair. */
+    suspend fun existingSubkeyChoices(targetFingerprint: String): List<ExistingSubkeyChoice> =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            val target = dao.getByFingerprint(targetFingerprint)?.takeIf { it.isKeyPair } ?: return@withContext emptyList()
+            val certificate = loadCertificateRing(targetFingerprint) ?: return@withContext emptyList()
+            val existing = com.pgpony.android.crypto.ExistingSubkey
+            val into = com.pgpony.android.crypto.ExistingSubkey.Target(
+                certificate.publicKey.version,
+                target.algorithm.isCompositeSign,
+                certificate.publicKeys.asSequence()
+                    .map { org.bouncycastle.util.encoders.Hex.toHexString(it.fingerprint).uppercase() }.toSet()
+            )
+            getAllKeys().filter {
+                it.isKeyPair && !it.isRevoked && !it.isExpired && it.trustLevel != TrustLevel.DONT_USE &&
+                    !it.fingerprint.equals(targetFingerprint, ignoreCase = true)
+            }.flatMap { e ->
+                val secret = store.loadPrivateKey(e.fingerprint) ?: return@flatMap emptyList()
+                val public = store.loadPublicKey(e.fingerprint) ?: return@flatMap emptyList()
+                runCatching {
+                    existing.candidates(secret, sourceRing(e, secret), public, into).map { c ->
+                        ExistingSubkeyChoice(
+                            e, c.fingerprintHex,
+                            com.pgpony.android.crypto.KeyAlgorithmLabel.of(c.key.publicKey)
+                                ?: crypto.detectAlgorithm(c.key.publicKey).displayName,
+                            c.isPrimary, c.uses
+                        )
+                    }
+                }.getOrDefault(emptyList())
+            }
+        }
+
+    /** The classical ring of [source]'s [secret]; null for an ML-DSA key pair. */
+    private fun sourceRing(source: PGPKeyEntity, secret: ByteArray): PGPSecretKeyRing? =
+        if (CompositeKeyFacade.isCompositePrimary(secret)) null else loadSecretKeyRing(source.fingerprint)
+
+    /**
+     * Bind [subkeyFingerprint], a key of your key pair [sourceFingerprint], as a
+     * subkey of [targetFingerprint] for [use]. The source key is not changed.
+     */
+    suspend fun addExistingSubkey(
+        targetFingerprint: String,
+        sourceFingerprint: String,
+        subkeyFingerprint: String,
+        use: ClassicalSubkeyGen.Capability,
+        expiresAtEpochSeconds: Long?,
+        passphrase: String?,
+        sourcePassphrase: String?
+    ): Unit = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+        val existing = com.pgpony.android.crypto.ExistingSubkey
+        val entity = dao.getByFingerprint(targetFingerprint) ?: throw KeyRepoError.NotFound(targetFingerprint)
+        val source = dao.getByFingerprint(sourceFingerprint) ?: throw KeyRepoError.NotFound(sourceFingerprint)
+        val key = store.loadPrivateKey(sourceFingerprint)?.let { existing.find(it, sourceRing(source, it), subkeyFingerprint) }
+            ?: throw ClassicalSubkeyGen.SubkeyAddError(existing.NOT_USABLE_MESSAGE)
+        val composite = compositeSecretRing(targetFingerprint)
+        if (composite != null) {
+            val pass = passphrase?.takeIf { it.isNotEmpty() }?.toCharArray()
+            val updated = existing.addToComposite(composite, key, use, passphrase, sourcePassphrase, expiresAtEpochSeconds)
+            val restored = if (pass != null) CompositeKeyFacade.reprotect(updated, pass, pass) else updated
+            store.storePrivateKey(targetFingerprint, restored)
+            store.storePublicKey(targetFingerprint, CompositeKeyFacade.publicRingOf(restored))
+            dao.update(entity.copy(armoredPublicKey = armoredAsStored(targetFingerprint, entity.armoredPublicKey)))
+        } else {
+            val ring = loadSecretKeyRing(targetFingerprint)
+                ?: throw ClassicalSubkeyGen.SubkeyAddError("Secret key ring could not be loaded for $targetFingerprint")
+            val updated = existing.add(ring, key, use, passphrase, sourcePassphrase, expiresAtEpochSeconds)
+            val public = PGPPublicKeyRing(updated.publicKeys.asSequence().toList())
+            storeEditedPublicKey(targetFingerprint, public.encoded)
+            storeEditedPrivateKey(targetFingerprint, updated.encoded)
+            dao.update(entity.copy(armoredPublicKey = armoredAsStored(targetFingerprint, crypto.exportArmoredPublicKey(public))))
+        }
+        stampLocalEdit(targetFingerprint)
+    }
 
     /**
      * Add a classical subkey (RSA / Ed25519 / X25519) to an existing

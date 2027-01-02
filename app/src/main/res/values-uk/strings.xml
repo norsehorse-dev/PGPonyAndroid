@@ -928,7 +928,9 @@
     <string name="key_detail_subkey_action_failed">Не вдалося виконати дію з підключем. Спробуйте ще раз.</string>
     <string name="key_detail_add_subkey_type_rsa_2048_sign">RSA 2048 (підпис)</string>
     <string name="key_detail_add_subkey_type_rsa_2048_encrypt">RSA 2048 (шифрування)</string>
+    <string name="key_detail_add_subkey_type_rsa_3072_sign">RSA 3072 (підпис)</string>
     <string name="key_detail_add_subkey_type_rsa_4096_sign">RSA 4096 (підпис)</string>
+    <string name="key_detail_add_subkey_type_rsa_3072_encrypt">RSA 3072 (шифрування)</string>
     <string name="key_detail_add_subkey_type_rsa_4096_encrypt">RSA 4096 (шифрування)</string>
     <string name="key_detail_add_subkey_type_ed25519_sign">Ed25519 (підпис)</string>
     <string name="key_detail_add_subkey_type_x25519_encrypt">X25519 (шифрування)</string>
@@ -937,6 +939,7 @@
     <string name="key_detail_add_subkey_type_mldsa65">ML-DSA-65 (підпис)</string>
     <string name="key_detail_add_subkey_type_mldsa87">ML-DSA-87 (підпис)</string>
     <string name="key_detail_add_subkey_type_rsa_2048_auth">RSA 2048 (автентифікація)</string>
+    <string name="key_detail_add_subkey_type_rsa_3072_auth">RSA 3072 (автентифікація)</string>
     <string name="key_detail_add_subkey_type_rsa_4096_auth">RSA 4096 (автентифікація)</string>
     <string name="key_detail_add_subkey_type_ed25519_auth">Ed25519 (автентифікація)</string>
     <string name="key_detail_action_delete_key">Видалити ключ</string>
@@ -3068,7 +3071,7 @@
     <string name="key_detail_primary_on_card">Основний ключ: у слоті підпису ключа безпеки, де він підписує та сертифікує.</string>
 
     <!-- 4.7.0 RC4 (item 31, card): certifying with a key whose primary is on a security key. -->
-    <string name="certify_no_certifier_card">Жодна з ваших пар ключів не може тут сертифікувати. Для сертифікації потрібна пара ключів, основний ключ якої може сертифікувати, із закритим ключем на цьому пристрої або на ключі безпеки. Ключі ML-DSA поки не можуть сертифікувати.</string>
+    <string name="certify_no_certifier_card">Жодна з ваших пар ключів не може тут сертифікувати. Для сертифікації потрібна пара ключів, основний ключ якої може сертифікувати, із закритим ключем на цьому пристрої або на ключі безпеки.</string>
     <string name="certify_card_hint">Після натискання «Сертифікувати» прикладіть ключ безпеки до телефона або під’єднайте його.</string>
     <string name="err_certify_card_mismatch">На цьому ключі безпеки немає ключа, вибраного для сертифікації</string>
 
@@ -3204,7 +3207,7 @@
     <string name="self_sig_hash_label">Хеш для нових підписів</string>
     <string name="self_sig_hash_hint">Обидва варіанти безпечні. SHA-512 підходить для ключів RSA завдовжки 3072 біти й більше, а також для ключів, підписи яких уже його використовують.</string>
     <string name="settings_signature_hash_label">Хеш підпису</string>
-    <string name="settings_signature_hash_help">Хеш, який використовується, коли ключ на цьому телефоні підписує текст або файли. Обидва варіанти безпечні. Ключі ECDSA та Ed448 і далі використовують довший хеш, коли він їм потрібен, а ключі на апаратному ключі безпеки підписують за допомогою SHA-256.</string>
+    <string name="settings_signature_hash_help">Хеш, який використовується, коли ключ на цьому телефоні підписує текст або файли. Усі варіанти безпечні. Ключі ECDSA та Ed448 і далі використовують довший хеш, коли він їм потрібен, а ключі на апаратному ключі безпеки підписують за допомогою SHA-256.</string>
     <!-- 4.8.0 RC4 (4l) -->
     <string name="keyring_generate_algorithm_caption_ecdsa">Підпис ECDSA і шифрування ECDH на тій самій кривій (OpenPGP v4). Ключі безпеки підтримують різні криві, тому перед перенесенням ключа перевірте, чи підтримує ваш ключ безпеки цю криву.</string>
     <!-- 4.8.0 RC4 (#71) -->
@@ -3411,4 +3414,21 @@
     <string name="provider_x25519_key">Ключ: %1$s\n%2$s</string>
     <string name="provider_x25519_count">Кількість узгоджень: %1$d</string>
     <string name="provider_x25519_card_body">%1$s хоче використати ключ шифрування на вашому апаратному ключі для узгодження ключів X25519. Дозвольте це, лише якщо ви щойно розпочали цю дію в застосунку %1$s. Введіть PIN картки, потім прикладіть ключ до задньої панелі телефона.</string>
+    <!-- 4.9.0 RC2 (items 5, 8 and 15). -->
+    <string name="settings_signature_hash_sha3_note">GnuPG і багато поштових застосунків не можуть перевіряти підписи SHA-3. Вибирайте такий хеш, лише якщо отримувачі ваших підписів користуються застосунком, який це вміє.</string>
+    <string name="settings_signature_hash_pq_label">Хеш підпису для ключів ML-DSA</string>
+    <string name="settings_signature_hash_pq_default">За замовчуванням</string>
+    <string name="settings_signature_hash_pq_help">За замовчуванням: SHA-256 для ML-DSA-65 і SHA-512 для ML-DSA-87. ML-DSA-87 підписує з SHA3-512 за будь-якого з варіантів SHA-3.</string>
+    <string name="keyring_generate_algorithm_caption_rsa_3072">Класичні ключі RSA (OpenPGP v4), за стійкістю приблизно як Ed25519. Менші та швидші, ніж RSA 4096.</string>
+    <string name="add_subkey_source_new">Новий ключ</string>
+    <string name="add_subkey_source_existing">Наявний ключ</string>
+    <string name="add_subkey_existing_label">Ключ, який додається</string>
+    <string name="add_subkey_existing_primary">%1$s, основний ключ</string>
+    <string name="add_subkey_existing_subkey">%1$s, підключ %2$s</string>
+    <string name="add_subkey_existing_hint">Відбиток ключа не змінюється, як і пара ключів, з якої його взято. Обидві пари міститимуть той самий закритий ключ.</string>
+    <string name="add_subkey_existing_passphrase_label">Парольна фраза ключа, який додається (якщо є)</string>
+    <string name="err_existing_subkey_passphrase">Неправильна парольна фраза ключа, який ви додаєте</string>
+    <string name="err_existing_subkey_passphrase_required">Для ключа, який ви додаєте, потрібна його парольна фраза</string>
+    <string name="err_existing_subkey_already">Ключ, який ви додаєте, уже є в цьому ключі</string>
+    <string name="err_existing_subkey_not_usable">Ключ, який ви додаєте, не може бути підключем цього ключа</string>
 </resources>

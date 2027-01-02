@@ -12,10 +12,15 @@
 // which nothing that exports, shares, uploads or pairs a key reads.
 // Revoking a certification you made is a 0x30 over the same User ID.
 //
-// Scope for 4.7.0 RC2: software certifiers and targets that Bouncy Castle
-// reads (v4 and v6 classical keys). A composite ML-DSA certifier or target is
-// not offered yet: a composite signature inside a classical certificate would
-// stop Bouncy Castle from loading that certificate at all.
+// 4.9.0 (item 6): ML-DSA keys in both directions. As a target, an ML-DSA key's
+// certificate is read whole (BcPqcCompat.certificateRing) and any certifier
+// signs over it as over another key. As a certifier, an ML-DSA primary makes a
+// v6 composite signature with PGPony's own signer ([certifyComposite],
+// [revokeComposite]), and [verifyCertification] checks one. Bouncy Castle 1.87
+// reads such a signature inside a classical certificate; on 1.85 it made the
+// whole certificate unreadable, which is why this was off. The key octets a
+// signature covers are framed by the version of the signature, not of the key
+// (RFC 9580 5.2.4), so a v4 key certifies a v6 one and the other way round.
 //
 // 4.7.0 RC4 (item 31, card): a certifier whose primary sits in an OpenPGP
 // card's signature slot certifies on the card ([certifyOnCard], [revokeOnCard]),
@@ -25,6 +30,10 @@
 
 package com.pgpony.android.crypto
 
+import com.pgpony.android.crypto.pqc.CompositeKeyFacade
+import com.pgpony.android.crypto.pqc.CompositeSigHash
+import com.pgpony.android.crypto.pqc.CompositeSigPacket
+import com.pgpony.android.crypto.pqc.CompositeSignSuite
 import org.bouncycastle.bcpg.HashAlgorithmTags
 import org.bouncycastle.bcpg.SignatureSubpacketTags
 import org.bouncycastle.bcpg.sig.Exportable
@@ -36,6 +45,7 @@ import org.bouncycastle.openpgp.PGPSecretKeyRing
 import org.bouncycastle.openpgp.PGPSignature
 import org.bouncycastle.openpgp.PGPSignatureList
 import org.bouncycastle.openpgp.PGPSignatureSubpacketGenerator
+import org.bouncycastle.openpgp.PGPSignatureSubpacketVector
 import org.bouncycastle.openpgp.bc.BcPGPObjectFactory
 import org.bouncycastle.openpgp.operator.bc.BcPGPContentSignerBuilder
 import org.bouncycastle.openpgp.operator.bc.BcPGPContentVerifierBuilderProvider
@@ -113,22 +123,176 @@ object CertificationService {
         exportable: Boolean,
         now: Date = Date()
     ): List<Made> {
-        val targetPrimary = target.publicKey
-        if (targetPrimary.fingerprint.contentEquals(certifier.publicKey.fingerprint)) {
-            throw CertifyError("A key cannot certify itself")
-        }
-        val available = targetPrimary.userIDs.asSequence().toSet()
-        val missing = userIds.filter { it !in available }
-        if (userIds.isEmpty() || missing.isNotEmpty()) throw CertifyError("Pick at least one User ID of this key to certify")
+        requireTarget(target, certifier.publicKey.fingerprint, userIds)
         val privateKey = unlockPrimary(certifier, passphrase)
         val signerPub = certifier.publicKey
-        return makeCertifications(signerPub, target, userIds, level, expirySeconds, exportable, now) { type ->
+        return makeCertifications(signerPub, target, userIds, level, expirySeconds, exportable, now, generatorSigner { type ->
             PonySigGen(BcPGPContentSignerBuilder(signerPub.algorithm, HashAlgorithmTags.SHA512), signerPub)
                 .apply { init(type, privateKey) }
+        })
+    }
+
+    /** [target] is another key than the certifier and carries every one of [userIds]. */
+    private fun requireTarget(target: PGPPublicKeyRing, certifierFingerprint: ByteArray, userIds: List<String>) {
+        val targetPrimary = target.publicKey
+        if (targetPrimary.fingerprint.contentEquals(certifierFingerprint)) throw CertifyError("A key cannot certify itself")
+        val available = targetPrimary.userIDs.asSequence().toSet()
+        if (userIds.isEmpty() || userIds.any { it !in available }) {
+            throw CertifyError("Pick at least one User ID of this key to certify")
         }
     }
 
-    /** One signature per User ID by [signerPub], from generators [newGenerator] makes. */
+    /** Makes one signature of a type over a User ID on a key, with these hashed subpackets. */
+    private fun interface CertSigner {
+        fun sign(type: Int, hashed: PGPSignatureSubpacketVector, userId: String, target: PGPPublicKey): PGPSignature
+    }
+
+    /** A [CertSigner] over Bouncy Castle generators (a key on the phone or on a card). */
+    private fun generatorSigner(newGenerator: (Int) -> PonySigGen): CertSigner = CertSigner { type, hashed, userId, target ->
+        val gen = newGenerator(type)
+        gen.setHashedSubpackets(hashed)
+        gen.generateCertification(userId, target)
+    }
+
+    // ── 4.9.0 (item 6): certifying with an ML-DSA key ───────────────────
+
+    /** True when the ML-DSA key pair in [secretRing] (raw octets) may certify:
+     *  its primary's secret is here, it carries Certify and it is not revoked. */
+    fun canCertifyComposite(secretRing: ByteArray): Boolean = runCatching {
+        if (!CompositeKeyFacade.isCompositePrimary(secretRing) || !CompositeKeyFacade.hasSecretPrimary(secretRing)) return false
+        if (CertificateBindings.analyze(secretRing)?.primaryRevoked != false) return false
+        val flags = CompositeKeyFacade.primaryKeyFlags(secretRing)
+        flags == null || flags and CERTIFY_FLAG != 0
+    }.getOrDefault(false)
+
+    private const val CERTIFY_FLAG = 0x01
+
+    /** [certify] with the ML-DSA key pair in [certifier] (raw octets). */
+    fun certifyComposite(
+        certifier: ByteArray,
+        passphrase: String?,
+        target: PGPPublicKeyRing,
+        userIds: List<String>,
+        level: Level,
+        expirySeconds: Long?,
+        exportable: Boolean,
+        now: Date = Date()
+    ): List<Made> {
+        val signer = CompositeCertSigner.unlock(certifier, passphrase)
+        requireTarget(target, signer.publicKey.fingerprint, userIds)
+        return makeCertifications(signer.publicKey, target, userIds, level, expirySeconds, exportable, now, signer)
+    }
+
+    /** [revoke] with the ML-DSA key pair in [certifier] (raw octets). */
+    fun revokeComposite(
+        certifier: ByteArray,
+        passphrase: String?,
+        target: PGPPublicKeyRing,
+        userId: String,
+        now: Date = Date()
+    ): Made {
+        val signer = CompositeCertSigner.unlock(certifier, passphrase)
+        return revocation(signer.publicKey, target, userId, now, signer)
+    }
+
+    /** An unlocked ML-DSA primary. Key signatures keep the suite's own hash,
+     *  whatever is chosen in Settings for documents. */
+    private class CompositeCertSigner(
+        val publicKey: PGPPublicKey,
+        private val suite: CompositeSignSuite,
+        private val secret: ByteArray
+    ) : CertSigner {
+        override fun sign(type: Int, hashed: PGPSignatureSubpacketVector, userId: String, target: PGPPublicKey): PGPSignature {
+            val area = ByteArrayOutputStream().also { o -> hashed.toArray().forEach { it.encode(o) } }.toByteArray()
+            val hash = CompositeSigPacket.defaultHash(suite)
+            val salt = CompositeSigPacket.newSalt(hashAlgorithm = hash)
+            val digest = CompositeSigHash.v6DocumentDigest(
+                hashAlgorithm = hash,
+                salt = salt,
+                data = v6CertificationData(target, userId),
+                signatureType = type,
+                publicKeyAlgorithm = suite.algId,
+                hashedSubpacketBody = area
+            )
+            val packet = CompositeSigPacket.signaturePacket(suite, secret, type, area, salt, digest, hash)
+            return parseSignature(packet) ?: throw CertifyError("This key cannot certify other keys")
+        }
+
+        companion object {
+            fun unlock(ring: ByteArray, passphrase: String?): CompositeCertSigner {
+                if (!CompositeKeyFacade.hasSecretPrimary(ring)) throw OfflinePrimaryException()
+                if (!canCertifyComposite(ring)) throw CertifyError("This key cannot certify other keys")
+                val pass = passphrase?.takeIf { it.isNotEmpty() }?.toCharArray()
+                val protected = CompositeKeyFacade.isProtected(ring)
+                if (protected && pass == null) throw PGPCryptoError.PassphraseRequired()
+                val info = try {
+                    CompositeKeyFacade.parse(ring, pass)
+                } catch (e: PGPCryptoError) {
+                    throw e
+                } catch (e: Exception) {
+                    if (protected) throw PGPCryptoError.InvalidPassphrase()
+                    throw CertifyError("This key cannot certify other keys")
+                }
+                val secret = info.compositeSecret ?: throw PGPCryptoError.PassphraseRequired()
+                val public = BcPqcCompat.certificateRing(CompositeKeyFacade.publicRingOf(ring))?.publicKey
+                    ?: throw CertifyError("This key cannot certify other keys")
+                return CompositeCertSigner(public, info.suite, secret)
+            }
+        }
+    }
+
+    /** The octets a v6 certification of [userId] on [target] hashes before its trailer (RFC 9580 5.2.4). */
+    private fun v6CertificationData(target: PGPPublicKey, userId: String): ByteArray {
+        val key = target.publicKeyPacket.encodedContents
+        val uid = userId.toByteArray(Charsets.UTF_8)
+        return ByteArrayOutputStream(key.size + uid.size + 10).apply {
+            write(0x9B); write32(this, key.size); write(key)
+            write(0xB4); write32(this, uid.size); write(uid)
+        }.toByteArray()
+    }
+
+    private fun parseSignature(packet: ByteArray): PGPSignature? =
+        runCatching { (BcPGPObjectFactory(packet).nextObject() as? PGPSignatureList)?.takeIf { it.size() == 1 }?.get(0) }.getOrNull()
+
+    /**
+     * [sig] over [userId] on [target] verifies under [signer]. Bouncy Castle
+     * checks a classical signer; an ML-DSA signer goes through
+     * CertificateBindings, which refuses a weak digest, a missing creation
+     * time and a critical subpacket it does not know.
+     */
+    fun verifyCertification(sig: PGPSignature, userId: String, target: PGPPublicKey, signer: PGPPublicKey): Boolean = runCatching {
+        if (CompositeSignSuite.forAlgId(signer.algorithm) != null) {
+            val body = CertificateBindings.packets(sig.encoded).firstOrNull { it.tag == 2 }?.body ?: return false
+            return CertificateBindings.verify(
+                CertificateBindings.SigBody(body),
+                CertificateBindings.KeyBody(signer.publicKeyPacket.encodedContents),
+                v6CertificationData(target, userId)
+            )
+        }
+        sig.init(BcPGPContentVerifierBuilderProvider(), signer)
+        sig.verifyCertification(userId, target)
+    }.getOrDefault(false)
+
+    /**
+     * [certificate] (raw octets, public or secret) with [made] added after the
+     * signatures of their User IDs. For an ML-DSA target, whose stored octets
+     * are not re-encoded by Bouncy Castle; every other packet is left as it is.
+     */
+    fun withSignaturesRaw(certificate: ByteArray, made: List<Made>): ByteArray {
+        val out = ByteArrayOutputStream(certificate.size + made.size * 8192)
+        var pending: List<Made> = emptyList()
+        for (p in CertificateBindings.packets(certificate)) {
+            if (p.tag != 2) {
+                pending.forEach { out.write(it.signature.encoded) }
+                pending = if (p.tag == 13) made.filter { it.userId == String(p.body, Charsets.UTF_8) } else emptyList()
+            }
+            out.write(CertificateBindings.frame(p.tag, p.body))
+        }
+        pending.forEach { out.write(it.signature.encoded) }
+        return out.toByteArray()
+    }
+
+    /** One signature per User ID by [signerPub], made by [signer]. */
     private fun makeCertifications(
         signerPub: PGPPublicKey,
         target: PGPPublicKeyRing,
@@ -137,18 +301,16 @@ object CertificationService {
         expirySeconds: Long?,
         exportable: Boolean,
         now: Date,
-        newGenerator: (Int) -> PonySigGen
+        signer: CertSigner
     ): List<Made> {
         val targetPrimary = target.publicKey
         return userIds.map { uid ->
-            val gen = newGenerator(level.sigType)
             val hashed = PGPSignatureSubpacketGenerator()
             hashed.setSignatureCreationTime(false, now)
             hashed.setIssuerFingerprint(false, signerPub)
             if (expirySeconds != null && expirySeconds > 0) hashed.setSignatureExpirationTime(true, expirySeconds)
             if (!exportable) hashed.setExportable(true, false)
-            gen.setHashedSubpackets(hashed.generate())
-            Made(uid, gen.generateCertification(uid, targetPrimary))
+            Made(uid, signer.sign(level.sigType, hashed.generate(), uid, targetPrimary))
         }
     }
 
@@ -220,19 +382,12 @@ object CertificationService {
         exportable: Boolean,
         now: Date = Date()
     ): List<Made> {
-        val targetPrimary = target.publicKey
-        if (targetPrimary.fingerprint.contentEquals(certifier.publicKey.fingerprint)) {
-            throw CertifyError("A key cannot certify itself")
-        }
-        val available = targetPrimary.userIDs.asSequence().toSet()
-        if (userIds.isEmpty() || userIds.any { it !in available }) {
-            throw CertifyError("Pick at least one User ID of this key to certify")
-        }
+        requireTarget(target, certifier.publicKey.fingerprint, userIds)
         if (!canCertifyOnCard(certifier)) throw CertifyError("This key cannot certify other keys")
         requireCardHolds(certifier, cardSigFingerprint)
         val signerPub = certifier.publicKey
         return unwrapCard {
-            makeCertifications(signerPub, target, userIds, level, expirySeconds, exportable, now, cardGenerator(session, pin, signerPub))
+            makeCertifications(signerPub, target, userIds, level, expirySeconds, exportable, now, generatorSigner(cardGenerator(session, pin, signerPub)))
         }
     }
 
@@ -249,7 +404,7 @@ object CertificationService {
         if (!canCertifyOnCard(certifier)) throw CertifyError("This key cannot certify other keys")
         requireCardHolds(certifier, cardSigFingerprint)
         val signerPub = certifier.publicKey
-        return unwrapCard { revocation(signerPub, target, userId, now, cardGenerator(session, pin, signerPub)) }
+        return unwrapCard { revocation(signerPub, target, userId, now, generatorSigner(cardGenerator(session, pin, signerPub))) }
     }
 
     /** A card error (wrong PIN, card gone) surfaces as itself, not as BC's wrapper. */
@@ -271,10 +426,10 @@ object CertificationService {
     ): Made {
         val privateKey = unlockPrimary(certifier, passphrase)
         val signerPub = certifier.publicKey
-        return revocation(signerPub, target, userId, now) { type ->
+        return revocation(signerPub, target, userId, now, generatorSigner { type ->
             PonySigGen(BcPGPContentSignerBuilder(signerPub.algorithm, HashAlgorithmTags.SHA512), signerPub)
                 .apply { init(type, privateKey) }
-        }
+        })
     }
 
     private fun revocation(
@@ -282,15 +437,13 @@ object CertificationService {
         target: PGPPublicKeyRing,
         userId: String,
         now: Date,
-        newGenerator: (Int) -> PonySigGen
+        signer: CertSigner
     ): Made {
-        val gen = newGenerator(PGPSignature.CERTIFICATION_REVOCATION)
         val hashed = PGPSignatureSubpacketGenerator()
         hashed.setSignatureCreationTime(false, now)
         hashed.setIssuerFingerprint(false, signerPub)
         hashed.setRevocationReason(false, RevocationReasonTags.NO_REASON, "")
-        gen.setHashedSubpackets(hashed.generate())
-        return Made(userId, gen.generateCertification(userId, target.publicKey))
+        return Made(userId, signer.sign(PGPSignature.CERTIFICATION_REVOCATION, hashed.generate(), userId, target.publicKey))
     }
 
     /** [target] with [made] added to its primary's User IDs. */
@@ -332,13 +485,13 @@ object CertificationService {
                 val signer = issuer(fp, cert.keyID)
                 val status = when {
                     signer == null -> Status.SIGNER_UNKNOWN
-                    verifies(cert, uid, primary, signer) -> Status.VERIFIED
+                    verifyCertification(cert, uid, primary, signer) -> Status.VERIFIED
                     else -> Status.FAILED
                 }
                 val revoked = signer != null && group.any {
                     it.signatureType == PGPSignature.CERTIFICATION_REVOCATION &&
                         it.creationTime.time >= cert.creationTime.time &&
-                        verifies(it, uid, primary, signer)
+                        verifyCertification(it, uid, primary, signer)
                 }
                 val expSeconds = cert.hashedSubPackets?.signatureExpirationTime ?: 0L
                 out.add(
@@ -391,7 +544,7 @@ object CertificationService {
                 val sl = read32(data, p); p += 4
                 require(sl in 1..1_000_000 && p + sl <= data.size)
                 val sigBytes = data.copyOfRange(p, p + sl); p += sl
-                val sig = (BcPGPObjectFactory(sigBytes).nextObject() as? PGPSignatureList)?.takeIf { it.size() == 1 }?.get(0)
+                val sig = parseSignature(sigBytes)
                 if (sig != null) out.add(Made(uid, sig))
             }
         }
@@ -416,11 +569,6 @@ object CertificationService {
             throw CertifyError("This key cannot certify other keys")
         }
     }
-
-    private fun verifies(sig: PGPSignature, uid: String, target: PGPPublicKey, signer: PGPPublicKey): Boolean = runCatching {
-        sig.init(BcPGPContentVerifierBuilderProvider(), signer)
-        sig.verifyCertification(uid, target)
-    }.getOrDefault(false)
 
     private fun issuerFp(sig: PGPSignature): String? {
         val fp = sig.hashedSubPackets?.issuerFingerprint ?: sig.unhashedSubPackets?.issuerFingerprint

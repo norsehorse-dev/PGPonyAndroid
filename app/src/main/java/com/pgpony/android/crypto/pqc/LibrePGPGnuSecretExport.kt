@@ -61,7 +61,8 @@ object LibrePGPGnuSecretExport {
         // 4.6.0 (item 13): libgcrypt's names; q is the uncompressed point.
         EccCurve.BRAINPOOL_P256R1 -> "brainpoolP256r1"
         EccCurve.BRAINPOOL_P384R1 -> "brainpoolP384r1"
-        else -> throw IllegalArgumentException("no gpg curve name for $curve")
+        EccCurve.BRAINPOOL_P512R1 -> "brainpoolP512r1"
+        EccCurve.NIST_P521 -> "NIST P-521"
     }
 
     private fun kyberName(level: MlkemLevel): String =

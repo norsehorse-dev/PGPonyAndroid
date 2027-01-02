@@ -10,10 +10,10 @@ own next releases.
 Checked against the code at aac3dbe and the 4.8.x release notes.
 
 - Done: 2 (4.8.4), 7 (4.8.5, not for ML-DSA keys), 10 (4.8.5, PR #131), 11 (4.8.5).
-- Partly done: 3 (hiding tabs shipped in 4.8.4, themes are open), 5 (SHA-256 and SHA-512 shipped in 4.8.4, SHA-384
-  and SHA-3 are open), 14 (4.8.6 only says why an SLH-DSA key doesn't import), 16 (linked apps follow the fingerprint
+- Published in RC1: 9, 17, 18. Written for RC2: 5, 6, 8, 15, 20.
+- Partly done: 3 (hiding tabs shipped in 4.8.4, themes are open), 14 (4.8.6 only says why an SLH-DSA key doesn't import), 16 (linked apps follow the fingerprint
   settings since 4.8.6, the Keystore half is open).
-- Open: 1, 4, 6, 8, 9, 12, 13, 15, 17, 18, 19.
+- Open: 1, 4, 12, 13, 19.
 - Left over from shipped items, not placed: backups and pairing don't carry the chosen signing and SSH subkeys (item
   2), and ML-DSA keys have no subkeys-only export (item 7).
 
@@ -23,7 +23,7 @@ DECIDED (30 December 2026). One RC at a time: the next one is started only when 
 published.
 
 - RC1, card code: 17, 9, 18. The hardware ID test goes in before the card paths change.
-- RC2, certificates and signatures: 6, 8, 5, 15.
+- RC2, certificates and signatures: 6, 8, 5, 15. Added 1 January 2027: 20.
 - RC3, composite keys with NIST and brainpool curves: 12, 13. Both pair ML-DSA with ECDSA.
 - RC4, SLH-DSA: 14.
 - RC5, Keystore authentication: 16. After the key types, so one pass covers every path that opens a secret. It also
@@ -134,9 +134,11 @@ DECIDED (12 December 2026): opt-in, in 4.9.0. The default stays SHA-2.
 - SHA3-256 and SHA3-512 become choices in the Signature hash setting, applied to the post-quantum composites only.
   ML-DSA-87 + Ed448 takes SHA3-512 for either choice, since it keeps a 512-bit digest (4.8.5 item 15).
 - Verifying needs nothing: `CompositeSigHash` and `SignaturePolicy` already take both.
-- Whether the classical key types get SHA-3 too is NOT decided, and neither is how the setting words a choice that
-  only applies to some keys.
-- Check before building: which other RFC 9980 implementations verify a SHA-3 document signature.
+
+DECIDED (30 December 2026):
+- ML-DSA keys get their own row in Settings: Default, SHA3-256, SHA3-512.
+- The other key types may sign with SHA-3 too, in the Signature hash row: SHA-256, SHA-384, SHA-512, SHA3-256,
+  SHA3-512. A note about programs that can't check SHA-3 shows while one of them is chosen.
 
 ## 6. Certifying with and certifying ML-DSA keys
 
@@ -149,7 +151,8 @@ because Certify goes through Bouncy Castle, which can't load an ML-DSA primary.
 - Of an ML-DSA key: the hash covers the target's v6 key packet, built from the key's packets as the 4.8.1 edits
   do; a classical certifier signs it through Bouncy Castle, an ML-DSA certifier through PGPony's signer.
 - Key Details lists and verifies these certifications, and trusted introducers (#115) count an ML-DSA certifier.
-- Interop: GnuPG 2.5 verifies both directions. 4.8.2 item 5 loosened the same two gates for key pairs.
+- Interop: GnuPG has no v6 keys and no ML-DSA, so it can't check either direction. (This line said GnuPG 2.5 could.)
+  4.8.2 item 5 loosened the same two gates for key pairs.
 
 ## 7. Exporting a key pair with only its subkeys' secrets
 
@@ -161,6 +164,10 @@ Request (Nov 22 2026, by email): gpg's addkey with "Existing key". Pick a key pa
 keyring and bind it under the current primary: a new 0x18 binding by the target primary, with a 0x19 back-signature
 from the borrowed key when it signs. Its Key Flags come from the use chosen (sign, encrypt, authenticate). The
 source key stays as it is. v4 borrows into v4 and v6 into v6; a v4 key can't become a v6 subkey.
+
+DECIDED (30 December 2026): classical and ML-DSA primaries can take an existing key. Both secrets have to be on the
+phone.
+
 
 ## 9. Large files with a security key (#132)
 
@@ -356,6 +363,74 @@ That makes 15 languages besides English.
 - One translator and a separate reviewer per language, then a pass for missing keys and format arguments.
 - F-Droid and Play listing texts in the three languages: not decided.
 
+## 20. LibrePGP v5 secret keys with an offline primary (#152, RC2)
+
+DECIDED (1 January 2027): RC2. Written, see the RC2 section.
+
+The request asks for LibrePGP v5 private keys, saying only v5 public keys work. It names no version, key type or error.
+Import has read them since 4.8.3 (Kyber subkeys from GnuPG 2.5), with the ky768_cv25519 fix in 4.8.5 and Curve 448
+encryption, decryption and signatures in 4.7.3.
+
+Checked 1 January 2027 with the Android engine as PGPony Desktop 4.0.1 builds it (v4.8.6-rc4), against GnuPG 2.4.4 and a
+v5 Ed448 + X448 key under a passphrase:
+
+- `gpg --export-secret-keys`: imports as a key pair, decrypts and verifies a gpg message, refuses a wrong passphrase,
+  changes its passphrase, and gpg imports the result. gpg accepts PGPony's detached signature.
+- `gpg --export-secret-subkeys`: the import fails with "public key ring doesn't start with public key tag: tag 0x5".
+
+Cause of the second: gpg writes the offline primary as a GNU S2K stub (mode 1, "gnu-dummy") and nothing after it. On a v5
+key Bouncy Castle 1.87 still reads the four-octet secret length, reaches the end of the packet and throws EOFException.
+PGPCryptoService.importArmoredKey drops that exception and reports the public-key attempt's error. The same export of a v4
+key parses. With four zero octets added after the stub, the same file imports with an offline primary and decrypts.
+
+To do: add the four octets at the import boundary and take them out on export, in LibrePGPV5Interop.toBcFormat and
+toLibrePGPFormat, where the Kyber subkeys are handled. Tests with a gpg export of this kind, and an export back into gpg.
+
+Not checked: a v5 key with its primary on a card (GNU mode 2), a Kyber subkey in such an export (no GnuPG 2.5 was at
+hand), and whether `CertificateBindings.needsStub`, which covers v4 and v6, should cover v5 too. PGPony for iOS was not
+checked. Desktop has the same code and needs the fix at its next sync.
+
+Asked on the issue: the PGPony version, the key's algorithms, how it was exported and the error shown.
+
+### Update (1 January 2027, after the reply)
+
+The reporter is on 4.8.6. The key is a v5 Ed448 primary with v5 Ed448, v4 P-521 and v4 brainpoolP512r1 subkeys for signing
+and authentication, and three Kyber-1024 subkeys: X448, NIST P-521 and brainpoolP512r1. A script exports the primary and
+then each subkey alone with `--export-options mode1003,backup`, and joins the pieces into one armor block. A second block
+holds an all-P-521 and brainpoolP512r1 v4 key exported the same way.
+
+Repeated with GnuPG 2.5.25 (libgcrypt 1.12.5), neutral test keys and the same engine. Five separate problems:
+
+1. mode1003 writes every secret key as gpg-agent's S-expression behind the GNU S2K mode 3. GnuCompositeSecret reads that
+   for algorithm 8 only. A v5 key is refused with the "tag 0x5" error. A v4 P-521 key imports and then does not unlock
+   ("Exception constructing key", shown as a wrong passphrase).
+2. The offline-primary stub above, which every joined subkey piece starts with. Without mode1003 the joined file imports
+   as the primary alone.
+3. GnuPG 2.5.25 (9 December 2026, its T8599) also protects the ML-KEM half of a composite. This is every export of a
+   Kyber key under a passphrase, not only this one: it imports without an error, and decrypting fails with "unsupported
+   gpg key: the ML-KEM part is protected". The protection is the one the ECC half has (openpgp-s2k3-ocb-aes, own salt and
+   nonce, the kyber list without its protected element as associated data). Opened that way by hand with the key's
+   passphrase: the 3168-octet expanded key and the 64-octet seed are both inside.
+4. CompositeSuite has no Kyber-1024 with P-521 or brainpoolP512r1. gpg encrypts to the newest such subkey by default,
+   brainpoolP512r1 on this key, so fixing the import alone would not open those messages.
+5. The joined file repeats the primary once per subkey. Not checked: whether the import adds each piece's subkey to the
+   key from the piece before it.
+
+DECIDED (1 January 2027): 1, 2, 3 and 4 in RC2. Written, see the RC2 section.
+
+Suggested:
+- 3 first, since it reaches the most people. Passphrase change, removal and the export under a passphrase must cover the
+  ML-KEM half too; reprotectBody keeps it octet for octet today.
+- For 1, turning the S-expression into ordinary OpenPGP secret key material needs the passphrase, which import doesn't ask
+  for. Keeping it as gpg wrote it and unlocking it on use matches the Kyber subkeys, but then every place that unlocks a
+  classical key has to know the format.
+- A GnuPG 2.5.25 fixture with a neutral user ID for each case. The reporter's key stays out of the repository.
+
+Seen on the way, not explained: this GnuPG build skipped the P-521 and brainpoolP512r1 Kyber subkeys in a whole-key export
+("Cannot allocate memory") and wrote them when each was exported alone.
+
+PGPony for iOS was not checked. Desktop 4.0.1 has problems 1 to 4, since the tests above ran on its build.
+
 # RC1 (30 December 2026)
 
 Written, item by item. Both unit test suites pass, and the device checks at the end of this section passed on 30 December
@@ -404,3 +479,89 @@ and shows the signature. The RC1 notes ask testers for the gpg check.
 - A file under 4 MiB, both directions, and a text message: as in 4.8.6.
 - Share a file for one of your keys, leave the share screen open, share a passphrase-only file into it: Decrypt asks for
   the passphrase.
+
+# RC2 (1 January 2027)
+
+Written, item by item. Both unit test suites pass. The device checks were split on 1 January 2027: the ones that rewrite
+a stored secret key were done before the RC, and the rest are left to the testers.
+
+## Item 15
+
+- RSA 3072 in the Advanced group of Generate Key Pair, in the composer and in Add subkey (sign, encrypt,
+  authenticate). An RSA 3072 primary gets subkeys of its own size. A security key's 3072-bit slot is labelled RSA 3072.
+- GnuPG 2.4.4 imports the key and accepts its signatures.
+
+## Item 5
+
+- `SignatureHashPref` holds the choice for ML-DSA keys apart from the other one. ML-DSA-87 takes SHA3-512 for either
+  SHA-3 choice. A curve too long for SHA3-256 (P-384 and up, Ed448) takes SHA3-512, and a v5 key keeps SHA-2.
+- The choice covers signatures on text and files. Key signatures keep the hashes they had.
+- Keys on a security key sign with SHA-256 as before.
+- GnuPG 2.4.4 accepts SHA-256, SHA-384 and SHA-512, and answers "Invalid digest algorithm" to SHA-3. Which other RFC
+  9980 implementations check a SHA-3 signature was not tested.
+
+## Item 6
+
+- `CertificationService.certifyComposite` and `revokeComposite` sign with an ML-DSA primary. An ML-DSA certificate is
+  read through `BcPqcCompat.certificateRing`, so every certifier can certify one, a security key included.
+- `verifyCertification` checks both kinds, for Key Details and for trusted introducers.
+- Certifications on an ML-DSA key are added to the stored octets as they are, without a round trip through Bouncy
+  Castle.
+- Bouncy Castle 1.87's own ML-DSA verifier accepts the certifications. No other program was used.
+- Fixed on the way: withdrawing a certification on one of your own key pairs changed the public copy only. The next edit
+  rebuilt that copy from the secret ring, which still held the certification without its withdrawal.
+
+## Item 8
+
+- `ExistingSubkey` (new) and the choice New key / Existing key in the Add subkey sheet. Existing key shows only when
+  one of your other key pairs has a key that fits.
+- The key keeps its fingerprint. The expiry picked in the sheet goes into the new binding.
+- An ML-DSA primary takes Ed25519, X25519 and RSA keys. ML-DSA and ML-KEM keys can't be added this way yet, and a
+  primary on a security key isn't offered the choice.
+- GnuPG 2.4.4 imports a key with added keys, reports the same fingerprints and accepts a signature by one of them.
+
+## Item 20 (#152)
+
+Checked both ways with GnuPG 2.5.25 and libgcrypt 1.12.5. The fixtures in `app/src/test/resources/gnupg2525/` are
+neutral keys made for the test, one of them in the layout of the reporter's.
+
+- `GnuSexp` (new) holds the S-expression and protection code that was in `GnuCompositeSecret`.
+- Problem 3: both halves of a Kyber key are opened, and a passphrase change or removal moves both. A half that gpg left
+  in the clear stays in the clear when a passphrase is set, since GnuPG before 2.5.25 can't read a protected one. So a
+  key whose passphrase was removed and set again in PGPony has its Kyber half in the clear.
+- Problem 1: `GnuAgentSecret` (new). An unprotected mode1003 key becomes an ordinary one at import. A protected one is
+  stored as gpg wrote it and opened by the decryptor of `SecretKeyUnlock`, which every unlock uses, so no other place
+  has to know the format. A passphrase change makes an ordinary key of it. An export before that returns gpg's format.
+  gpg-agent's older CBC protection (openpgp-s2k3-sha1-aes-cbc) is refused at import, with the reason.
+- Problem 2: gpg 2.5.25 does write the four-octet count after a v5 stub. Bouncy Castle adds two to it for S2K usage 255
+  and runs past the end. The two octets are added at import and taken out on export. The same for a v5 primary on a
+  card, checked with a packet built in the test, not with a real card.
+- Problem 4: `LIBREPGP_1024_P521` and `LIBREPGP_1024_BP512`. gpg's messages open, and gpg opens PGPony's. gpg also pairs
+  Kyber with NIST P-256 and P-384; those two are still not supported.
+- Problem 5: the joined file imports as one key. The test runs the merge steps of `KeyRepository`, not the repository
+  itself.
+- Found on the way: the Encrypt to choice listed only the first LibrePGP Kyber subkey, and another one asked for was
+  ignored. All of them are listed. The automatic pick is still the first one, while gpg picks the newest.
+- PGPony for iOS was not checked. Desktop needs all of this at its next sync.
+
+## Device checks for RC2
+
+Passed on 1 January 2027, on a debug build on a phone:
+
+- Over RC1: keys and settings are as they were.
+- An Ed25519 key added to another Ed25519 key for signing, once with a wrong passphrase for it. The other key pair is
+  unchanged.
+- An Ed25519 key certified by an ML-DSA-65 key, the certification withdrawn, the expiry changed: it stays withdrawn.
+- `layout.join.asc` (#152) imports as one key with six subkeys and decrypts with its P-521 and brainpoolP512r1 subkeys,
+  P-521 again after a passphrase change.
+
+Passed on the release build, on an emulator: `layout.join.asc` imports and decrypts, and an ML-DSA-65 key signs and
+verifies. The RC1 checks were also run on a debug build.
+
+Left to the testers:
+
+- RSA 3072: sign, decrypt, and how long generating it takes.
+- The Signature hash rows on a narrow screen, and a signature with each choice.
+- Certifying an ML-DSA key, with a classical key and with a security key.
+- Adding an existing key for encryption, and to an ML-DSA key.
+- A Kyber key from GnuPG 2.5.25 made by someone else, mode1003 exports included.

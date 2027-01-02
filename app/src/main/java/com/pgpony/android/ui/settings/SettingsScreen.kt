@@ -79,7 +79,7 @@ private enum class SettingsCategory {
     SECURITY, ENCRYPTION, KEYS, APPEARANCE, BACKUP_DATA, HELP_ABOUT
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel,
@@ -643,7 +643,7 @@ fun SettingsScreen(
                 modifier = Modifier.padding(start = 16.dp, top = 4.dp)
             )
             var signatureHash by remember { mutableStateOf(com.pgpony.android.crypto.SignatureHashPref.current()) }
-            Row(
+            FlowRow(
                 modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -654,19 +654,57 @@ fun SettingsScreen(
                             com.pgpony.android.crypto.SignatureHashPref.set(hash)
                             signatureHash = com.pgpony.android.crypto.SignatureHashPref.current()
                         },
+                        label = { Text(com.pgpony.android.crypto.SignatureHashPref.displayName(hash)) }
+                    )
+                }
+            }
+            Text(
+                stringResource(R.string.settings_signature_hash_help),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp)
+            )
+            // 4.9.0 (item 5): the caveat shows only while a SHA-3 hash is chosen.
+            if (signatureHash == org.bouncycastle.bcpg.HashAlgorithmTags.SHA3_256 ||
+                signatureHash == org.bouncycastle.bcpg.HashAlgorithmTags.SHA3_512
+            ) {
+                Text(
+                    stringResource(R.string.settings_signature_hash_sha3_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.tertiary,
+                    modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp)
+                )
+            }
+            // 4.9.0 (item 5, #145): ML-DSA keys choose apart from the others.
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                stringResource(R.string.settings_signature_hash_pq_label),
+                style = MaterialTheme.typography.labelMedium,
+                modifier = Modifier.padding(start = 16.dp, top = 4.dp)
+            )
+            var signatureHashPq by remember { mutableStateOf(com.pgpony.android.crypto.SignatureHashPref.postQuantum()) }
+            FlowRow(
+                modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                com.pgpony.android.crypto.SignatureHashPref.CHOICES_PQ.forEach { hash ->
+                    FilterChip(
+                        selected = signatureHashPq == hash,
+                        onClick = {
+                            com.pgpony.android.crypto.SignatureHashPref.setPostQuantum(hash)
+                            signatureHashPq = com.pgpony.android.crypto.SignatureHashPref.postQuantum()
+                        },
                         label = {
                             Text(
-                                stringResource(
-                                    if (hash == org.bouncycastle.bcpg.HashAlgorithmTags.SHA512) R.string.self_sig_hash_sha512
-                                    else R.string.self_sig_hash_sha256
-                                )
+                                if (hash == null) stringResource(R.string.settings_signature_hash_pq_default)
+                                else com.pgpony.android.crypto.SignatureHashPref.displayName(hash)
                             )
                         }
                     )
                 }
             }
             Text(
-                stringResource(R.string.settings_signature_hash_help),
+                stringResource(R.string.settings_signature_hash_pq_help),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp)

@@ -69,7 +69,6 @@ import org.bouncycastle.bcpg.SignatureSubpacketTags
 import org.bouncycastle.openpgp.PGPPublicKey
 import org.bouncycastle.openpgp.PGPPublicKeyRing
 import org.bouncycastle.openpgp.PGPSignature
-import org.bouncycastle.openpgp.operator.bc.BcPGPContentVerifierBuilderProvider
 import java.util.Date
 
 object TrustFromCertification {
@@ -491,11 +490,8 @@ object TrustFromCertification {
      * (init, then verify), and the same parsed signature can be checked from
      * two threads at once (a background refresh and a provider call), so each
      * check holds the signature for its duration.
+     * 4.9.0 (item 6): an ML-DSA certifier counts like any other.
      */
-    private fun verifies(sig: PGPSignature, uid: String, target: PGPPublicKey, signer: PGPPublicKey): Boolean = runCatching {
-        synchronized(sig) {
-            sig.init(BcPGPContentVerifierBuilderProvider(), signer)
-            sig.verifyCertification(uid, target)
-        }
-    }.getOrDefault(false)
+    private fun verifies(sig: PGPSignature, uid: String, target: PGPPublicKey, signer: PGPPublicKey): Boolean =
+        synchronized(sig) { CertificationService.verifyCertification(sig, uid, target, signer) }
 }

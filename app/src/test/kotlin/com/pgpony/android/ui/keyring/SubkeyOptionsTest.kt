@@ -26,11 +26,11 @@ class SubkeyOptionsTest {
         assertEquals(
             listOf(
                 c(ClassicalSubkeyType.ED25519_SIGN), c(ClassicalSubkeyType.ECDSA_BP384_SIGN),
-                c(ClassicalSubkeyType.RSA_2048_SIGN), c(ClassicalSubkeyType.RSA_4096_SIGN),
+                c(ClassicalSubkeyType.RSA_2048_SIGN), c(ClassicalSubkeyType.RSA_3072_SIGN), c(ClassicalSubkeyType.RSA_4096_SIGN),
                 c(ClassicalSubkeyType.ED25519_AUTH), c(ClassicalSubkeyType.ECDSA_BP384_AUTH),
-                c(ClassicalSubkeyType.RSA_2048_AUTH), c(ClassicalSubkeyType.RSA_4096_AUTH),
+                c(ClassicalSubkeyType.RSA_2048_AUTH), c(ClassicalSubkeyType.RSA_3072_AUTH), c(ClassicalSubkeyType.RSA_4096_AUTH),
                 c(ClassicalSubkeyType.X25519_ENCRYPT), c(ClassicalSubkeyType.ECDH_BP384_ENCRYPT),
-                c(ClassicalSubkeyType.RSA_2048_ENCRYPT), c(ClassicalSubkeyType.RSA_4096_ENCRYPT),
+                c(ClassicalSubkeyType.RSA_2048_ENCRYPT), c(ClassicalSubkeyType.RSA_3072_ENCRYPT), c(ClassicalSubkeyType.RSA_4096_ENCRYPT),
                 AddSubkeyChoice.PqEncryption(CompositeSuite.IETF_768)
             ),
             AddSubkeyChoice.optionsFor(Base.V4, KeyAlgorithm.ECDSA_BRAINPOOL_P384)
@@ -112,7 +112,7 @@ class SubkeyOptionsTest {
         assertEquals(c(ClassicalSubkeyType.ECDSA_BP384_AUTH), bp.first { AddSubkeyChoice.usageOf(it) == Usage.AUTHENTICATE })
         assertEquals(c(ClassicalSubkeyType.ECDH_BP384_ENCRYPT), bp.first { AddSubkeyChoice.usageOf(it) == Usage.ENCRYPT })
         val rsa = AddSubkeyChoice.optionsFor(Base.V4_OTHER, primary = KeyAlgorithm.RSA_4096)
-        assertEquals(listOf(c(ClassicalSubkeyType.RSA_2048_SIGN), c(ClassicalSubkeyType.RSA_4096_SIGN)), rsa.take(2))
+        assertEquals(listOf(c(ClassicalSubkeyType.RSA_2048_SIGN), c(ClassicalSubkeyType.RSA_3072_SIGN), c(ClassicalSubkeyType.RSA_4096_SIGN)), rsa.take(3))
         // The same kinds, only reordered, and still grouped by use.
         assertEquals(AddSubkeyChoice.optionsFor(Base.V4_OTHER, KeyAlgorithm.ECDSA_BRAINPOOL_P384).toSet(), bp.toSet())
         val usages = bp.map { AddSubkeyChoice.usageOf(it) }

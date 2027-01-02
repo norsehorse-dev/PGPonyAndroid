@@ -251,10 +251,23 @@ object CompositeKemLibrePGP {
         ECDomainParameters(x9.curve, x9.g, x9.n, x9.h)
     }
 
+    // 4.9.0 (item 20, #152)
+    private val bp512: ECDomainParameters by lazy {
+        val x9 = TeleTrusTNamedCurves.getByName("brainpoolP512r1")
+        ECDomainParameters(x9.curve, x9.g, x9.n, x9.h)
+    }
+
+    private val p521: ECDomainParameters by lazy {
+        val x9 = org.bouncycastle.asn1.sec.SECNamedCurves.getByName("secp521r1")
+        ECDomainParameters(x9.curve, x9.g, x9.n, x9.h)
+    }
+
     /** Weierstrass domain parameters for a supported composite curve. */
-    private fun domainOf(curve: EccCurve): ECDomainParameters = when (curve) {
+    internal fun domainOf(curve: EccCurve): ECDomainParameters = when (curve) {
         EccCurve.BRAINPOOL_P384R1 -> bp384
         EccCurve.BRAINPOOL_P256R1 -> bp256
+        EccCurve.BRAINPOOL_P512R1 -> bp512
+        EccCurve.NIST_P521 -> p521
         else -> throw IllegalArgumentException("no Weierstrass domain for $curve")
     }
 

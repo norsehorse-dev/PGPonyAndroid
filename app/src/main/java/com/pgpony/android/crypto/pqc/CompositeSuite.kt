@@ -53,7 +53,14 @@ enum class EccCurve(
     // 4.6.0 (item 13): brainpoolP256r1 (OID 1.3.36.3.3.2.8.1.1.7), which gpg
     // pairs with ML-KEM-768 (ky768_bp256). 32-octet scalar, 65-octet
     // uncompressed point, SHA3-256 in the ECC KEM KDF (a <=256-bit curve).
-    BRAINPOOL_P256R1(32, byteArrayOf(0x2b, 0x24, 0x03, 0x03, 0x02, 0x08, 0x01, 0x01, 0x07), 65, 256, true);
+    BRAINPOOL_P256R1(32, byteArrayOf(0x2b, 0x24, 0x03, 0x03, 0x02, 0x08, 0x01, 0x01, 0x07), 65, 256, true),
+
+    // 4.9.0 (item 20, #152): NIST P-521 (OID 1.3.132.0.35) and brainpoolP512r1
+    // (OID 1.3.36.3.3.2.8.1.1.13), which gpg 2.5 pairs with ML-KEM-1024
+    // (ky1024_nistp521, ky1024_bp512). 66- and 64-octet scalars, 133- and
+    // 129-octet uncompressed points, SHA3-512 in the ECC KEM KDF.
+    NIST_P521(66, byteArrayOf(0x2b, 0x81.toByte(), 0x04, 0x00, 0x23), 133, 512, true),
+    BRAINPOOL_P512R1(64, byteArrayOf(0x2b, 0x24, 0x03, 0x03, 0x02, 0x08, 0x01, 0x01, 0x0d), 129, 512, true);
 
     /**
      * Adjust a raw ECC point value to exactly [keyLen] octets. A LibrePGP
@@ -119,7 +126,11 @@ enum class CompositeSuite(
     LIBREPGP_1024_BP384(8, EccCurve.BRAINPOOL_P384R1, MlkemLevel.MLKEM1024),
 
     // 4.6.0 (item 13): the strength-matched sibling, ML-KEM-768 + brainpoolP256r1.
-    LIBREPGP_768_BP256(8, EccCurve.BRAINPOOL_P256R1, MlkemLevel.MLKEM768);
+    LIBREPGP_768_BP256(8, EccCurve.BRAINPOOL_P256R1, MlkemLevel.MLKEM768),
+
+    // 4.9.0 (item 20, #152): ML-KEM-1024 with NIST P-521 and brainpoolP512r1. Read and used, not generated.
+    LIBREPGP_1024_P521(8, EccCurve.NIST_P521, MlkemLevel.MLKEM1024),
+    LIBREPGP_1024_BP512(8, EccCurve.BRAINPOOL_P512R1, MlkemLevel.MLKEM1024);
 
     /** Composite public-key material length: ECC point || ML-KEM public. */
     val compositePubLen: Int get() = curve.keyLen + mlkem.pubLen
@@ -129,7 +140,7 @@ enum class CompositeSuite(
 
     val isLibrePgp: Boolean get() =
         this == LIBREPGP_768 || this == LIBREPGP_1024 || this == LIBREPGP_1024_BP384 ||
-            this == LIBREPGP_768_BP256
+            this == LIBREPGP_768_BP256 || this == LIBREPGP_1024_P521 || this == LIBREPGP_1024_BP512
 
     companion object {
         /** The IETF (v6) suite for algorithm id 35 or 36, if either. */
@@ -144,6 +155,8 @@ enum class CompositeSuite(
             EccCurve.X448 -> LIBREPGP_1024
             EccCurve.BRAINPOOL_P384R1 -> LIBREPGP_1024_BP384
             EccCurve.BRAINPOOL_P256R1 -> LIBREPGP_768_BP256
+            EccCurve.NIST_P521 -> LIBREPGP_1024_P521
+            EccCurve.BRAINPOOL_P512R1 -> LIBREPGP_1024_BP512
             else -> LIBREPGP_768
         }
     }

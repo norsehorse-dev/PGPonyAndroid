@@ -118,6 +118,9 @@ object SecretKeyCheck {
                     com.pgpony.android.crypto.pqc.GnuCompositeSecret.isGnuBody(body) ->
                         if (com.pgpony.android.crypto.pqc.GnuCompositeSecret.isProtectedBody(body)) Protection.PROTECTED
                         else Protection.UNPROTECTED
+                    // 4.9.0 (item 20): the same for every other kind of key.
+                    GnuAgentSecret.isAgentBody(body) ->
+                        if (GnuAgentSecret.isProtectedBody(body)) Protection.PROTECTED else Protection.UNPROTECTED
                     else -> Protection.STUB
                 }
             }
@@ -178,7 +181,7 @@ object SecretKeyCheck {
         for (key in ring.secretKeys) {
             if (key.isPrivateKeyEmpty) continue
             val s2k = key.s2K
-            if (s2k != null && s2k.type == S2K_GNU) continue
+            if (s2k != null && s2k.type == S2K_GNU && !GnuAgentSecret.isAgentKey(key)) continue
             if (key.s2KUsage.toInt() == 0) continue
             if (CompositeSignSuite.forAlgId(key.publicKey.algorithm) != null) continue
             return UnlockTarget.Classical(key)
@@ -358,7 +361,7 @@ object SecretKeyCheck {
         for (key in ring.secretKeys) {
             if (key.isPrivateKeyEmpty) continue
             val s2k = key.s2K
-            if (s2k != null && s2k.type == S2K_GNU) continue
+            if (s2k != null && s2k.type == S2K_GNU && !GnuAgentSecret.isAgentKey(key)) continue
             val protected = key.s2KUsage.toInt() != 0
             val priv = try {
                 SecretKeyUnlock.extract(key, if (protected) passphrase else null)

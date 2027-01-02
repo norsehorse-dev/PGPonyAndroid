@@ -17,11 +17,12 @@ enum class KeyAlgorithm(
     val isV6: Boolean = false
 ) {
     RSA_2048("RSA 2048", "RSA-2048", 2048),
+    // 4.4.1 (#36): first an import label only; generated since 4.9.0 (item 15).
     RSA_3072("RSA 3072", "RSA-3072", 3072),
     RSA_4096("RSA 4096", "RSA-4096", 4096),
-    // 4.4.1 (#36): import/label-only. Not offered for generation; these exist
-    // so an imported RSA-3072/8192 key is labeled by its real modulus size
-    // instead of collapsing to RSA-4096.
+    // 4.4.1 (#36): import/label-only. Not offered for generation; it exists
+    // so an imported RSA-8192 key is labeled by its real modulus size instead
+    // of collapsing to RSA-4096.
     RSA_8192("RSA 8192", "RSA-8192", 8192),
     ED25519_CV25519("Ed25519+Cv25519", "Ed25519", 256),
 
@@ -106,6 +107,12 @@ enum class KeyAlgorithm(
     // v4 Ed25519 primary with a v5 algo-8 composite encryption subkey.
     MLKEM768_BP256_LIBREPGP("ML-KEM-768+brainpoolP256r1 (LibrePGP)", "ML-KEM-768 bp256 v5", 0),
 
+    // 4.9.0 (item 20, #152): LibrePGP ML-KEM-1024 with NIST P-521 or
+    // brainpoolP512r1 (gpg ky1024_nistp521, ky1024_bp512). Import, encrypt and
+    // decrypt; not offered for generation.
+    MLKEM1024_P521_LIBREPGP("ML-KEM-1024+NIST P-521 (LibrePGP)", "ML-KEM-1024 P-521 v5", 0),
+    MLKEM1024_BP512_LIBREPGP("ML-KEM-1024+brainpoolP512r1 (LibrePGP)", "ML-KEM-1024 bp512 v5", 0),
+
     // 4.4.0 RC3 (#30/#31) - RFC 9980 composite ML-DSA + EdDSA SIGNING keys.
     // Unlike the ML-KEM composites (encryption subkeys), these are v6 signing
     // keys: a composite ML-DSA + EdDSA primary (algo 30/31) that self-certifies
@@ -128,7 +135,8 @@ enum class KeyAlgorithm(
         get() = this == MLKEM768_X25519_V6 || this == MLKEM1024_X448_V6 ||
             this == MLKEM768_X25519_V4 ||
             this == MLKEM768_X25519_LIBREPGP || this == MLKEM1024_X448_LIBREPGP ||
-            this == MLKEM1024_BP384_LIBREPGP || this == MLKEM768_BP256_LIBREPGP
+            this == MLKEM1024_BP384_LIBREPGP || this == MLKEM768_BP256_LIBREPGP ||
+            this == MLKEM1024_P521_LIBREPGP || this == MLKEM1024_BP512_LIBREPGP
 
     /** 4.6.0 (item 13): any post-quantum key (ML-KEM encryption or ML-DSA
      *  signing), marked "Limited app support" in the keygen picker. */
@@ -183,7 +191,7 @@ enum class KeyAlgorithm(
             ECDSA_NIST_P256, ECDSA_NIST_P384, ECDSA_NIST_P521,
             ECDSA_BRAINPOOL_P256, ECDSA_BRAINPOOL_P384, ECDSA_BRAINPOOL_P512, ECDSA_SECP256K1
         )
-        val generatableAdvanced = listOf(RSA_4096, RSA_2048) + generatableEcdsa + listOf(
+        val generatableAdvanced = listOf(RSA_4096, RSA_3072, RSA_2048) + generatableEcdsa + listOf(
             MLKEM1024_X448_LIBREPGP, MLKEM768_BP256_LIBREPGP
         )
 

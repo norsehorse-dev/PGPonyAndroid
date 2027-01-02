@@ -1843,7 +1843,9 @@ Optional kannst du die App hinter deinem Fingerabdruck oder Gesicht sperren, um 
     <string name="key_detail_add_subkey_type_label">Schlüsseltyp</string>
     <string name="key_detail_add_subkey_type_rsa_2048_encrypt">RSA 2048 (Verschlüsseln)</string>
     <string name="key_detail_add_subkey_type_rsa_2048_sign">RSA 2048 (Signieren)</string>
+    <string name="key_detail_add_subkey_type_rsa_3072_encrypt">RSA 3072 (Verschlüsseln)</string>
     <string name="key_detail_add_subkey_type_rsa_4096_encrypt">RSA 4096 (Verschlüsseln)</string>
+    <string name="key_detail_add_subkey_type_rsa_3072_sign">RSA 3072 (Signieren)</string>
     <string name="key_detail_add_subkey_type_rsa_4096_sign">RSA 4096 (Signieren)</string>
     <string name="key_detail_add_subkey_type_x25519_encrypt">X25519 (Verschlüsseln)</string>
     <string name="key_detail_add_userid_apply">Benutzer-ID hinzufügen</string>
@@ -2047,6 +2049,7 @@ Optional kannst du die App hinter deinem Fingerabdruck oder Gesicht sperren, um 
     <string name="key_detail_add_subkey_type_mldsa65">ML-DSA-65 (Signieren)</string>
     <string name="key_detail_add_subkey_type_mldsa87">ML-DSA-87 (Signieren)</string>
     <string name="key_detail_add_subkey_type_rsa_2048_auth">RSA 2048 (Authentifizieren)</string>
+    <string name="key_detail_add_subkey_type_rsa_3072_auth">RSA 3072 (Authentifizieren)</string>
     <string name="key_detail_add_subkey_type_rsa_4096_auth">RSA 4096 (Authentifizieren)</string>
     <string name="key_detail_add_subkey_type_ed25519_auth">Ed25519 (Authentifizieren)</string>
     <string name="key_delete_revoke_instead_note">Nach dem Löschen eines Schlüssels kannst du kein Widerrufszertifikat mehr erstellen. Falls andere diesen Schlüssel haben könnten, widerrufe ihn stattdessen, damit sie ihm nicht mehr vertrauen.</string>
@@ -2954,7 +2957,7 @@ Optional kannst du die App hinter deinem Fingerabdruck oder Gesicht sperren, um 
     <string name="key_detail_primary_on_card">Hauptschlüssel: im Signatur-Slot des Sicherheitsschlüssels, wo er signiert und beglaubigt.</string>
 
     <!-- 4.7.0 RC4 (item 31, card): certifying with a key whose primary is on a security key. -->
-    <string name="certify_no_certifier_card">Keines deiner Schlüsselpaare kann hier beglaubigen. Zum Beglaubigen wird ein Schlüsselpaar benötigt, dessen Hauptschlüssel beglaubigen kann und dessen geheimer Teil auf diesem Gerät oder auf einem Sicherheitsschlüssel liegt. ML-DSA-Schlüssel können noch nicht beglaubigen.</string>
+    <string name="certify_no_certifier_card">Keines deiner Schlüsselpaare kann hier beglaubigen. Zum Beglaubigen wird ein Schlüsselpaar benötigt, dessen Hauptschlüssel beglaubigen kann und dessen geheimer Teil auf diesem Gerät oder auf einem Sicherheitsschlüssel liegt.</string>
     <string name="certify_card_hint">Halte nach „Beglaubigen“ den Sicherheitsschlüssel an das Telefon oder stecke ihn ein.</string>
     <string name="err_certify_card_mismatch">Dieser Sicherheitsschlüssel enthält nicht den Schlüssel, der zum Beglaubigen gewählt wurde</string>
 
@@ -3076,7 +3079,7 @@ Optional kannst du die App hinter deinem Fingerabdruck oder Gesicht sperren, um 
     <string name="self_sig_hash_label">Hash für die neuen Signaturen</string>
     <string name="self_sig_hash_hint">Beide sind sicher. SHA-512 eignet sich für RSA-Schlüssel ab 3072 Bit und für Schlüssel, deren Signaturen schon SHA-512 verwenden.</string>
     <string name="settings_signature_hash_label">Signatur-Hash</string>
-    <string name="settings_signature_hash_help">Der Hash, der verwendet wird, wenn ein Schlüssel auf diesem Smartphone Text oder Dateien signiert. Beide sind sicher. ECDSA- und Ed448-Schlüssel verwenden weiterhin einen längeren Hash, wenn sie einen brauchen, und Schlüssel auf einem Sicherheitsschlüssel signieren mit SHA-256.</string>
+    <string name="settings_signature_hash_help">Der Hash, der verwendet wird, wenn ein Schlüssel auf diesem Smartphone Text oder Dateien signiert. Alle sind sicher. ECDSA- und Ed448-Schlüssel verwenden weiterhin einen längeren Hash, wenn sie einen brauchen, und Schlüssel auf einem Sicherheitsschlüssel signieren mit SHA-256.</string>
     <!-- 4.8.0 RC4 (4l) -->
     <string name="keyring_generate_algorithm_caption_ecdsa">ECDSA-Signatur mit ECDH-Verschlüsselung auf derselben Kurve (OpenPGP v4). Sicherheitsschlüssel unterstützen unterschiedliche Kurven, prüfe also, ob deiner diese annimmt, bevor du einen Schlüssel darauf verschiebst.</string>
     <!-- 4.8.0 RC4 (#71) -->
@@ -3269,4 +3272,21 @@ Optional kannst du die App hinter deinem Fingerabdruck oder Gesicht sperren, um 
     <string name="provider_x25519_key">Schlüssel: %1$s\n%2$s</string>
     <string name="provider_x25519_count">Vereinbarungen: %1$d</string>
     <string name="provider_x25519_card_body">%1$s möchte den Verschlüsselungsschlüssel auf deinem Hardware-Schlüssel für eine X25519-Schlüsselvereinbarung verwenden. Erlaube das nur, wenn du den Vorgang gerade selbst in %1$s gestartet hast. Gib die Karten-PIN ein und halte den Schlüssel dann an die Rückseite deines Telefons.</string>
+    <!-- 4.9.0 RC2 (items 5, 8 and 15). -->
+    <string name="settings_signature_hash_sha3_note">GnuPG und viele Mail-Apps können SHA-3-Signaturen nicht prüfen. Wähle eine davon nur, wenn die Empfänger deiner Signaturen eine App verwenden, die das kann.</string>
+    <string name="settings_signature_hash_pq_label">Signatur-Hash für ML-DSA-Schlüssel</string>
+    <string name="settings_signature_hash_pq_default">Standard</string>
+    <string name="settings_signature_hash_pq_help">Standard ist SHA-256 für ML-DSA-65 und SHA-512 für ML-DSA-87. ML-DSA-87 signiert bei beiden SHA-3-Optionen mit SHA3-512.</string>
+    <string name="keyring_generate_algorithm_caption_rsa_3072">Klassische RSA-Schlüssel (OpenPGP v4), etwa so stark wie Ed25519. Kleiner und schneller als RSA 4096.</string>
+    <string name="add_subkey_source_new">Neuer Schlüssel</string>
+    <string name="add_subkey_source_existing">Vorhandener Schlüssel</string>
+    <string name="add_subkey_existing_label">Hinzuzufügender Schlüssel</string>
+    <string name="add_subkey_existing_primary">%1$s, Hauptschlüssel</string>
+    <string name="add_subkey_existing_subkey">%1$s, Unterschlüssel %2$s</string>
+    <string name="add_subkey_existing_hint">Der Schlüssel behält seinen Fingerabdruck, und das Schlüsselpaar, aus dem er stammt, ändert sich nicht. Beide enthalten danach dasselbe Geheimnis.</string>
+    <string name="add_subkey_existing_passphrase_label">Passphrase des hinzuzufügenden Schlüssels (falls vorhanden)</string>
+    <string name="err_existing_subkey_passphrase">Falsche Passphrase für den Schlüssel, den du hinzufügst</string>
+    <string name="err_existing_subkey_passphrase_required">Der Schlüssel, den du hinzufügst, benötigt seine Passphrase</string>
+    <string name="err_existing_subkey_already">Dieser Schlüssel enthält den hinzuzufügenden Schlüssel bereits</string>
+    <string name="err_existing_subkey_not_usable">Der hinzuzufügende Schlüssel kann kein Unterschlüssel dieses Schlüssels sein</string>
 </resources>

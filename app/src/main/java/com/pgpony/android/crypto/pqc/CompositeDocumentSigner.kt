@@ -67,9 +67,10 @@ object CompositeDocumentSigner {
         random: SecureRandom = SecureRandom()
     ): String {
         val documentData = CompositeSigPacket.canonicalizeCleartext(text)
+        val hash = CompositeSigPacket.documentHash(suite)
         val sigPacket = CompositeSigPacket.buildDocumentSignature(
             suite, compositeSecret, CompositeSigPacket.TYPE_TEXT, documentData,
-            signerFingerprint, (creationTime.time / 1000L).toInt(), random
+            signerFingerprint, (creationTime.time / 1000L).toInt(), random, hash
         )
         val armoredSig = CompositeSigPacket.armor(SIG_ARMOR_HEADER, SIG_ARMOR_TAIL, sigPacket)
 
@@ -83,7 +84,7 @@ object CompositeDocumentSigner {
         return buildString {
             append("-----BEGIN PGP SIGNED MESSAGE-----\n")
             // 4.8.5 RC3 (#141): the header names the hash the signature uses.
-            append("Hash: ").append(CompositeSigPacket.armorHashName(CompositeSigPacket.documentHash(suite))).append("\n\n")
+            append("Hash: ").append(CompositeSigPacket.armorHashName(hash)).append("\n\n")
             append(display).append('\n')
             append(armoredSig)
         }
@@ -125,7 +126,7 @@ object CompositeDocumentSigner {
      * streams. The caller writes [onePassPacket] first, then the literal data
      * packet (any framing, partial lengths included) while passing every
      * content octet to [update], then [signaturePacket] last. A composite
-     * signature is over a SHA-256 digest like any OpenPGP signature, so the
+     * signature is over a digest like any OpenPGP signature, so the
      * content never has to be held in memory.
      */
     class InlineStream(
@@ -159,7 +160,7 @@ object CompositeDocumentSigner {
         fun signaturePacket(): ByteArray {
             val digest = hasher.finish(CompositeSigPacket.TYPE_BINARY, suite.algId, hashed)
             return CompositeSigPacket.signaturePacket(
-                suite, compositeSecret, CompositeSigPacket.TYPE_BINARY, hashed, salt, digest, random
+                suite, compositeSecret, CompositeSigPacket.TYPE_BINARY, hashed, salt, digest, hash, random
             )
         }
     }
@@ -189,7 +190,7 @@ object CompositeDocumentSigner {
         }
         val digest = hasher.finish(CompositeSigPacket.TYPE_BINARY, suite.algId, hashed)
         val packet = CompositeSigPacket.signaturePacket(
-            suite, compositeSecret, CompositeSigPacket.TYPE_BINARY, hashed, salt, digest, random
+            suite, compositeSecret, CompositeSigPacket.TYPE_BINARY, hashed, salt, digest, hash, random
         )
         return if (armor) CompositeSigPacket.armor(SIG_ARMOR_HEADER, SIG_ARMOR_TAIL, packet).toByteArray(Charsets.UTF_8)
         else packet

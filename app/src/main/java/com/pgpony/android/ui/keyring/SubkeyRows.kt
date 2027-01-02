@@ -159,6 +159,8 @@ internal object SubkeyRows {
             com.pgpony.android.crypto.pqc.EccCurve.X448 -> "ML-KEM-1024 + X448"
             com.pgpony.android.crypto.pqc.EccCurve.BRAINPOOL_P384R1 -> "ML-KEM-1024 + brainpoolP384r1"
             com.pgpony.android.crypto.pqc.EccCurve.BRAINPOOL_P256R1 -> "ML-KEM-768 + brainpoolP256r1"
+            com.pgpony.android.crypto.pqc.EccCurve.NIST_P521 -> "ML-KEM-1024 + NIST P-521"
+            com.pgpony.android.crypto.pqc.EccCurve.BRAINPOOL_P512R1 -> "ML-KEM-1024 + brainpoolP512r1"
             else -> "ML-KEM (LibrePGP)"
         }
     }

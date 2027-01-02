@@ -62,8 +62,17 @@ object EcCurveOid {
      * CardSigningFormat.ecdsaHashFor keeps for card keys). A longer
      * [requested] hash is kept; every other key type gets [requested]
      * unchanged.
+     *
+     * 4.9.0 (item 5): a SHA-3 hash too short for the key becomes SHA3-512, the
+     * longer one OpenPGP has. A LibrePGP v5 key signs with SHA-2 of the same
+     * length, since only GnuPG reads its signatures and it has no SHA-3 here.
      */
     fun signatureHash(publicKey: PGPPublicKey, requested: Int): Int {
+        if (requested == HashAlgorithmTags.SHA3_256 || requested == HashAlgorithmTags.SHA3_512) {
+            val sha2 = if (requested == HashAlgorithmTags.SHA3_512) HashAlgorithmTags.SHA512 else HashAlgorithmTags.SHA256
+            if (publicKey.version == 5) return signatureHash(publicKey, sha2)
+            return if (signatureHash(publicKey, sha2) == sha2) requested else HashAlgorithmTags.SHA3_512
+        }
         // 4.8.0 (#86): RFC 9580 wants a 512-bit hash for Ed448 signatures.
         if (isEd448(publicKey)) {
             return if (digestBits(requested) >= 512) requested else HashAlgorithmTags.SHA512

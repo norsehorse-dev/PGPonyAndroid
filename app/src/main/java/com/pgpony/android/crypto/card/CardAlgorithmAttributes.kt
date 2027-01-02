@@ -55,7 +55,11 @@ data class CardAlgorithmAttributes(
                         CardAlgorithmAttributes(algoId, "RSA", KeyAlgorithm.RSA_2048)
                     } else {
                         val modBits = ((rest[0].toInt() and 0xFF) shl 8) or (rest[1].toInt() and 0xFF)
-                        val mapped = if (modBits >= 4096) KeyAlgorithm.RSA_4096 else KeyAlgorithm.RSA_2048
+                        val mapped = when {
+                            modBits >= 4096 -> KeyAlgorithm.RSA_4096
+                            modBits >= 3072 -> KeyAlgorithm.RSA_3072 // 4.9.0 (item 15)
+                            else -> KeyAlgorithm.RSA_2048
+                        }
                         CardAlgorithmAttributes(
                             rawAlgoId = algoId,
                             displayName = "RSA-$modBits",

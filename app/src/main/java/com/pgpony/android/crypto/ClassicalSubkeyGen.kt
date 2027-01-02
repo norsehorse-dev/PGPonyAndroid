@@ -5,7 +5,7 @@
 // secret key ring. Companion to CompositeKeyGen.addCompositeSubkey,
 // which handles the two post-quantum composite cases (algo 35/36/8);
 // this handles the three classical cases §17.2 H calls for: RSA
-// 2048/4096 (sign or encrypt, user's choice), Ed25519 (sign only,
+// 2048/3072/4096 (sign or encrypt, user's choice), Ed25519 (sign only,
 // matching how the primary itself is generated), X25519 (encrypt
 // only). Unlike the composite path, BC natively understands all three
 // wire formats, so there is no hand-rolled packet framing here.
@@ -88,9 +88,13 @@ object ClassicalSubkeyGen {
     ) {
         RSA_2048_SIGN("RSA 2048 (Sign)", Capability.SIGN),
         RSA_2048_ENCRYPT("RSA 2048 (Encrypt)", Capability.ENCRYPT),
+        // 4.9.0 (item 15)
+        RSA_3072_SIGN("RSA 3072 (Sign)", Capability.SIGN),
+        RSA_3072_ENCRYPT("RSA 3072 (Encrypt)", Capability.ENCRYPT),
         RSA_4096_SIGN("RSA 4096 (Sign)", Capability.SIGN),
         RSA_4096_ENCRYPT("RSA 4096 (Encrypt)", Capability.ENCRYPT),
         RSA_2048_AUTH("RSA 2048 (Authenticate)", Capability.AUTHENTICATE),
+        RSA_3072_AUTH("RSA 3072 (Authenticate)", Capability.AUTHENTICATE),
         RSA_4096_AUTH("RSA 4096 (Authenticate)", Capability.AUTHENTICATE),
         ED25519_SIGN("Ed25519 (Sign)", Capability.SIGN),
         ED25519_AUTH("Ed25519 (Authenticate)", Capability.AUTHENTICATE),
@@ -118,7 +122,15 @@ object ClassicalSubkeyGen {
         ECDSA_SECP256K1_AUTH("ECDSA secp256k1 (Authenticate)", Capability.AUTHENTICATE, KeyAlgorithm.ECDSA_SECP256K1),
         ECDH_SECP256K1_ENCRYPT("ECDH secp256k1 (Encrypt)", Capability.ENCRYPT, KeyAlgorithm.ECDSA_SECP256K1);
 
+        /** 4.9.0 (item 15): the modulus size of an RSA entry, null for the others. */
+        val rsaBits: Int?
+            get() = if (name.startsWith("RSA_")) name.substring(4, 8).toInt() else null
+
         companion object {
+            /** 4.9.0 (item 15): the RSA entry of [bits] for [capability], or null. */
+            fun rsa(bits: Int, capability: Capability): ClassicalSubkeyType? =
+                entries.firstOrNull { it.rsaBits == bits && it.capability == capability }
+
             /** 4.8.0 RC10 (#109): the ECDSA or ECDH entry for [curve] and [capability], or null. */
             fun ecdsa(curve: KeyAlgorithm, capability: Capability): ClassicalSubkeyType? =
                 entries.firstOrNull { it.curve == curve && it.capability == capability }
@@ -129,14 +141,15 @@ object ClassicalSubkeyGen {
 
     /**
      * 4.6.0 (item 16): the SSH authentication subkey keygen adds to a new key
-     * of [algorithm]. An RSA key gets an RSA subkey (2048 for RSA 2048, 4096
-     * for larger sizes) so it stays all-RSA for servers and policies that
+     * of [algorithm]. An RSA key gets an RSA subkey of its size (4096 for an
+     * RSA 8192 key) so it stays all-RSA for servers and policies that
      * expect it; every other key gets Ed25519. 4.8.0 RC10 (#109): a NIST
      * ECDSA key gets ECDSA on its curve.
      */
     fun sshAuthTypeFor(algorithm: KeyAlgorithm): ClassicalSubkeyType = when (algorithm) {
         KeyAlgorithm.RSA_2048 -> ClassicalSubkeyType.RSA_2048_AUTH
-        KeyAlgorithm.RSA_3072, KeyAlgorithm.RSA_4096, KeyAlgorithm.RSA_8192 -> ClassicalSubkeyType.RSA_4096_AUTH
+        KeyAlgorithm.RSA_3072 -> ClassicalSubkeyType.RSA_3072_AUTH // 4.9.0 (item 15)
+        KeyAlgorithm.RSA_4096, KeyAlgorithm.RSA_8192 -> ClassicalSubkeyType.RSA_4096_AUTH
         // 4.8.0 RC10 (#109): a NIST ECDSA key gets an ECDSA subkey on its own
         // curve, which SSH takes; brainpool and secp256k1 have no SSH type, so
         // they keep Ed25519 for SSH.
@@ -414,6 +427,9 @@ object ClassicalSubkeyGen {
         ClassicalSubkeyType.RSA_2048_SIGN, ClassicalSubkeyType.RSA_2048_ENCRYPT,
         ClassicalSubkeyType.RSA_2048_AUTH ->
             rsaKeyPair(2048, random, creationTime)
+        ClassicalSubkeyType.RSA_3072_SIGN, ClassicalSubkeyType.RSA_3072_ENCRYPT,
+        ClassicalSubkeyType.RSA_3072_AUTH ->
+            rsaKeyPair(3072, random, creationTime)
         ClassicalSubkeyType.RSA_4096_SIGN, ClassicalSubkeyType.RSA_4096_ENCRYPT,
         ClassicalSubkeyType.RSA_4096_AUTH ->
             rsaKeyPair(4096, random, creationTime)

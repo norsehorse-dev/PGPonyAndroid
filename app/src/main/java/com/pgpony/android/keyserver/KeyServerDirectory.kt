@@ -83,6 +83,7 @@ data class KeyServer(
         if (acceptsAllKeyTypes) return false
         return when (algorithm) {
             KeyAlgorithm.RSA_2048,
+            KeyAlgorithm.RSA_3072,
             KeyAlgorithm.RSA_4096,
             KeyAlgorithm.ED25519_CV25519 -> false
             else -> true // v6 variants (and future composite PQC) → flag

@@ -1,7 +1,7 @@
 // AddSubkeySheet.kt
 // PGPony Android — 4.2.0 RC3 workstream H (§17.2)
 //
-// Modal bottom sheet to add a classical subkey (RSA 2048/4096,
+// Modal bottom sheet to add a classical subkey (RSA 2048/3072/4096,
 // Ed25519, X25519) to an existing software key pair. Same shape as
 // EditExpirationSheet: type chips, expiry presets + custom date,
 // passphrase field. Public-only keys never reach this sheet.
@@ -25,6 +25,9 @@
 // short row of chips that starts on what fits the key (SubkeyPick). It replaces
 // a single menu of every kind, which ran past the screen and set the curve in
 // a row that renamed the entries under it.
+//
+// 4.9.0 (item 8): with other key pairs on the phone that fit, the sheet also
+// takes one of their keys as the subkey (ExistingSubkeyPicker).
 
 package com.pgpony.android.ui.keyring
 
@@ -79,8 +82,19 @@ fun AddSubkeySheet(
     /** 4.8.0 RC11 (#109): the key flags of the key's usable subkeys, so the picker
      *  starts on a use the key does not have yet. */
     usableSubkeyFlags: List<Int> = emptyList(),
+    /** 4.9.0 (item 8): your keys that can become a subkey of this one; empty
+     *  leaves the New key / Existing key choice out. */
+    existingChoices: List<com.pgpony.android.data.repository.KeyRepository.ExistingSubkeyChoice> = emptyList(),
+    onApplyExisting: ((pick: ExistingSubkeyPick, expiresAtEpochSeconds: Long?, passphrase: String?, sourcePassphrase: String?) -> Unit)? = null,
 ) {
     val onCard = onApplyCard != null
+    val existingOffered = !onCard && onApplyExisting != null && existingChoices.isNotEmpty()
+    var existingPick by remember { mutableStateOf<ExistingSubkeyPick?>(null) }
+    var useExisting by remember { mutableStateOf(false) }
+    var sourcePassphrase by remember { mutableStateOf("") }
+    val existing = if (existingOffered && useExisting) {
+        existingPick ?: existingChoices.first().let { ExistingSubkeyPick(it, it.uses.first()) }
+    } else null
     // 4.8.0 RC10 (#109): a swipe does not close this form; back and Cancel do.
     val sheetState = com.pgpony.android.ui.components.rememberFormSheetState()
 
@@ -148,14 +162,41 @@ fun AddSubkeySheet(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            // 4.8.0 RC11 (#109): the picker heads its own rows, Key type among them.
-            SubkeyPicker(
-                options = options,
-                selected = selectedChoice,
-                primary = keyAlgorithm,
-                onSelect = { selectedChoice = it },
-                enabled = !isProcessing
-            )
+            if (existingOffered) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = !useExisting,
+                        enabled = !isProcessing,
+                        onClick = { useExisting = false },
+                        label = { Text(stringResource(R.string.add_subkey_source_new)) }
+                    )
+                    FilterChip(
+                        selected = useExisting,
+                        enabled = !isProcessing,
+                        onClick = { useExisting = true },
+                        label = { Text(stringResource(R.string.add_subkey_source_existing)) }
+                    )
+                }
+            }
+            if (existing != null) {
+                ExistingSubkeyPicker(
+                    choices = existingChoices,
+                    selected = existing,
+                    onSelect = { existingPick = it },
+                    sourcePassphrase = sourcePassphrase,
+                    onSourcePassphrase = { sourcePassphrase = it },
+                    enabled = !isProcessing
+                )
+            } else {
+                // 4.8.0 RC11 (#109): the picker heads its own rows, Key type among them.
+                SubkeyPicker(
+                    options = options,
+                    selected = selectedChoice,
+                    primary = keyAlgorithm,
+                    onSelect = { selectedChoice = it },
+                    enabled = !isProcessing
+                )
+            }
             // 4.6.0 (item 21): a classical subkey here still sits on a v6 key,
             // which Thunderbird and GnuPG cannot read yet.
             if (isCompositeSign) {
@@ -289,7 +330,11 @@ fun AddSubkeySheet(
                         passphrase = ""
                         confirm = ""
                         val cardApply = onApplyCard
-                        if (cardApply != null) {
+                        val fromSource = sourcePassphrase
+                        sourcePassphrase = ""
+                        if (existing != null && onApplyExisting != null) {
+                            onApplyExisting(existing, computeExpiresAtEpochSeconds(), entered.ifBlank { null }, fromSource.ifBlank { null })
+                        } else if (cardApply != null) {
                             cardApply(selectedChoice, computeExpiresAtEpochSeconds(), pin, entered.ifBlank { null })
                         } else {
                             onApply(selectedChoice, computeExpiresAtEpochSeconds(), entered.ifBlank { null })
@@ -515,6 +560,9 @@ fun addSubkeyChoiceLabel(choice: AddSubkeyChoice): String = when (choice) {
     is AddSubkeyChoice.Classical -> when (choice.type) {
         ClassicalSubkeyGen.ClassicalSubkeyType.RSA_2048_SIGN -> stringResource(R.string.key_detail_add_subkey_type_rsa_2048_sign)
         ClassicalSubkeyGen.ClassicalSubkeyType.RSA_2048_ENCRYPT -> stringResource(R.string.key_detail_add_subkey_type_rsa_2048_encrypt)
+        ClassicalSubkeyGen.ClassicalSubkeyType.RSA_3072_SIGN -> stringResource(R.string.key_detail_add_subkey_type_rsa_3072_sign)
+        ClassicalSubkeyGen.ClassicalSubkeyType.RSA_3072_ENCRYPT -> stringResource(R.string.key_detail_add_subkey_type_rsa_3072_encrypt)
+        ClassicalSubkeyGen.ClassicalSubkeyType.RSA_3072_AUTH -> stringResource(R.string.key_detail_add_subkey_type_rsa_3072_auth)
         ClassicalSubkeyGen.ClassicalSubkeyType.RSA_4096_SIGN -> stringResource(R.string.key_detail_add_subkey_type_rsa_4096_sign)
         ClassicalSubkeyGen.ClassicalSubkeyType.RSA_4096_ENCRYPT -> stringResource(R.string.key_detail_add_subkey_type_rsa_4096_encrypt)
         ClassicalSubkeyGen.ClassicalSubkeyType.RSA_2048_AUTH -> stringResource(R.string.key_detail_add_subkey_type_rsa_2048_auth)

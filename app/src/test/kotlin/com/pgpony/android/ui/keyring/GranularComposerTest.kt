@@ -72,7 +72,7 @@ class GranularComposerTest {
 
     @Test
     fun `the composer supports every classical primary and no post-quantum one`() {
-        val classical = listOf(KeyAlgorithm.V6_ED25519, KeyAlgorithm.ED25519_CV25519, KeyAlgorithm.RSA_2048, KeyAlgorithm.RSA_4096) +
+        val classical = listOf(KeyAlgorithm.V6_ED25519, KeyAlgorithm.ED25519_CV25519, KeyAlgorithm.RSA_2048, KeyAlgorithm.RSA_3072, KeyAlgorithm.RSA_4096) +
             KeyAlgorithm.generatableEcdsa
         for (a in classical) assertTrue("$a", GranularComposer.supports(a))
         for (a in KeyAlgorithm.generatable - classical.toSet()) assertFalse("$a", GranularComposer.supports(a))

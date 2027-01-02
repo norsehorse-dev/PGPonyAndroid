@@ -88,4 +88,42 @@ class CompositeSignatureHashTest {
             assertEquals(expected.second, ops[4].toInt() and 0xFF)
         }
     }
+
+    @Test
+    fun `the SHA-3 choice for ML-DSA is used in every form and verifies`() {
+        val dir = java.nio.file.Files.createTempDirectory("sighash-pq").toFile()
+        com.pgpony.android.crypto.SignatureHashPref.dirOverride = dir
+        try {
+            for (choice in listOf(CompositeSigPacket.HASH_SHA3_256, CompositeSigPacket.HASH_SHA3_512)) {
+                com.pgpony.android.crypto.SignatureHashPref.setPostQuantum(choice)
+                for (suite in CompositeSignSuite.entries) {
+                    // ML-DSA-87 keeps a 512-bit digest whichever SHA-3 is chosen.
+                    val want = if (suite == CompositeSignSuite.MLDSA87_ED448) CompositeSigPacket.HASH_SHA3_512 else choice
+                    val (sec, pub) = keypair(suite)
+                    val data = ByteArray(100_000) { it.toByte() }
+                    val detached = CompositeDocumentSigner.signDetached(suite, sec, fingerprint, data, random = rnd)
+                    assertEquals(want, CompositeSigPacket.parse(firstBody(detached)).hashAlgo)
+                    assertEquals(if (want == CompositeSigPacket.HASH_SHA3_512) 32 else 16, CompositeSigPacket.parse(firstBody(detached)).salt.size)
+                    assertTrue(CompositeDocumentVerifier.verifyDetached(pub, detached, data).valid)
+                    val streamed = CompositeDocumentSigner.signDetachedStream(suite, sec, fingerprint, data.inputStream(), armor = false)
+                    assertEquals(want, CompositeSigPacket.parse(firstBody(streamed)).hashAlgo)
+                    assertTrue(CompositeDocumentVerifier.verifyDetached(pub, streamed, data).valid)
+                    val clear = CompositeDocumentSigner.signCleartext(suite, sec, fingerprint, "hello\nthere", random = rnd)
+                    val name = if (want == CompositeSigPacket.HASH_SHA3_512) "SHA3-512" else "SHA3-256"
+                    assertTrue(clear.contains("\nHash: $name\n"))
+                    assertTrue(CompositeDocumentVerifier.verifyCleartext(pub, clear).valid)
+                    val inline = CompositeDocumentSigner.signInline(suite, sec, fingerprint, data)
+                    assertEquals("the one-pass packet names it", want, firstBody(inline)[2].toInt())
+                }
+            }
+            // Key signatures never follow the choice.
+            assertEquals(CompositeSigPacket.HASH_SHA256, CompositeSigPacket.defaultHash(CompositeSignSuite.MLDSA65_ED25519))
+            com.pgpony.android.crypto.SignatureHashPref.setPostQuantum(null)
+            assertEquals(CompositeSigPacket.HASH_SHA256, CompositeSigPacket.documentHash(CompositeSignSuite.MLDSA65_ED25519))
+            assertEquals(CompositeSigPacket.HASH_SHA512, CompositeSigPacket.documentHash(CompositeSignSuite.MLDSA87_ED448))
+        } finally {
+            com.pgpony.android.crypto.SignatureHashPref.dirOverride = null
+            dir.deleteRecursively()
+        }
+    }
 }

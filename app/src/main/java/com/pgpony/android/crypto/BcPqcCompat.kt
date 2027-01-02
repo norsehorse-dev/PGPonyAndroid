@@ -106,6 +106,21 @@ object BcPqcCompat {
         }
     }
 
+    /**
+     * 4.9.0 (item 6): the certificate in [raw] (public octets) as a Bouncy
+     * Castle ring with nothing left out, an ML-DSA primary included, or null
+     * when it cannot be read. For reading User IDs and certifications only:
+     * every other caller wants the 1.85 view [publicRing] gives, and must not
+     * take a composite key for a classical one. Self-signatures that do not
+     * verify are dropped first, as they are for a stored certificate.
+     */
+    fun certificateRing(raw: ByteArray): PGPPublicKeyRing? = runCatching {
+        val ring = PGPPublicKeyRing(
+            CertificateBindings.sanitized(raw), org.bouncycastle.openpgp.operator.bc.BcKeyFingerprintCalculator()
+        )
+        ring.takeIf { it.publicKey.algorithm !in ALGO_SLHDSA_FIRST..ALGO_SLHDSA_LAST }
+    }.getOrNull()
+
     /** [ring] as Bouncy Castle 1.85 would have given it. Throws [IOException] for a composite primary. */
     fun publicRing(ring: PGPPublicKeyRing): PGPPublicKeyRing {
         refuseCompositePrimary(ring.publicKey.algorithm)

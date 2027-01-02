@@ -52,6 +52,10 @@ internal object PairKeyProtection {
                     com.pgpony.android.crypto.pqc.GnuCompositeSecret.isGnuBody(body) ->
                         if (com.pgpony.android.crypto.pqc.GnuCompositeSecret.isProtectedBody(body)) Protection.PROTECTED
                         else Protection.UNPROTECTED
+                    // 4.9.0 (item 20): the same for every other kind of key.
+                    com.pgpony.android.crypto.GnuAgentSecret.isAgentBody(body) ->
+                        if (com.pgpony.android.crypto.GnuAgentSecret.isProtectedBody(body)) Protection.PROTECTED
+                        else Protection.UNPROTECTED
                     else -> Protection.STUB
                 }
             }

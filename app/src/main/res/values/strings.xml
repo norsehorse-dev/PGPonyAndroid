@@ -944,7 +944,9 @@
     <string name="key_detail_subkey_action_failed">Could not complete the subkey action. Please try again.</string>
     <string name="key_detail_add_subkey_type_rsa_2048_sign">RSA 2048 (Sign)</string>
     <string name="key_detail_add_subkey_type_rsa_2048_encrypt">RSA 2048 (Encrypt)</string>
+    <string name="key_detail_add_subkey_type_rsa_3072_sign">RSA 3072 (Sign)</string>
     <string name="key_detail_add_subkey_type_rsa_4096_sign">RSA 4096 (Sign)</string>
+    <string name="key_detail_add_subkey_type_rsa_3072_encrypt">RSA 3072 (Encrypt)</string>
     <string name="key_detail_add_subkey_type_rsa_4096_encrypt">RSA 4096 (Encrypt)</string>
     <string name="key_detail_add_subkey_type_ed25519_sign">Ed25519 (Sign)</string>
     <string name="key_detail_add_subkey_type_x25519_encrypt">X25519 (Encrypt)</string>
@@ -953,6 +955,7 @@
     <string name="key_detail_add_subkey_type_mldsa65">ML-DSA-65 (Sign)</string>
     <string name="key_detail_add_subkey_type_mldsa87">ML-DSA-87 (Sign)</string>
     <string name="key_detail_add_subkey_type_rsa_2048_auth">RSA 2048 (Authenticate)</string>
+    <string name="key_detail_add_subkey_type_rsa_3072_auth">RSA 3072 (Authenticate)</string>
     <string name="key_detail_add_subkey_type_rsa_4096_auth">RSA 4096 (Authenticate)</string>
     <string name="key_detail_add_subkey_type_ed25519_auth">Ed25519 (Authenticate)</string>
     <string name="key_detail_action_delete_key">Delete Key</string>
@@ -3058,7 +3061,7 @@
     <string name="key_detail_primary_on_card">Primary key: on the security key\'s signature slot, where it signs and certifies.</string>
 
     <!-- 4.7.0 RC4 (item 31, card): certifying with a key whose primary is on a security key. -->
-    <string name="certify_no_certifier_card">None of your key pairs can certify here. Certifying needs a key pair whose primary key can certify, with its secret on this device or on a security key. ML-DSA keys can\'t certify yet.</string>
+    <string name="certify_no_certifier_card">None of your key pairs can certify here. Certifying needs a key pair whose primary key can certify, with its secret on this device or on a security key.</string>
     <string name="certify_card_hint">After Certify, hold the security key against the phone or plug it in.</string>
     <string name="err_certify_card_mismatch">This security key does not hold the key chosen to certify with</string>
 
@@ -3184,7 +3187,7 @@
     <string name="self_sig_hash_sha512" translatable="false">SHA-512</string>
     <string name="self_sig_hash_hint">Both are safe. SHA-512 suits RSA keys of 3072 bits or more, and keys whose signatures already use it.</string>
     <string name="settings_signature_hash_label">Signature hash</string>
-    <string name="settings_signature_hash_help">The hash used when a key on this phone signs text or files. Both are safe. ECDSA and Ed448 keys still use a longer hash when they need one, and keys on a security key sign with SHA-256.</string>
+    <string name="settings_signature_hash_help">The hash used when a key on this phone signs text or files. All of them are safe. ECDSA and Ed448 keys still use a longer hash when they need one, and keys on a security key sign with SHA-256.</string>
     <!-- 4.8.0 RC4 (4l) -->
     <string name="keyring_generate_algorithm_caption_ecdsa">ECDSA signing with ECDH encryption on the same curve (OpenPGP v4). Security keys differ in which curves they hold, so check that yours takes this one before moving a key to it.</string>
     <!-- 4.8.0 RC4 (#71) -->
@@ -3373,4 +3376,21 @@
     <string name="provider_x25519_key">Key: %1$s\n%2$s</string>
     <string name="provider_x25519_count">Agreements: %1$d</string>
     <string name="provider_x25519_card_body">%1$s asks to use the encryption key on your hardware key for X25519 key agreement. Allow it only if you just started this in %1$s. Enter the card PIN, then hold the key against the back of your phone.</string>
+    <!-- 4.9.0 RC2 (items 5, 8 and 15). -->
+    <string name="settings_signature_hash_sha3_note">GnuPG and many mail apps can\'t check SHA-3 signatures. Pick one only if the people you sign for use an app that can.</string>
+    <string name="settings_signature_hash_pq_label">Signature hash for ML-DSA keys</string>
+    <string name="settings_signature_hash_pq_default">Default</string>
+    <string name="settings_signature_hash_pq_help">The default is SHA-256 for ML-DSA-65 and SHA-512 for ML-DSA-87. ML-DSA-87 signs with SHA3-512 for either SHA-3 choice.</string>
+    <string name="keyring_generate_algorithm_caption_rsa_3072">Classic RSA keys (OpenPGP v4) with about the same strength as Ed25519. Smaller and faster than RSA 4096.</string>
+    <string name="add_subkey_source_new">New key</string>
+    <string name="add_subkey_source_existing">Existing key</string>
+    <string name="add_subkey_existing_label">Key to add</string>
+    <string name="add_subkey_existing_primary">%1$s, primary key</string>
+    <string name="add_subkey_existing_subkey">%1$s, subkey %2$s</string>
+    <string name="add_subkey_existing_hint">The key keeps its fingerprint, and the key pair it comes from doesn\'t change. Both will hold the same secret.</string>
+    <string name="add_subkey_existing_passphrase_label">Passphrase of the key to add (if it has one)</string>
+    <string name="err_existing_subkey_passphrase">Incorrect passphrase for the key you are adding</string>
+    <string name="err_existing_subkey_passphrase_required">The key you are adding needs its passphrase</string>
+    <string name="err_existing_subkey_already">This key already has that key</string>
+    <string name="err_existing_subkey_not_usable">That key can\'t be a subkey of this key</string>
 </resources>

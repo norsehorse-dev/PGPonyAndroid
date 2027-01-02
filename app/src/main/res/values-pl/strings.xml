@@ -785,7 +785,9 @@
     <string name="key_detail_subkey_action_failed">Nie udało się wykonać czynności na podkluczu. Spróbuj ponownie.</string>
     <string name="key_detail_add_subkey_type_rsa_2048_sign">RSA 2048 (podpisywanie)</string>
     <string name="key_detail_add_subkey_type_rsa_2048_encrypt">RSA 2048 (szyfrowanie)</string>
+    <string name="key_detail_add_subkey_type_rsa_3072_sign">RSA 3072 (podpisywanie)</string>
     <string name="key_detail_add_subkey_type_rsa_4096_sign">RSA 4096 (podpisywanie)</string>
+    <string name="key_detail_add_subkey_type_rsa_3072_encrypt">RSA 3072 (szyfrowanie)</string>
     <string name="key_detail_add_subkey_type_rsa_4096_encrypt">RSA 4096 (szyfrowanie)</string>
     <string name="key_detail_add_subkey_type_ed25519_sign">Ed25519 (podpisywanie)</string>
     <string name="key_detail_add_subkey_type_x25519_encrypt">X25519 (szyfrowanie)</string>
@@ -794,6 +796,7 @@
     <string name="key_detail_add_subkey_type_mldsa65">ML-DSA-65 (podpisywanie)</string>
     <string name="key_detail_add_subkey_type_mldsa87">ML-DSA-87 (podpisywanie)</string>
     <string name="key_detail_add_subkey_type_rsa_2048_auth">RSA 2048 (uwierzytelnianie)</string>
+    <string name="key_detail_add_subkey_type_rsa_3072_auth">RSA 3072 (uwierzytelnianie)</string>
     <string name="key_detail_add_subkey_type_rsa_4096_auth">RSA 4096 (uwierzytelnianie)</string>
     <string name="key_detail_add_subkey_type_ed25519_auth">Ed25519 (uwierzytelnianie)</string>
     <string name="key_detail_action_delete_key">Usuń klucz</string>
@@ -2821,7 +2824,7 @@
     <string name="key_detail_type_key_pair_on_card">Para kluczy na kluczu bezpieczeństwa</string>
     <string name="key_detail_primary_on_card">Klucz główny: w gnieździe podpisu klucza bezpieczeństwa, gdzie podpisuje i certyfikuje.</string>
     <!-- 4.7.0 RC4 (item 31, card): certifying with a key whose primary is on a security key. -->
-    <string name="certify_no_certifier_card">Żadna z Twoich par kluczy nie może tu certyfikować. Do certyfikacji potrzebna jest para kluczy, której klucz główny może certyfikować, z częścią prywatną na tym urządzeniu lub na kluczu bezpieczeństwa. Klucze ML-DSA nie mogą jeszcze certyfikować.</string>
+    <string name="certify_no_certifier_card">Żadna z Twoich par kluczy nie może tu certyfikować. Do certyfikacji potrzebna jest para kluczy, której klucz główny może certyfikować, z częścią prywatną na tym urządzeniu lub na kluczu bezpieczeństwa.</string>
     <string name="certify_card_hint">Po dotknięciu „Certyfikuj” przyłóż klucz bezpieczeństwa do telefonu lub go podłącz.</string>
     <string name="err_certify_card_mismatch">Ten klucz bezpieczeństwa nie zawiera klucza wybranego do certyfikacji</string>
     <!-- 4.7.0 RC4 (item 13, #71): Move to Security Key, like gpg's keytocard. -->
@@ -2958,7 +2961,7 @@
     <string name="self_sig_hash_label">Algorytm skrótu dla nowych podpisów</string>
     <string name="self_sig_hash_hint">Oba są bezpieczne. SHA-512 pasuje do kluczy RSA o długości 3072 bitów lub więcej oraz do kluczy, których podpisy już go używają.</string>
     <string name="settings_signature_hash_label">Algorytm skrótu podpisu</string>
-    <string name="settings_signature_hash_help">Algorytm skrótu używany, gdy klucz na tym telefonie podpisuje tekst lub pliki. Oba są bezpieczne. Klucze ECDSA i Ed448 nadal używają dłuższego skrótu, gdy go potrzebują, a klucze na kluczu bezpieczeństwa podpisują przy użyciu SHA-256.</string>
+    <string name="settings_signature_hash_help">Algorytm skrótu używany, gdy klucz na tym telefonie podpisuje tekst lub pliki. Wszystkie są bezpieczne. Klucze ECDSA i Ed448 nadal używają dłuższego skrótu, gdy go potrzebują, a klucze na kluczu bezpieczeństwa podpisują przy użyciu SHA-256.</string>
     <!-- 4.8.0 RC4 (4l) -->
     <string name="keyring_generate_algorithm_caption_ecdsa">Podpisywanie ECDSA z szyfrowaniem ECDH na tej samej krzywej (OpenPGP v4). Klucze bezpieczeństwa różnią się obsługiwanymi krzywymi, więc zanim przeniesiesz klucz na swój, sprawdź, czy obsługuje tę krzywą.</string>
     <!-- 4.8.0 RC4 (#71) -->
@@ -3158,4 +3161,21 @@
     <string name="provider_x25519_key">Klucz: %1$s\n%2$s</string>
     <string name="provider_x25519_count">Liczba uzgodnień: %1$d</string>
     <string name="provider_x25519_card_body">Aplikacja %1$s chce użyć klucza do szyfrowania zapisanego na Twoim kluczu sprzętowym w celu uzgodnienia klucza X25519. Zezwól tylko wtedy, gdy ta operacja została przed chwilą rozpoczęta przez Ciebie w aplikacji %1$s. Wpisz PIN karty, a potem przyłóż klucz do tylnej części telefonu.</string>
+    <!-- 4.9.0 RC2 (items 5, 8 and 15). -->
+    <string name="settings_signature_hash_sha3_note">GnuPG i wiele aplikacji pocztowych nie potrafi sprawdzać podpisów SHA-3. Wybierz taki skrót tylko wtedy, gdy odbiorcy Twoich podpisów używają aplikacji, która to potrafi.</string>
+    <string name="settings_signature_hash_pq_label">Algorytm skrótu podpisu dla kluczy ML-DSA</string>
+    <string name="settings_signature_hash_pq_default">Domyślny</string>
+    <string name="settings_signature_hash_pq_help">Domyślnie SHA-256 dla ML-DSA-65 i SHA-512 dla ML-DSA-87. ML-DSA-87 podpisuje przy użyciu SHA3-512 przy każdej z opcji SHA-3.</string>
+    <string name="keyring_generate_algorithm_caption_rsa_3072">Klasyczne klucze RSA (OpenPGP v4) o sile zbliżonej do Ed25519. Mniejsze i szybsze niż RSA 4096.</string>
+    <string name="add_subkey_source_new">Nowy klucz</string>
+    <string name="add_subkey_source_existing">Istniejący klucz</string>
+    <string name="add_subkey_existing_label">Klucz do dodania</string>
+    <string name="add_subkey_existing_primary">%1$s, klucz główny</string>
+    <string name="add_subkey_existing_subkey">%1$s, podklucz %2$s</string>
+    <string name="add_subkey_existing_hint">Klucz zachowuje swój odcisk, a para kluczy, z której pochodzi, się nie zmienia. Obie będą zawierać tę samą część prywatną.</string>
+    <string name="add_subkey_existing_passphrase_label">Hasło klucza do dodania (jeśli je ma)</string>
+    <string name="err_existing_subkey_passphrase">Nieprawidłowe hasło dodawanego klucza</string>
+    <string name="err_existing_subkey_passphrase_required">Dodawany klucz wymaga podania hasła</string>
+    <string name="err_existing_subkey_already">Ten klucz zawiera już dodawany klucz</string>
+    <string name="err_existing_subkey_not_usable">Dodawany klucz nie może być podkluczem tego klucza</string>
 </resources>

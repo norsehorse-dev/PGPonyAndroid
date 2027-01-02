@@ -115,13 +115,7 @@ object SubkeyPick {
 
     private fun curveOf(c: AddSubkeyChoice): KeyAlgorithm? = (c as? AddSubkeyChoice.Classical)?.type?.curve
 
-    fun rsaBits(c: AddSubkeyChoice): Int? = (c as? AddSubkeyChoice.Classical)?.type?.name?.let {
-        when {
-            it.startsWith("RSA_2048") -> 2048
-            it.startsWith("RSA_4096") -> 4096
-            else -> null
-        }
-    }
+    fun rsaBits(c: AddSubkeyChoice): Int? = (c as? AddSubkeyChoice.Classical)?.type?.rsaBits
 
     /** 0 for ML-DSA-65 and ML-KEM-768, 1 for ML-DSA-87 and ML-KEM-1024. */
     fun pqLevel(c: AddSubkeyChoice): Int? = when (c) {
@@ -140,8 +134,8 @@ object SubkeyPick {
     private fun matchesPrimary(c: AddSubkeyChoice, primary: KeyAlgorithm?): Boolean = when {
         primary == null -> false
         curveOf(c) != null -> curveOf(c) == primary
-        rsaBits(c) != null -> (primary == KeyAlgorithm.RSA_2048 && rsaBits(c) == 2048) ||
-            (primary == KeyAlgorithm.RSA_4096 && rsaBits(c) == 4096)
+        // 4.9.0 (item 15): an RSA 8192 primary has no size of its own here and starts on 4096.
+        rsaBits(c) != null -> primary.name.startsWith("RSA_") && primary.keyBits == rsaBits(c)
         else -> false
     }
 

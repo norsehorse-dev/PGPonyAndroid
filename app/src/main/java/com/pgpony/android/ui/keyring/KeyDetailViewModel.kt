@@ -279,6 +279,8 @@ data class KeyDetailUiState(
     val showAddSubkeySheet: Boolean = false,
     val addSubkeyInFlight: Boolean = false,
     val addSubkeyError: String? = null,
+    // 4.9.0 (item 8): your keys that can become a subkey of this one.
+    val existingSubkeyChoices: List<KeyRepository.ExistingSubkeyChoice> = emptyList(),
     // RC3 §17.2 I (#29) — add/revoke/promote User IDs.
     val showAddUserIdSheet: Boolean = false,
     val addUserIdInFlight: Boolean = false,
@@ -2133,7 +2135,15 @@ PGPonyApp.instance.getString(R.string.kd_vm_upload_verify_skipped)
     // ── Add Subkey (RC3 §17.2 H) ─────────────────────────────────────────
 
     fun showAddSubkeySheet() {
-        _state.value = _state.value.copy(showAddSubkeySheet = true, addSubkeyError = null)
+        _state.value = _state.value.copy(showAddSubkeySheet = true, addSubkeyError = null, existingSubkeyChoices = emptyList())
+        // 4.9.0 (item 8): the sheet opens at once; Existing key shows when the list is in.
+        val key = _state.value.key ?: return
+        viewModelScope.launch {
+            val choices = runCatching { repo.existingSubkeyChoices(key.fingerprint) }.getOrDefault(emptyList())
+            if (_state.value.key?.fingerprint == key.fingerprint) {
+                _state.value = _state.value.copy(existingSubkeyChoices = choices)
+            }
+        }
     }
 
     fun dismissAddSubkeySheet() {
@@ -2183,6 +2193,39 @@ PGPonyApp.instance.getString(R.string.kd_vm_upload_verify_skipped)
                     addSubkeyInFlight = false,
                     addSubkeyError = ErrorText.localize(e.message) ?: PGPonyApp.instance.getString(R.string.key_detail_add_subkey_failed)
                 )
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(
+                    addSubkeyInFlight = false,
+                    addSubkeyError = ErrorText.localize(e.message) ?: PGPonyApp.instance.getString(R.string.key_detail_add_subkey_failed)
+                )
+            }
+        }
+    }
+
+    /** 4.9.0 (item 8): bind one of your other keys as a subkey of this one. */
+    fun addExistingSubkey(
+        pick: ExistingSubkeyPick,
+        expiresAtEpochSeconds: Long?,
+        passphrase: String?,
+        sourcePassphrase: String?
+    ) {
+        val key = _state.value.key ?: return
+        _state.value = _state.value.copy(addSubkeyInFlight = true, addSubkeyError = null)
+        viewModelScope.launch {
+            try {
+                repo.addExistingSubkey(
+                    key.fingerprint, pick.choice.source.fingerprint, pick.choice.fingerprint, pick.use,
+                    expiresAtEpochSeconds, passphrase, sourcePassphrase
+                )
+                val reloaded = repo.getByFingerprint(key.fingerprint)
+                _state.value = _state.value.copy(
+                    key = reloaded ?: key,
+                    subkeys = reloaded?.let { deriveSubkeys(it) } ?: _state.value.subkeys,
+                    sshPublicKey = reloaded?.let { deriveSshPublicKey(it) },
+                    addSubkeyInFlight = false,
+                    showAddSubkeySheet = false
+                )
+                refreshSigningSubkeys()
             } catch (e: Exception) {
                 _state.value = _state.value.copy(
                     addSubkeyInFlight = false,

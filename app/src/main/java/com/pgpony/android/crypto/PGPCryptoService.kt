@@ -373,6 +373,11 @@ class PGPCryptoService private constructor() {
                 buildRSAKeyRingGenerator(userID, 2048, passphrase, creationDate, expirationSeconds).let {
                     it.generateSecretKeyRing() to it.generatePublicKeyRing()
                 }
+            // 4.9.0 (item 15): the encryption subkey takes the primary's size, as below.
+            KeyAlgorithm.RSA_3072 ->
+                buildRSAKeyRingGenerator(userID, 3072, passphrase, creationDate, expirationSeconds).let {
+                    it.generateSecretKeyRing() to it.generatePublicKeyRing()
+                }
             KeyAlgorithm.RSA_4096 ->
                 buildRSAKeyRingGenerator(userID, 4096, passphrase, creationDate, expirationSeconds).let {
                     it.generateSecretKeyRing() to it.generatePublicKeyRing()
@@ -898,6 +903,8 @@ class PGPCryptoService private constructor() {
         var ring = when (primary) {
             KeyAlgorithm.RSA_2048 ->
                 buildRSAKeyRingGenerator(userID, 2048, passphrase, creationDate, expirationSeconds, primaryFlags).generateSecretKeyRing()
+            KeyAlgorithm.RSA_3072 ->
+                buildRSAKeyRingGenerator(userID, 3072, passphrase, creationDate, expirationSeconds, primaryFlags).generateSecretKeyRing()
             KeyAlgorithm.RSA_4096 ->
                 buildRSAKeyRingGenerator(userID, 4096, passphrase, creationDate, expirationSeconds, primaryFlags).generateSecretKeyRing()
             KeyAlgorithm.ED25519_CV25519 -> buildEd25519KeyRingGenerator(
@@ -1262,9 +1269,7 @@ class PGPCryptoService private constructor() {
         newPassphrase: String
     ): PGPSecretKeyRing {
         val oldDecryptor = if (oldPassphrase.isEmpty()) null else
-            org.bouncycastle.openpgp.operator.bc.BcPBESecretKeyDecryptorBuilder(
-                org.bouncycastle.openpgp.operator.bc.BcPGPDigestCalculatorProvider()
-            ).build(oldPassphrase.toCharArray())
+            SecretKeyUnlock.decryptor(oldPassphrase.toCharArray())
 
         val sha1 = org.bouncycastle.openpgp.operator.bc.BcPGPDigestCalculatorProvider()
             .get(org.bouncycastle.bcpg.HashAlgorithmTags.SHA1)
@@ -1276,7 +1281,12 @@ class PGPCryptoService private constructor() {
         // ring so insertSecretKey (replace-by-keyID) rebuilds it cleanly.
         val keys = secretKeyRing.secretKeys.asSequence().toList()
         var ring = secretKeyRing
-        for (key in keys) {
+        for (stored in keys) {
+            // 4.9.0 (item 20): a key in gpg's mode1003 form becomes an ordinary
+            // one first. Bouncy Castle would carry its S2K usage over (255, no
+            // SHA-1 check) to the new protection.
+            val fromAgent = GnuAgentSecret.isAgentKey(stored)
+            val key = if (fromAgent) org.bouncycastle.openpgp.PGPSecretKey.copyWithNewPassword(stored, oldDecryptor, null) else stored
             // 4.7.0 (item 22): a stub has no secret to re-protect; it stays
             // byte for byte, so the key still goes back into gpg as sec#.
             if (OfflineStub.isStub(key)) continue
@@ -1289,7 +1299,7 @@ class PGPCryptoService private constructor() {
                 // and composite alike; the round trip proves it).
                 strip ->
                     org.bouncycastle.openpgp.PGPSecretKey.copyWithNewPassword(
-                        key, oldDecryptor, null
+                        key, if (fromAgent) null else oldDecryptor, null
                     )
                 key.publicKey.version == org.bouncycastle.bcpg.PublicKeyPacket.VERSION_6 -> {
                     val encryptor = org.bouncycastle.openpgp.operator.bc.BcAEADSecretKeyEncryptorBuilder(
@@ -1299,7 +1309,7 @@ class PGPCryptoService private constructor() {
                     ).setSecureRandom(random)
                         .build(newChars, key.publicKey.publicKeyPacket)
                     org.bouncycastle.openpgp.PGPSecretKey.copyWithNewPassword(
-                        key, oldDecryptor, encryptor
+                        key, if (fromAgent) null else oldDecryptor, encryptor
                     )
                 }
                 else -> {
@@ -1307,7 +1317,7 @@ class PGPCryptoService private constructor() {
                         .setSecureRandom(random)
                         .build(newChars)
                     org.bouncycastle.openpgp.PGPSecretKey.copyWithNewPassword(
-                        key, oldDecryptor, encryptor, sha1
+                        key, if (fromAgent) null else oldDecryptor, encryptor, sha1
                     )
                 }
             }
@@ -1357,7 +1367,9 @@ class PGPCryptoService private constructor() {
             sourcePassphrase?.toCharArray(),
             protectPassphrase?.toCharArray()
         )
-        return armorSecretKeyBytes(gnuBytes)
+        // 4.9.0 (item 20): the keys around it that are stored in Bouncy Castle's
+        // layout of a gpg form (GnuAgentSecret) go out in gpg's.
+        return armorSecretKeyBytes(com.pgpony.android.crypto.pqc.GnuCompositeSecret.toWireFormat(gnuBytes))
     }
 
     /**
@@ -1676,9 +1688,7 @@ class PGPCryptoService private constructor() {
                 enforceArgon2Policy(signingKey.s2K)
                 val privateKey = try {
                     signingKey.extractPrivateKey(
-                        org.bouncycastle.openpgp.operator.bc.BcPBESecretKeyDecryptorBuilder(
-                            org.bouncycastle.openpgp.operator.bc.BcPGPDigestCalculatorProvider()
-                        ).build((passphrase ?: "").toCharArray())
+                        SecretKeyUnlock.decryptor((passphrase ?: "").toCharArray())
                     )
                 } catch (e: PGPException) {
                     if (signingKey.s2KUsage.toInt() != 0) {
@@ -1890,9 +1900,7 @@ class PGPCryptoService private constructor() {
             enforceArgon2Policy(signingKey.s2K)
             val privateKey = try {
                 signingKey.extractPrivateKey(
-                    org.bouncycastle.openpgp.operator.bc.BcPBESecretKeyDecryptorBuilder(
-                        org.bouncycastle.openpgp.operator.bc.BcPGPDigestCalculatorProvider()
-                    ).build((passphrase ?: "").toCharArray())
+                    SecretKeyUnlock.decryptor((passphrase ?: "").toCharArray())
                 )
             } catch (e: PGPException) {
                 if (signingKey.s2KUsage.toInt() != 0) {
@@ -3290,9 +3298,7 @@ class PGPCryptoService private constructor() {
             }
             enforceArgon2Policy(signingKey.s2K)
             val privateKey = signingKey.extractPrivateKey(
-                org.bouncycastle.openpgp.operator.bc.BcPBESecretKeyDecryptorBuilder(
-                    org.bouncycastle.openpgp.operator.bc.BcPGPDigestCalculatorProvider()
-                ).build(passphrase.toCharArray())
+                SecretKeyUnlock.decryptor(passphrase.toCharArray())
             )
 
             val sigGen = PonySigGen(
@@ -3446,6 +3452,10 @@ class PGPCryptoService private constructor() {
                     return KeyAlgorithm.MLKEM1024_BP384_LIBREPGP
                 com.pgpony.android.crypto.pqc.EccCurve.BRAINPOOL_P256R1 ->
                     return KeyAlgorithm.MLKEM768_BP256_LIBREPGP
+                com.pgpony.android.crypto.pqc.EccCurve.NIST_P521 ->
+                    return KeyAlgorithm.MLKEM1024_P521_LIBREPGP
+                com.pgpony.android.crypto.pqc.EccCurve.BRAINPOOL_P512R1 ->
+                    return KeyAlgorithm.MLKEM1024_BP512_LIBREPGP
                 com.pgpony.android.crypto.pqc.EccCurve.X25519 ->
                     return KeyAlgorithm.MLKEM768_X25519_LIBREPGP
                 else -> {}
@@ -3509,6 +3519,10 @@ class PGPCryptoService private constructor() {
                         return KeyAlgorithm.MLKEM1024_BP384_LIBREPGP
                     com.pgpony.android.crypto.pqc.EccCurve.BRAINPOOL_P256R1 ->
                         return KeyAlgorithm.MLKEM768_BP256_LIBREPGP
+                    com.pgpony.android.crypto.pqc.EccCurve.NIST_P521 ->
+                        return KeyAlgorithm.MLKEM1024_P521_LIBREPGP
+                    com.pgpony.android.crypto.pqc.EccCurve.BRAINPOOL_P512R1 ->
+                        return KeyAlgorithm.MLKEM1024_BP512_LIBREPGP
                     com.pgpony.android.crypto.pqc.EccCurve.X25519 ->
                         return KeyAlgorithm.MLKEM768_X25519_LIBREPGP
                     else -> {}
@@ -3564,9 +3578,13 @@ class PGPCryptoService private constructor() {
     private fun encryptionKeysUnfiltered(ring: PGPPublicKeyRing): List<PGPPublicKey> {
         val out = LinkedHashMap<Long, PGPPublicKey>()
         com.pgpony.android.crypto.pqc.CompositeKeyMaterial.encryptionSubkey(ring)?.let { out[it.keyID] = it }
-        ring.publicKeys.asSequence().firstOrNull {
-            it.algorithm == com.pgpony.android.crypto.pqc.CompositeLibrePGPKeyMaterial.ALGORITHM_ID
-        }?.let { out[it.keyID] = it }
+        // 4.9.0 (item 20, #152): every LibrePGP composite on a curve this app
+        // has, the first still first. Only the first was offered, so a choice
+        // of another one was ignored.
+        ring.publicKeys.asSequence().filter {
+            it.algorithm == com.pgpony.android.crypto.pqc.CompositeLibrePGPKeyMaterial.ALGORITHM_ID &&
+                runCatching { com.pgpony.android.crypto.pqc.CompositeLibrePGPKeyMaterial.suiteOf(it.encoded) }.isSuccess
+        }.forEach { out[it.keyID] = it }
         ring.publicKeys.forEach { key ->
             if (BcPqcCompat.isMasterKey(key) || !BcPqcCompat.isEncryptionKey(key)) return@forEach
             val caps = SubkeyCapability.fromPgpPublicKey(key, detectAlgorithm(key), false)
@@ -3972,9 +3990,7 @@ class PGPCryptoService private constructor() {
             enforceArgon2Policy(secretKey.s2K)
             val privateKey = try {
                 secretKey.extractPrivateKey(
-                    org.bouncycastle.openpgp.operator.bc.BcPBESecretKeyDecryptorBuilder(
-                        org.bouncycastle.openpgp.operator.bc.BcPGPDigestCalculatorProvider()
-                    ).build(passphrase?.toCharArray() ?: charArrayOf())
+                    SecretKeyUnlock.decryptor(passphrase?.toCharArray() ?: charArrayOf())
                 )
             } catch (e: PGPException) {
                 // Could not unlock. For a protected key that means the

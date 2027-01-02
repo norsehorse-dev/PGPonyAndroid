@@ -16,6 +16,10 @@ import org.junit.Test
 class ErrorTextTest {
 
     private val examples: List<Pair<String, Int>> = listOf(
+        "Incorrect passphrase for the key you are adding" to R.string.err_existing_subkey_passphrase,
+        "The key you are adding needs its passphrase" to R.string.err_existing_subkey_passphrase_required,
+        "This key already has that key" to R.string.err_existing_subkey_already,
+        "That key cannot be a subkey of this key" to R.string.err_existing_subkey_not_usable,
         "The signature of 7 does not match the one authorized in PGPony. If you reinstalled or updated this app from a different source, remove it under PGPony Settings → Connected apps and connect again." to R.string.err_signature_does_not_match_one_authorized,
         "PGPony's secure key storage on this device was invalidated by the OS and this key has no passphrase to recover it from, so the stored material is gone. Open PGPony and re-import the key." to R.string.err_pgpony_s_secure_key_storage_device_2,
         "This reader accepts at most 7 bytes per transfer and this operation needs 7. PGPony does not yet split APDUs across CCID transfers, so use NFC for this key or a smaller key size." to R.string.err_reader_accepts_at_most_bytes_per,

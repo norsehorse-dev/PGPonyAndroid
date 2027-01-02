@@ -1839,7 +1839,9 @@ PGPony は、古い OpenPGP 実装との相互運用性のために従来の RSA
     <string name="key_detail_add_subkey_type_label">鍵の種類</string>
     <string name="key_detail_add_subkey_type_rsa_2048_encrypt">RSA 2048（暗号化）</string>
     <string name="key_detail_add_subkey_type_rsa_2048_sign">RSA 2048（署名）</string>
+    <string name="key_detail_add_subkey_type_rsa_3072_encrypt">RSA 3072（暗号化）</string>
     <string name="key_detail_add_subkey_type_rsa_4096_encrypt">RSA 4096（暗号化）</string>
+    <string name="key_detail_add_subkey_type_rsa_3072_sign">RSA 3072（署名）</string>
     <string name="key_detail_add_subkey_type_rsa_4096_sign">RSA 4096（署名）</string>
     <string name="key_detail_add_subkey_type_x25519_encrypt">X25519（暗号化）</string>
     <string name="key_detail_add_userid_apply">ユーザーIDを追加</string>
@@ -2043,6 +2045,7 @@ PGPony は、古い OpenPGP 実装との相互運用性のために従来の RSA
     <string name="key_detail_add_subkey_type_mldsa65">ML-DSA-65（署名）</string>
     <string name="key_detail_add_subkey_type_mldsa87">ML-DSA-87（署名）</string>
     <string name="key_detail_add_subkey_type_rsa_2048_auth">RSA 2048（認証）</string>
+    <string name="key_detail_add_subkey_type_rsa_3072_auth">RSA 3072（認証）</string>
     <string name="key_detail_add_subkey_type_rsa_4096_auth">RSA 4096（認証）</string>
     <string name="key_detail_add_subkey_type_ed25519_auth">Ed25519（認証）</string>
     <string name="key_delete_revoke_instead_note">鍵を削除した後は失効証明書を作成できません。他の人がこの鍵を持っている可能性がある場合は、代わりに失効して信頼をやめてもらってください。</string>
@@ -2935,7 +2938,7 @@ PGPony は、古い OpenPGP 実装との相互運用性のために従来の RSA
     <string name="key_detail_primary_on_card">主鍵: セキュリティキーの署名スロットにあり、そこで署名と鍵の認証を行います。</string>
 
     <!-- 4.7.0 RC4 (item 31, card): certifying with a key whose primary is on a security key. -->
-    <string name="certify_no_certifier_card">ここで認証できる鍵ペアがありません。認証するには、主鍵で認証でき、その秘密鍵がこのデバイス上またはセキュリティキー上にある鍵ペアが必要です。ML-DSA 鍵はまだ認証できません。</string>
+    <string name="certify_no_certifier_card">ここで認証できる鍵ペアがありません。認証するには、主鍵で認証でき、その秘密鍵がこのデバイス上またはセキュリティキー上にある鍵ペアが必要です。</string>
     <string name="certify_card_hint">「認証」をタップした後、セキュリティキーをスマートフォンにかざすか、差し込んでください。</string>
     <string name="err_certify_card_mismatch">このセキュリティキーには、認証に使うよう選んだ鍵が入っていません</string>
 
@@ -3052,7 +3055,7 @@ PGPony は、古い OpenPGP 実装との相互運用性のために従来の RSA
     <string name="self_sig_hash_label">新しい署名のハッシュ</string>
     <string name="self_sig_hash_hint">どちらも安全です。SHA-512 は 3072 ビット以上の RSA 鍵や、署名ですでに SHA-512 を使っている鍵に向いています。</string>
     <string name="settings_signature_hash_label">署名ハッシュ</string>
-    <string name="settings_signature_hash_help">この端末上の鍵がテキストやファイルに署名するときに使うハッシュです。どちらも安全です。ECDSA 鍵と Ed448 鍵は必要な場合には引き続きより長いハッシュを使い、セキュリティキー上の鍵は SHA-256 で署名します。</string>
+    <string name="settings_signature_hash_help">この端末上の鍵がテキストやファイルに署名するときに使うハッシュです。どれも安全です。ECDSA 鍵と Ed448 鍵は必要な場合には引き続きより長いハッシュを使い、セキュリティキー上の鍵は SHA-256 で署名します。</string>
     <!-- 4.8.0 RC4 (4l) -->
     <string name="keyring_generate_algorithm_caption_ecdsa">同じ曲線で ECDSA 署名と ECDH 暗号化を行う鍵（OpenPGP v4）。対応する曲線はセキュリティキーによって異なるため、鍵を移動する前に、お使いのセキュリティキーがこの曲線に対応しているか確認してください。</string>
     <!-- 4.8.0 RC4 (#71) -->
@@ -3238,4 +3241,21 @@ PGPony は、古い OpenPGP 実装との相互運用性のために従来の RSA
     <string name="provider_x25519_key">鍵: %1$s\n%2$s</string>
     <string name="provider_x25519_count">鍵共有の回数: %1$d</string>
     <string name="provider_x25519_card_body">%1$s が、X25519 鍵共有のためにハードウェアキー上の暗号化鍵を使おうとしています。この操作を %1$s で開始したばかりの場合にのみ許可してください。カードの PIN を入力し、キーをスマートフォンの背面にかざしてください。</string>
+    <!-- 4.9.0 RC2 (items 5, 8 and 15). -->
+    <string name="settings_signature_hash_sha3_note">GnuPG や多くのメールアプリは SHA-3 署名を検証できません。署名の相手が対応アプリを使っている場合にのみ選んでください。</string>
+    <string name="settings_signature_hash_pq_label">ML-DSA 鍵の署名ハッシュ</string>
+    <string name="settings_signature_hash_pq_default">デフォルト</string>
+    <string name="settings_signature_hash_pq_help">デフォルトは ML-DSA-65 が SHA-256、ML-DSA-87 が SHA-512 です。ML-DSA-87 はどちらの SHA-3 を選んでも SHA3-512 で署名します。</string>
+    <string name="keyring_generate_algorithm_caption_rsa_3072">クラシックな RSA 鍵（OpenPGP v4）。強度は Ed25519 とほぼ同じで、RSA 4096 より小さく高速です。</string>
+    <string name="add_subkey_source_new">新しい鍵</string>
+    <string name="add_subkey_source_existing">既存の鍵</string>
+    <string name="add_subkey_existing_label">追加する鍵</string>
+    <string name="add_subkey_existing_primary">%1$s、主鍵</string>
+    <string name="add_subkey_existing_subkey">%1$s、サブキー %2$s</string>
+    <string name="add_subkey_existing_hint">鍵のフィンガープリントは変わらず、元の鍵ペアも変更されません。両方が同じ秘密鍵を持つことになります。</string>
+    <string name="add_subkey_existing_passphrase_label">追加する鍵のパスフレーズ（設定されている場合）</string>
+    <string name="err_existing_subkey_passphrase">追加する鍵のパスフレーズが正しくありません</string>
+    <string name="err_existing_subkey_passphrase_required">追加する鍵にはパスフレーズが必要です</string>
+    <string name="err_existing_subkey_already">この鍵にはその鍵がすでに含まれています</string>
+    <string name="err_existing_subkey_not_usable">その鍵はこの鍵のサブキーにできません</string>
 </resources>

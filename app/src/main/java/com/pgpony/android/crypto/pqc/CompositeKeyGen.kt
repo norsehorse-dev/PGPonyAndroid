@@ -61,9 +61,7 @@ import java.io.ByteArrayOutputStream
 import java.security.SecureRandom
 import java.util.Date
 import java.math.BigInteger
-import org.bouncycastle.asn1.teletrust.TeleTrusTNamedCurves
 import org.bouncycastle.crypto.generators.ECKeyPairGenerator
-import org.bouncycastle.crypto.params.ECDomainParameters
 import org.bouncycastle.crypto.params.ECKeyGenerationParameters
 import org.bouncycastle.crypto.params.ECPrivateKeyParameters
 import org.bouncycastle.crypto.params.ECPublicKeyParameters
@@ -110,7 +108,7 @@ object CompositeKeyGen {
         val (xSec, xPub) = if (suite.curve.weierstrass) {
             // issue #2: brainpool composite. Scalar left-padded to the field
             // length; public point is the uncompressed 0x04 || X || Y.
-            val dom = brainpoolDomain(suite.curve)
+            val dom = CompositeKemLibrePGP.domainOf(suite.curve)
             val kp = ECKeyPairGenerator()
                 .apply { init(ECKeyGenerationParameters(dom, random)) }.generateKeyPair()
             bigIntToFixed((kp.private as ECPrivateKeyParameters).d, suite.curve.keyLen) to
@@ -590,16 +588,6 @@ object CompositeKeyGen {
     private fun uint32read(b: ByteArray, o: Int): Int =
         ((b[o].toInt() and 0xFF) shl 24) or ((b[o + 1].toInt() and 0xFF) shl 16) or
             ((b[o + 2].toInt() and 0xFF) shl 8) or (b[o + 3].toInt() and 0xFF)
-
-    private fun brainpoolDomain(curve: EccCurve): ECDomainParameters {
-        val name = when (curve) {
-            EccCurve.BRAINPOOL_P384R1 -> "brainpoolP384r1"
-            EccCurve.BRAINPOOL_P256R1 -> "brainpoolP256r1"
-            else -> throw IllegalArgumentException("no Weierstrass domain for $curve")
-        }
-        val x9 = TeleTrusTNamedCurves.getByName(name)
-        return ECDomainParameters(x9.curve, x9.g, x9.n, x9.h)
-    }
 
     private fun bigIntToFixed(v: BigInteger, len: Int): ByteArray {
         val b = v.toByteArray()

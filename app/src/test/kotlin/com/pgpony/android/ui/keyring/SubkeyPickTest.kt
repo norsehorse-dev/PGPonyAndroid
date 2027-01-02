@@ -86,7 +86,7 @@ class SubkeyPickTest {
         assertEquals(listOf(SubkeyPick.Kind.CURVE25519), SubkeyPick.kinds(v6, Usage.AUTHENTICATE))
         assertEquals(1, SubkeyPick.variants(v4, Usage.ENCRYPT, SubkeyPick.Kind.PQ).size)
         assertEquals(KeyAlgorithm.generatableEcdsa.size, SubkeyPick.variants(bpOpts, Usage.AUTHENTICATE, SubkeyPick.Kind.EC).size)
-        assertEquals(2, SubkeyPick.variants(bpOpts, Usage.SIGN, SubkeyPick.Kind.RSA).size)
+        assertEquals("RSA 2048, 3072 and 4096", 3, SubkeyPick.variants(bpOpts, Usage.SIGN, SubkeyPick.Kind.RSA).size)
     }
 
     @Test fun `no post-quantum options on a card-linked key`() {

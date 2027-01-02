@@ -1168,6 +1168,11 @@ fun KeyDetailScreen(
             onApply = { choice, expiresAt, passphrase ->
                 viewModel.addSubkey(choice, expiresAt, passphrase)
             },
+            // 4.9.0 (item 8)
+            existingChoices = state.existingSubkeyChoices,
+            onApplyExisting = { pick, expiresAt, passphrase, sourcePassphrase ->
+                viewModel.addExistingSubkey(pick, expiresAt, passphrase, sourcePassphrase)
+            },
             onDismiss = { viewModel.dismissAddSubkeySheet() },
             // 4.8.0 (#71): a key linked to a security key signs and decrypts there.
             cardLinked = keyForAddSubkey.isCardBacked,
@@ -1296,7 +1301,7 @@ fun KeyDetailScreen(
                         val repo = PGPonyApp.instance.keyRepository
                         val certifierRing = repo.loadPublicKeyRing(certifierFp)
                             ?: throw OpenPgpCardException.Malformed(certifyPairFirst)
-                        val targetRing = repo.loadPublicKeyRing(targetFp)
+                        val targetRing = repo.loadCertificateRing(targetFp) // 4.9.0 (item 6): ML-DSA too
                             ?: throw OpenPgpCardException.Malformed(certifyPairFirst)
                         com.pgpony.android.crypto.CertificationService.certifyOnCard(
                             session, ard.sigFingerprint, pin, certifierRing, targetRing,
@@ -1381,7 +1386,7 @@ fun KeyDetailScreen(
                     val repo = PGPonyApp.instance.keyRepository
                     val certifierRing = repo.loadPublicKeyRing(issuer.fingerprint)
                         ?: throw OpenPgpCardException.Malformed(revokePairFirst)
-                    val targetRing = repo.loadPublicKeyRing(target.fingerprint)
+                    val targetRing = repo.loadCertificateRing(target.fingerprint)
                         ?: throw OpenPgpCardException.Malformed(revokePairFirst)
                     com.pgpony.android.crypto.CertificationService.revokeOnCard(
                         session, ard.sigFingerprint, pin, certifierRing, targetRing, row.certification.userId

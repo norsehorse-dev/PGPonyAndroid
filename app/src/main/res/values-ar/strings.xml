@@ -951,7 +951,9 @@
     <string name="key_detail_subkey_action_failed">تعذر إكمال إجراء المفتاح الفرعي. يرجى المحاولة مرة أخرى.</string>
     <string name="key_detail_add_subkey_type_rsa_2048_sign">RSA 2048 (توقيع)</string>
     <string name="key_detail_add_subkey_type_rsa_2048_encrypt">RSA 2048 (تشفير)</string>
+    <string name="key_detail_add_subkey_type_rsa_3072_sign">RSA 3072 (توقيع)</string>
     <string name="key_detail_add_subkey_type_rsa_4096_sign">RSA 4096 (توقيع)</string>
+    <string name="key_detail_add_subkey_type_rsa_3072_encrypt">RSA 3072 (تشفير)</string>
     <string name="key_detail_add_subkey_type_rsa_4096_encrypt">RSA 4096 (تشفير)</string>
     <string name="key_detail_add_subkey_type_ed25519_sign">Ed25519 (توقيع)</string>
     <string name="key_detail_add_subkey_type_x25519_encrypt">X25519 (تشفير)</string>
@@ -960,6 +962,7 @@
     <string name="key_detail_add_subkey_type_mldsa65">ML-DSA-65 (توقيع)</string>
     <string name="key_detail_add_subkey_type_mldsa87">ML-DSA-87 (توقيع)</string>
     <string name="key_detail_add_subkey_type_rsa_2048_auth">RSA 2048 (المصادقة)</string>
+    <string name="key_detail_add_subkey_type_rsa_3072_auth">RSA 3072 (المصادقة)</string>
     <string name="key_detail_add_subkey_type_rsa_4096_auth">RSA 4096 (المصادقة)</string>
     <string name="key_detail_add_subkey_type_ed25519_auth">Ed25519 (مصادقة)</string>
     <string name="key_detail_action_delete_key">حذف المفتاح</string>
@@ -3133,7 +3136,7 @@
     <string name="key_detail_primary_on_card">المفتاح الأساسي: في فتحة التوقيع الخاصة بمفتاح الأمان، حيث يوقّع ويصدّق.</string>
 
     <!-- 4.7.0 RC4 (item 31, card): certifying with a key whose primary is on a security key. -->
-    <string name="certify_no_certifier_card">لا يمكن لأي من أزواج المفاتيح الخاصة بك التصديق هنا. تحتاج عملية التصديق إلى زوج مفاتيح يمكن لمفتاحه الأساسي التصديق، مع وجود سره على هذا الجهاز أو على مفتاح الأمان. لا يمكن لمفاتيح ML-DSA التصديق بعد.</string>
+    <string name="certify_no_certifier_card">لا يمكن لأي من أزواج المفاتيح الخاصة بك التصديق هنا. تحتاج عملية التصديق إلى زوج مفاتيح يمكن لمفتاحه الأساسي التصديق، مع وجود سره على هذا الجهاز أو على مفتاح الأمان.</string>
     <string name="certify_card_hint">بعد التصديق، أمسك مفتاح الأمان مقابل الهاتف أو قم بتوصيله.</string>
     <string name="err_certify_card_mismatch">لا يحمل مفتاح الأمان هذا المفتاح الذي تم اختياره للتصديق به</string>
 
@@ -3287,7 +3290,7 @@
     <string name="self_sig_hash_sha512" translatable="false">SHA-512</string>
     <string name="self_sig_hash_hint">كلاهما آمن. يناسب SHA-512 مفاتيح RSA ذات 3072 بت أو أكثر، والمفاتيح التي تستخدمها توقيعاتها بالفعل.</string>
     <string name="settings_signature_hash_label">تجزئة التوقيع</string>
-    <string name="settings_signature_hash_help">التجزئة المستخدمة عندما يقوم مفتاح على هذا الهاتف بتوقيع نص أو ملفات. كلاهما آمن. لا تزال مفاتيح ECDSA وEd448 تستخدم تجزئة أطول عندما تحتاج إلى واحدة، والمفاتيح الموجودة على مفتاح الأمان توقّع باستخدام SHA-256.</string>
+    <string name="settings_signature_hash_help">التجزئة المستخدمة عندما يقوم مفتاح على هذا الهاتف بتوقيع نص أو ملفات. كلها آمنة. لا تزال مفاتيح ECDSA وEd448 تستخدم تجزئة أطول عندما تحتاج إلى واحدة، والمفاتيح الموجودة على مفتاح الأمان توقّع باستخدام SHA-256.</string>
     <!-- 4.8.0 RC4 (4l) -->
     <string name="keyring_generate_algorithm_caption_ecdsa">توقيع ECDSA بتشفير ECDH على نفس المنحنى (OpenPGP v4). تختلف مفاتيح الأمان في المنحنيات التي تحملها، لذا تأكد من أن مفتاح أمانك يدعم هذا المنحنى قبل نقل المفتاح إليه.</string>
     <!-- 4.8.0 RC4 (#71) -->
@@ -3504,4 +3507,21 @@
     <string name="provider_x25519_key">المفتاح: %1$s\n%2$s</string>
     <string name="provider_x25519_count">الاتفاقيات: %1$d</string>
     <string name="provider_x25519_card_body">يطلب %1$s استخدام مفتاح التشفير الموجود على مفتاح الأمان الخاص بك لاتفاقية مفتاح X25519. اسمح بذلك فقط إذا كنت قد بدأت هذا للتو في %1$s. أدخل رمز PIN لمفتاح الأمان، ثم أمسك المفتاح مقابل الجزء الخلفي من هاتفك.</string>
+    <!-- 4.9.0 RC2 (items 5, 8 and 15). -->
+    <string name="settings_signature_hash_sha3_note">لا يستطيع GnuPG والعديد من تطبيقات البريد التحقق من توقيعات SHA-3. لا تختر أحدها إلا إذا كان من توقّع لهم يستخدمون تطبيقًا يستطيع ذلك.</string>
+    <string name="settings_signature_hash_pq_label">تجزئة التوقيع لمفاتيح ML-DSA</string>
+    <string name="settings_signature_hash_pq_default">الافتراضي</string>
+    <string name="settings_signature_hash_pq_help">الافتراضي هو SHA-256 لمفاتيح ML-DSA-65 وSHA-512 لمفاتيح ML-DSA-87. توقّع مفاتيح ML-DSA-87 باستخدام SHA3-512 مع أي من خياري SHA-3.</string>
+    <string name="keyring_generate_algorithm_caption_rsa_3072">مفاتيح RSA الكلاسيكية (OpenPGP v4) بقوة تقارب قوة Ed25519. أصغر وأسرع من RSA 4096.</string>
+    <string name="add_subkey_source_new">مفتاح جديد</string>
+    <string name="add_subkey_source_existing">مفتاح موجود</string>
+    <string name="add_subkey_existing_label">المفتاح المراد إضافته</string>
+    <string name="add_subkey_existing_primary">%1$s، المفتاح الأساسي</string>
+    <string name="add_subkey_existing_subkey">%1$s، المفتاح الفرعي %2$s</string>
+    <string name="add_subkey_existing_hint">يحتفظ المفتاح ببصمته، ولا يتغير زوج المفاتيح الذي يأتي منه. سيحتوي كلاهما على السر نفسه.</string>
+    <string name="add_subkey_existing_passphrase_label">عبارة سر المفتاح المراد إضافته (إن وُجدت)</string>
+    <string name="err_existing_subkey_passphrase">عبارة سر غير صحيحة للمفتاح الذي تضيفه</string>
+    <string name="err_existing_subkey_passphrase_required">المفتاح الذي تضيفه يحتاج إلى عبارة سره</string>
+    <string name="err_existing_subkey_already">هذا المفتاح يحتوي على ذلك المفتاح بالفعل</string>
+    <string name="err_existing_subkey_not_usable">لا يمكن أن يكون ذلك المفتاح مفتاحًا فرعيًا لهذا المفتاح</string>
 </resources>

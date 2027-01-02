@@ -254,6 +254,9 @@ private fun captionFor(algorithm: KeyAlgorithm): String = when {
     // 4.8.0 RC8 (#109): the NIST curves share it.
     algorithm in KeyAlgorithm.generatableEcdsa ->
         stringResource(R.string.keyring_generate_algorithm_caption_ecdsa)
+    // 4.9.0 (item 15)
+    algorithm == KeyAlgorithm.RSA_3072 ->
+        stringResource(R.string.keyring_generate_algorithm_caption_rsa_3072)
     else ->
         stringResource(R.string.keyring_generate_algorithm_caption_rsa)
 }

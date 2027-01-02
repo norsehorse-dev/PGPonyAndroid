@@ -26,6 +26,8 @@ object CompositeSigPacket {
     const val SALT_SHA256 = 16
     const val HASH_SHA512 = 10
     const val SALT_SHA512 = 32
+    const val HASH_SHA3_256 = 12
+    const val HASH_SHA3_512 = 14
 
     /**
      * 4.8.5 RC3 (#141): the hash a document signature by [suite] uses.
@@ -33,12 +35,27 @@ object CompositeSigPacket {
      * Ed25519 keeps SHA-256. RFC 9980 5.3.1 asks only for a digest of 256
      * bits or more, so both are valid, and the verifier reads the hash from
      * the packet whatever it is.
+     *
+     * 4.9.0 (item 5, #145): the SHA-3 hash chosen in Settings replaces it.
+     * ML-DSA-87 + Ed448 takes SHA3-512 for either choice, to keep a 512-bit
+     * digest. A caller that hashes and frames in two steps reads this once.
      */
-    fun documentHash(suite: CompositeSignSuite): Int =
+    fun documentHash(suite: CompositeSignSuite): Int {
+        val chosen = com.pgpony.android.crypto.SignatureHashPref.postQuantum() ?: return defaultHash(suite)
+        return if (suite == CompositeSignSuite.MLDSA87_ED448) HASH_SHA3_512 else chosen
+    }
+
+    /** The hash for [suite] with nothing chosen; key signatures always use it. */
+    fun defaultHash(suite: CompositeSignSuite): Int =
         if (suite == CompositeSignSuite.MLDSA87_ED448) HASH_SHA512 else HASH_SHA256
 
     /** The armor header name of [hashAlgorithm], for a cleartext signed message. */
-    fun armorHashName(hashAlgorithm: Int): String = if (hashAlgorithm == HASH_SHA512) "SHA512" else "SHA256"
+    fun armorHashName(hashAlgorithm: Int): String = when (hashAlgorithm) {
+        HASH_SHA512 -> "SHA512"
+        HASH_SHA3_256 -> "SHA3-256"
+        HASH_SHA3_512 -> "SHA3-512"
+        else -> "SHA256"
+    }
 
     private const val TAG_SIGNATURE = 2
     private const val SUBPKT_CREATION_TIME = 2
@@ -67,10 +84,10 @@ object CompositeSigPacket {
         documentData: ByteArray,
         signerFingerprint: ByteArray,
         creationTimeSeconds: Int,
-        random: SecureRandom = SecureRandom()
+        random: SecureRandom = SecureRandom(),
+        hash: Int = documentHash(suite)
     ): ByteArray {
         val hashed = hashedArea(creationTimeSeconds, signerFingerprint)
-        val hash = documentHash(suite)
         val salt = newSalt(random, hash)
         val digest = CompositeSigHash.v6DocumentDigest(
             hashAlgorithm = hash,
@@ -80,15 +97,15 @@ object CompositeSigPacket {
             publicKeyAlgorithm = suite.algId,
             hashedSubpacketBody = hashed
         )
-        return signaturePacket(suite, compositeSecret, sigType, hashed, salt, digest, random)
+        return signaturePacket(suite, compositeSecret, sigType, hashed, salt, digest, hash, random)
     }
 
     /**
      * 4.7.0 (item 23): a fresh v6 salt for a document signature, sized for
-     * [hashAlgorithm] (RFC 9580 9.5: 16 octets for SHA-256, 32 for SHA-512).
+     * [hashAlgorithm] (RFC 9580 9.5: 16 octets for a 256-bit hash, 32 for a 512-bit one).
      */
     fun newSalt(random: SecureRandom = SecureRandom(), hashAlgorithm: Int = HASH_SHA256): ByteArray =
-        ByteArray(if (hashAlgorithm == HASH_SHA512) SALT_SHA512 else SALT_SHA256).also { random.nextBytes(it) }
+        ByteArray(if (hashAlgorithm == HASH_SHA512 || hashAlgorithm == HASH_SHA3_512) SALT_SHA512 else SALT_SHA256).also { random.nextBytes(it) }
 
     /** 4.7.0 (item 23): the hashed subpacket area every document signature carries. */
     fun hashedArea(creationTimeSeconds: Int, signerFingerprint: ByteArray): ByteArray =
@@ -99,7 +116,7 @@ object CompositeSigPacket {
 
     /**
      * 4.7.0 (item 23): sign [digest] (computed over [salt], the document and
-     * the trailer for [hashed]) and frame the signature PACKET. Shared by the
+     * the trailer for [hashed], with [hash]) and frame the signature PACKET. Shared by the
      * buffered and the streaming signers so both produce the same bytes.
      */
     fun signaturePacket(
@@ -109,6 +126,7 @@ object CompositeSigPacket {
         hashed: ByteArray,
         salt: ByteArray,
         digest: ByteArray,
+        hash: Int,
         random: SecureRandom = SecureRandom()
     ): ByteArray {
         val signature = CompositeSigner.sign(suite, compositeSecret, digest, random)
@@ -116,7 +134,7 @@ object CompositeSigPacket {
             write(6)
             write(sigType)
             write(suite.algId)
-            write(documentHash(suite))
+            write(hash)
             write(uint32(hashed.size))
             write(hashed)
             write(uint32(0)) // no unhashed subpackets

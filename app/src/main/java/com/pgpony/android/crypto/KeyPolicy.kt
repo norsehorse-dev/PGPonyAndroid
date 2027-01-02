@@ -82,7 +82,15 @@ object KeyPolicy {
         val usage = key.s2KUsage.toInt() and 0xFF
         if (usage == 0) return
         val s2k: S2K? = key.s2K
-        if (s2k != null && s2k.type == S2K.GNU_DUMMY_S2K) return
+        if (s2k != null && s2k.type == S2K.GNU_DUMMY_S2K) {
+            // 4.9.0 (item 20): a gpg mode1003 key this app could never open is
+            // refused now, not reported as a wrong passphrase later.
+            if (GnuAgentSecret.isAgentKey(key)) {
+                CertificateBindings.packets(key.encoded).firstOrNull()?.let { GnuAgentSecret.unsupportedReason(it.body) }
+                    ?.let { throw RefusedProtection(it) }
+            }
+            return
+        }
         if (s2k != null && s2k.type == S2K.ARGON_2 && usage != 253) {
             throw RefusedProtection("the key is protected with Argon2 but without AEAD, which RFC 9580 forbids")
         }

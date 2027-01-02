@@ -922,7 +922,9 @@
     <string name="key_detail_subkey_action_failed">无法完成子钥操作。请重试。</string>
     <string name="key_detail_add_subkey_type_rsa_2048_sign">RSA 2048（签名）</string>
     <string name="key_detail_add_subkey_type_rsa_2048_encrypt">RSA 2048（加密）</string>
+    <string name="key_detail_add_subkey_type_rsa_3072_sign">RSA 3072（签名）</string>
     <string name="key_detail_add_subkey_type_rsa_4096_sign">RSA 4096（签名）</string>
+    <string name="key_detail_add_subkey_type_rsa_3072_encrypt">RSA 3072（加密）</string>
     <string name="key_detail_add_subkey_type_rsa_4096_encrypt">RSA 4096（加密）</string>
     <string name="key_detail_add_subkey_type_ed25519_sign">Ed25519（签名）</string>
     <string name="key_detail_add_subkey_type_x25519_encrypt">X25519（加密）</string>
@@ -931,6 +933,7 @@
     <string name="key_detail_add_subkey_type_mldsa65">ML-DSA-65（签名）</string>
     <string name="key_detail_add_subkey_type_mldsa87">ML-DSA-87（签名）</string>
     <string name="key_detail_add_subkey_type_rsa_2048_auth">RSA 2048（身份验证）</string>
+    <string name="key_detail_add_subkey_type_rsa_3072_auth">RSA 3072（身份验证）</string>
     <string name="key_detail_add_subkey_type_rsa_4096_auth">RSA 4096（身份验证）</string>
     <string name="key_detail_add_subkey_type_ed25519_auth">Ed25519（身份验证）</string>
     <string name="key_detail_action_delete_key">删除密钥</string>
@@ -3011,7 +3014,7 @@
     <string name="key_detail_primary_on_card">主钥：位于硬件密钥的签名槽位中，在其中进行签名和认证。</string>
 
     <!-- 4.7.0 RC4 (item 31, card): certifying with a key whose primary is on a security key. -->
-    <string name="certify_no_certifier_card">你的密钥对都无法在此处认证。认证需要一个主钥可以认证的密钥对，且其私钥位于此设备或硬件密钥上。ML-DSA 密钥暂时还不能认证。</string>
+    <string name="certify_no_certifier_card">你的密钥对都无法在此处认证。认证需要一个主钥可以认证的密钥对，且其私钥位于此设备或硬件密钥上。</string>
     <string name="certify_card_hint">轻点「认证」后，将硬件密钥贴近手机或将其插入。</string>
     <string name="err_certify_card_mismatch">此硬件密钥中没有你选择用于认证的密钥</string>
 
@@ -3126,7 +3129,7 @@
     <string name="self_sig_hash_label">新签名使用的哈希</string>
     <string name="self_sig_hash_hint">两者都安全。SHA-512 适合 3072 位及以上的 RSA 密钥，以及签名已在使用它的密钥。</string>
     <string name="settings_signature_hash_label">签名哈希</string>
-    <string name="settings_signature_hash_help">此手机上的密钥签署文本或文件时使用的哈希。两者都安全。ECDSA 和 Ed448 密钥在需要时仍会使用更长的哈希，而安全密钥中的密钥使用 SHA-256 签名。</string>
+    <string name="settings_signature_hash_help">此手机上的密钥签署文本或文件时使用的哈希。所有选项都安全。ECDSA 和 Ed448 密钥在需要时仍会使用更长的哈希，而硬件密钥中的密钥使用 SHA-256 签名。</string>
     <!-- 4.8.0 RC4 (4l) -->
     <string name="keyring_generate_algorithm_caption_ecdsa">在同一条曲线上使用 ECDSA 签名和 ECDH 加密（OpenPGP v4）。不同硬件密钥支持的曲线各不相同，因此在将密钥移至硬件密钥之前，请确认你的硬件密钥支持此曲线。</string>
     <!-- 4.8.0 RC4 (#71) -->
@@ -3312,4 +3315,21 @@
     <string name="provider_x25519_key">密钥：%1$s\n%2$s</string>
     <string name="provider_x25519_count">协商次数：%1$d</string>
     <string name="provider_x25519_card_body">%1$s 想要使用你硬件密钥上的加密密钥进行 X25519 密钥协商。请仅在你刚刚于 %1$s 中发起此操作时允许。输入卡 PIN，然后将密钥贴紧手机背面。</string>
+    <!-- 4.9.0 RC2 (items 5, 8 and 15). -->
+    <string name="settings_signature_hash_sha3_note">GnuPG 和许多邮件应用无法验证 SHA-3 签名。只有当收到你签名的人使用支持它的应用时，才选择 SHA-3。</string>
+    <string name="settings_signature_hash_pq_label">ML-DSA 密钥的签名哈希</string>
+    <string name="settings_signature_hash_pq_default">默认</string>
+    <string name="settings_signature_hash_pq_help">ML-DSA-65 默认使用 SHA-256，ML-DSA-87 默认使用 SHA-512。无论选择哪个 SHA-3 选项，ML-DSA-87 都使用 SHA3-512 签名。</string>
+    <string name="keyring_generate_algorithm_caption_rsa_3072">经典 RSA 密钥（OpenPGP v4），强度与 Ed25519 大致相当。比 RSA 4096 更小、更快。</string>
+    <string name="add_subkey_source_new">新密钥</string>
+    <string name="add_subkey_source_existing">现有密钥</string>
+    <string name="add_subkey_existing_label">要添加的密钥</string>
+    <string name="add_subkey_existing_primary">%1$s，主钥</string>
+    <string name="add_subkey_existing_subkey">%1$s，子钥 %2$s</string>
+    <string name="add_subkey_existing_hint">该密钥的指纹保持不变，它所属的密钥对也不会改变。两者将持有相同的私钥。</string>
+    <string name="add_subkey_existing_passphrase_label">要添加的密钥的口令（如果有）</string>
+    <string name="err_existing_subkey_passphrase">你要添加的密钥的口令不正确</string>
+    <string name="err_existing_subkey_passphrase_required">你要添加的密钥需要口令</string>
+    <string name="err_existing_subkey_already">此密钥已包含该密钥</string>
+    <string name="err_existing_subkey_not_usable">该密钥不能作为此密钥的子钥</string>
 </resources>

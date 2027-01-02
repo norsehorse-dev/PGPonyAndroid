@@ -1236,12 +1236,15 @@ object CompositePrimaryKeyGen {
             // 4.6.0 (item 21): RSA, v6-framed, so clients that cannot use the
             // ML-KEM subkey (Thunderbird's RNP) have a classical one to use.
             ClassicalSubkeyGen.ClassicalSubkeyType.RSA_2048_ENCRYPT,
+            ClassicalSubkeyGen.ClassicalSubkeyType.RSA_3072_ENCRYPT,
             ClassicalSubkeyGen.ClassicalSubkeyType.RSA_4096_ENCRYPT,
             ClassicalSubkeyGen.ClassicalSubkeyType.RSA_2048_SIGN,
+            ClassicalSubkeyGen.ClassicalSubkeyType.RSA_3072_SIGN,
             ClassicalSubkeyGen.ClassicalSubkeyType.RSA_4096_SIGN,
             ClassicalSubkeyGen.ClassicalSubkeyType.RSA_2048_AUTH,
+            ClassicalSubkeyGen.ClassicalSubkeyType.RSA_3072_AUTH,
             ClassicalSubkeyGen.ClassicalSubkeyType.RSA_4096_AUTH -> {
-                val bits = if (type.name.startsWith("RSA_4096")) 4096 else 2048
+                val bits = type.rsaBits ?: 4096
                 val (rsaPub, rsaSec, priv) = rsaKeyMaterial(bits, random, ctime)
                 pub = rsaPub
                 sec = rsaSec
@@ -1300,6 +1303,29 @@ object CompositePrimaryKeyGen {
 
         val hashed = bindingHashed(ctime, keyFlags, ctx.fingerprint, expirationSeconds, backSigBody)
         return bindAndAppend(ring, ctx, pubBody, secBody, hashed, random)
+    }
+
+    /**
+     * 4.9.0 (item 8): bind a key that already exists as a subkey of a composite
+     * ML-DSA primary (ExistingSubkey.addToComposite). [pubBody] is its v6
+     * public key packet body and [secret] its secret octets, unprotected;
+     * [backSignature] the 0x19 packet body a signing subkey made.
+     * [expirationSeconds] counts from the subkey's own creation time.
+     */
+    fun addExistingSubkey(
+        ring: ByteArray,
+        pubBody: ByteArray,
+        secret: ByteArray,
+        keyFlags: Int,
+        backSignature: ByteArray?,
+        expirationSeconds: Long?,
+        passphrase: CharArray? = null,
+        random: SecureRandom = SecureRandom(),
+        now: Date = Date()
+    ): ByteArray {
+        val ctx = primaryContext(ring, passphrase)
+        val hashed = bindingHashed((now.time / 1000L).toInt(), keyFlags, ctx.fingerprint, expirationSeconds, backSignature)
+        return bindAndAppend(ring, ctx, pubBody, pubBody + byteArrayOf(0) + secret, hashed, random)
     }
 
     /**
